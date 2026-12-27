@@ -85,12 +85,22 @@ class Standby(Lauflicht):
     def __init__(self, tempo=1.0):
         super().__init__(tempo)
 
+    # PLAY und CUE beider Decks: Serato laesst sie bei geladenem Song blinken, darum staendig aus senden
+    DUNKEL = ((0x90, 0x0B), (0x91, 0x0B), (0x90, 0x0C), (0x91, 0x0C))
+
+    def cues(self, schritt, ort):
+        """Welche Hot Cues leuchten, wenn der Punkt an der Stelle ort (0 links bis 9 rechts) steht?"""
+        return self.CUES[schritt % len(self.CUES)]
+
+    def aenderungen(self, t):
+        return super().aenderungen(t) + [(s, n, 0) for s, n in self.DUNKEL]
+
     def bild(self, t):
         an = dict.fromkeys(PLAN, 0)
         schritt = int(t * self.tempo / self.PUNKT * 18)
         k = schritt % 18                                            # 21 bis 30 und zurueck, die Enden nur einmal
         ort = min(k, 18 - k)
-        for n in self.CUES[schritt % len(self.CUES)]:                # ein Eintrag je Schritt des Punkts
+        for n in self.cues(schritt, ort):
             an[0x90, 0x29 + n] = an[0x91, 0x29 + n] = 127
         for d in (0, 1):
             an[0xB0 | d, 0x0A] = 30 - ort if d and self.SPIEGELN else 21 + ort
@@ -98,9 +108,18 @@ class Standby(Lauflicht):
         return an
 
 
-class StandbyHalb(Standby):
-    """Halb so schnell: Die Welle beginnt nur am linken Ende."""
-    CUES = tuple(c for c in ((3,), (2, 3, 4), (1, 2, 3, 4, 5), (1, 2, 4, 5), (1, 5), ()) for _ in range(3))
+class StandbyPunkt(Standby):
+    """Die Hot Cues machen dieselbe Bewegung wie der Punkt, nur senkrecht: links = 1, rechts = 5."""
+
+    def cues(self, schritt, ort):
+        return (ort // 2 + 1,)
+
+
+class StandbyPunktWeich(Standby):
+    """Wie StandbyPunkt, aber zwischen zwei Tasten leuchten kurz beide."""
+
+    def cues(self, schritt, ort):
+        return [n for n in range(1, 6) if abs(ort / 9 * 4 + 1 - n) < 0.7]
 
 
 class StandbyWelle(Lauflicht):

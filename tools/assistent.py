@@ -590,8 +590,9 @@ class Fenster:
 
     # --- Entwuerfe fuer das Standby-Licht vergleichen
     def teil_entwuerfe(self, i=0):
-        arten = [("A: neue Welle an jedem Ende des Punkts", lauflicht.Standby),
-                 ("B: neue Welle nur am linken Ende", lauflicht.StandbyHalb)]
+        arten = [("A: Hot Cues wandern mit dem Punkt, 1 bis 5", lauflicht.StandbyPunkt),
+                 ("B: wie A, mit sanfterem Übergang", lauflicht.StandbyPunktWeich),
+                 ("C: Welle aus der Mitte, wie eben", lauflicht.Standby)]
         name, art = arten[i]
         self.kopf.set("Standby-Licht: Welcher Entwurf gefällt dir?")
         self.text.set(name)
@@ -600,13 +601,13 @@ class Fenster:
         lauf = self.lauf = object()
 
         def bild():
-            if self.lauf is not lauf or not self.an:
-                return aus()
-            for x in licht.aenderungen(time.time() - start):
-                self.g.sende(*x)
-            self.w.after(20, bild)
+            while self.lauf is lauf and self.an:
+                for x in licht.aenderungen(time.time() - start):
+                    self.g.sende(*x)
+                time.sleep(0.008)
 
         def aus():
+            faden.join(0.3)
             for (s, n), w in licht.jetzt.items():
                 if w:
                     self.g.sende(s, n, 0)
@@ -630,7 +631,8 @@ class Fenster:
             print("angesehen", arten[k][0], flush=True)
             self.teil_entwuerfe(k)
         self.knoepfe(("Den nehme ich", nimm), *[(f"{a[0][0]} ansehen", lambda k=k: zeig(k)) for k, a in enumerate(arten) if k != i], ("Keiner davon", keiner))
-        bild()
+        faden = threading.Thread(target=bild, daemon=True)
+        faden.start()
 
     # --- Lauflicht ansehen
     def teil_lauflicht(self, takt=1.0, art=Lauflicht):

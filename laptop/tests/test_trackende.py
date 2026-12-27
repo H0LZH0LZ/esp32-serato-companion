@@ -289,13 +289,16 @@ class TrackendeTest(unittest.TestCase):
 
     def test_standby_ist_ruhig(self):
         import lauflicht
-        for art in (lauflicht.Standby, lauflicht.StandbyHalb, lauflicht.StandbyWelle):
+        for art in (lauflicht.Standby, lauflicht.StandbyPunkt, lauflicht.StandbyPunktWeich, lauflicht.StandbyWelle):
             with self.subTest(art=art.__name__):
                 l, zuletzt, wechsel, ringe = art(), {}, 0, set()
                 l.aenderungen(0)                        # erstes Bild: alles wird einmal gesetzt
                 for x in range(0, 60000, 20):
                     for s, n, w in l.aenderungen(x / 1000):
-                        if s >> 4 == 9 and w in (0, 127):       # keine Taste flackert
+                        if n in (0x0B, 0x0C) and isinstance(l, lauflicht.Standby):
+                            self.assertEqual(w, 0)              # haelt gegen das Blinken von Serato
+                            continue
+                        if s >> 4 == 9:                         # keine Taste flackert
                             self.assertGreater(x - zuletzt.get((s, n), -9999), 140)
                             zuletzt[s, n] = x
                         wechsel += 1
@@ -311,6 +314,10 @@ class TrackendeTest(unittest.TestCase):
             folge = [cues(weg + 0.02 + k * 1.4 / 9) for k in range(9)]
             self.assertEqual([f for k, f in enumerate(folge) if not k or f != folge[k - 1]],
                              [[3], [2, 3, 4], [1, 2, 3, 4, 5], [1, 2, 4, 5], [1, 5], []])
+        p = lauflicht.StandbyPunkt()
+        for x in range(0, 2800, 50):                    # Punkt links = Hot Cue 1, rechts = 5
+            b = p.bild(x / 1000)
+            self.assertEqual([i + 1 for i in range(5) if b[0x91, 0x2A + i]], [(b[0xB1, 0x0A] - 21) // 2 + 1])
         alt = None
         for x in range(0, 11200, 5):                    # Hot Cues wechseln nur im selben Moment wie der Punkt
             neu = cues(x / 1000), l.bild(x / 1000)[0xB0, 0x0A]

@@ -472,7 +472,7 @@ class Warnung:
             except Exception as e:                      # nie Serato oder die Playlist stoeren
                 self.stand, nah = f"Trackende-Warnung: {type(e).__name__}: {e}", False
                 time.sleep(5)
-            time.sleep(0.02 if self.licht else 0.015 if any(self.ring_an) else 0.06 if nah else 1)
+            time.sleep(0.008 if self.licht else 0.015 if any(self.ring_an) else 0.06 if nah else 1)
 
     def schritt(self, t):
         """Einmal nachsehen. True, solange ein Song kurz vor dem Ende ist."""
