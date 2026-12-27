@@ -6,6 +6,8 @@ in docs/DDJ-S1-Signale.md.
 
 Reine Logik: bild(t) sagt, welches Licht zum Zeitpunkt t an ist.
 """
+import time
+
 # Linkes Deck: Nummer (90): an, aus in Sekunden. Die Hot Cues fuellen sich von oben nach unten.
 _LINKS = {0x2A: (0.00, 0.54), 0x2B: (0.04, 0.54), 0x2C: (0.08, 0.54), 0x2D: (0.14, 0.54), 0x2E: (0.18, 0.54), 0x2F: (0.24, 0.54),
           0x0C: (0.28, 0.54), 0x0B: (0.34, 0.54), 0x38: (0.38, 0.58), 0x10: (0.41, 0.68), 0x11: (0.51, 0.78), 0x12: (0.66, 0.91),
@@ -66,13 +68,19 @@ class Lauflicht:
         self.jetzt = neu
         return diff
 
+    def halten(self, sende, dauer=0.008):
+        time.sleep(dauer)
+
+    def loslassen(self, sende):
+        pass
+
 
 class Standby(Lauflicht):
     """Ruhiges Licht fuer Pausen, vom Nutzer so gewuenscht.
 
     Streifen: ein Punkt wandert von links nach rechts und zurueck. Die Hot Cues
-    aendern sich im Takt des Punkts um je eine Stufe: Von der 3 aus breitet sich
-    das Licht nach aussen aus, dann von der 3 aus die Dunkelheit. Jogwheels:
+    aendern sich im Takt des Punkts: Von der 3 aus wandert das Licht nach aussen,
+    beim Wechsel leuchten kurz beide Nachbarn. Jogwheels:
     vier stehende Boegen. Nicht erlaubt sind Bilder, die nach einem laufenden Song aussehen: beide Streifen
     von links gefuellt und die wandernde Luecke im Ring (1 bis 48). Das Geraet kennt nur an und aus.
     """
@@ -80,20 +88,34 @@ class Standby(Lauflicht):
     PUNKT = 2.8                             # Sekunden fuer einmal hin und zurueck, langsamer wirkt es ruckelig
     SPIEGELN = False                        # rechts entgegengesetzt
     # Eine Welle dauert genau einen Weg des Punkts (9 Schritte) und beginnt, wenn er ein Ende erreicht
-    CUES = ((3,), (3,), (2, 3, 4), (1, 2, 3, 4, 5), (1, 2, 3, 4, 5), (1, 2, 4, 5), (1, 5), (1, 5), ())
+    CUES = ((3,), (3,), (2, 3, 4), (2, 4), (2, 4), (1, 2, 4, 5), (1, 5), (1, 5), ())
 
     def __init__(self, tempo=1.0):
         super().__init__(tempo)
 
-    # PLAY und CUE beider Decks: Serato laesst sie bei geladenem Song blinken, darum staendig aus senden
-    DUNKEL = ((0x90, 0x0B), (0x91, 0x0B), (0x90, 0x0C), (0x91, 0x0C))
+    # PLAY und CUE beider Decks: Serato laesst sie bei geladenem Song blinken, darum staendig dagegenhalten
+    TASTEN = 0
+    PLAY_CUE = ((0x90, 0x0B), (0x91, 0x0B), (0x90, 0x0C), (0x91, 0x0C))
 
     def cues(self, schritt, ort):
         """Welche Hot Cues leuchten, wenn der Punkt an der Stelle ort (0 links bis 9 rechts) steht?"""
         return self.CUES[schritt % len(self.CUES)]
 
     def aenderungen(self, t):
-        return super().aenderungen(t) + [(s, n, 0) for s, n in self.DUNKEL]
+        return super().aenderungen(t) + [(s, n, self.TASTEN) for s, n in self.PLAY_CUE]
+
+    def halten(self, sende, dauer=0.008):
+        """Statt einer Pause im Takt: alle 2 ms PLAY und CUE setzen, damit das Blinken von Serato kaum durchkommt."""
+        ende = time.perf_counter() + dauer
+        while time.perf_counter() < ende:
+            time.sleep(0.002)
+            for s, n in self.PLAY_CUE:
+                sende(s, n, self.TASTEN)
+
+    def loslassen(self, sende):
+        """Am Ende aus: Bei einem geladenen Song schaltet Serato die Tasten selbst wieder."""
+        for s, n in self.PLAY_CUE:
+            sende(s, n, 0)
 
     def bild(self, t):
         an = dict.fromkeys(PLAN, 0)
@@ -108,18 +130,16 @@ class Standby(Lauflicht):
         return an
 
 
-class StandbyPunkt(Standby):
-    """Die Hot Cues machen dieselbe Bewegung wie der Punkt, nur senkrecht: links = 1, rechts = 5."""
-
-    def cues(self, schritt, ort):
-        return (ort // 2 + 1,)
-
-
 class StandbyPunktWeich(Standby):
-    """Wie StandbyPunkt, aber zwischen zwei Tasten leuchten kurz beide."""
+    """Favorit des Nutzers: Die Hot Cues wandern mit dem Punkt, links = 1, rechts = 5, beim Wechsel leuchten kurz beide."""
 
     def cues(self, schritt, ort):
         return [n for n in range(1, 6) if abs(ort / 9 * 4 + 1 - n) < 0.7]
+
+
+class StandbyTastenAn(StandbyPunktWeich):
+    """PLAY und CUE leuchten durchgehend: Eine kurze Luecke faellt weniger auf als ein Blitz im Dunkeln."""
+    TASTEN = 127
 
 
 class StandbyWelle(Lauflicht):

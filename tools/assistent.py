@@ -590,9 +590,9 @@ class Fenster:
 
     # --- Entwuerfe fuer das Standby-Licht vergleichen
     def teil_entwuerfe(self, i=0):
-        arten = [("A: Hot Cues wandern mit dem Punkt, 1 bis 5", lauflicht.StandbyPunkt),
-                 ("B: wie A, mit sanfterem Übergang", lauflicht.StandbyPunktWeich),
-                 ("C: Welle aus der Mitte, wie eben", lauflicht.Standby)]
+        arten = [("A: Sanfte Welle aus der Mitte", lauflicht.Standby),
+                 ("B: Dein Favorit, Hot Cues wandern mit dem Punkt", lauflicht.StandbyPunktWeich),
+                 ("C: wie B, aber PLAY und CUE leuchten durchgehend", lauflicht.StandbyTastenAn)]
         name, art = arten[i]
         self.kopf.set("Standby-Licht: Welcher Entwurf gefällt dir?")
         self.text.set(name)
@@ -604,13 +604,14 @@ class Fenster:
             while self.lauf is lauf and self.an:
                 for x in licht.aenderungen(time.time() - start):
                     self.g.sende(*x)
-                time.sleep(0.008)
+                licht.halten(self.g.sende)
 
         def aus():
             faden.join(0.3)
             for (s, n), w in licht.jetzt.items():
                 if w:
                     self.g.sende(s, n, 0)
+            licht.loslassen(self.g.sende)
             licht.jetzt = {}
 
         def nimm():

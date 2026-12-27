@@ -22,7 +22,7 @@ import threading
 import time
 from dataclasses import dataclass
 
-from lauflicht import RING_GANZ, Lauflicht, Pause, Standby
+from lauflicht import RING_GANZ, Lauflicht, Pause, StandbyPunktWeich
 
 HELL = rb"[\xd2-\xff]{3}."                      # ein (fast) weisser Bildpunkt, BGRX
 LAUF = re.compile(rb"(?:" + HELL + rb"){5,30}", re.S)
@@ -444,7 +444,7 @@ class Warnung:
     TAKT = 0.35
 
     def __init__(self, songs, sekunden=20, fenster=None, streifen=None, controller=None, pause=0, ring=True, original=False):
-        self.art = Lauflicht if original else Standby
+        self.art = Lauflicht if original else StandbyPunktWeich
         self.ring, self.ring_an = ring, [False, False]
         self.pause, self.licht, self.licht_ab = Pause(pause), None, 0
         self.songs, self.fenster, self.streifen, self.controller = songs, fenster, streifen, controller
@@ -472,7 +472,10 @@ class Warnung:
             except Exception as e:                      # nie Serato oder die Playlist stoeren
                 self.stand, nah = f"Trackende-Warnung: {type(e).__name__}: {e}", False
                 time.sleep(5)
-            time.sleep(0.008 if self.licht else 0.015 if any(self.ring_an) else 0.06 if nah else 1)
+            if self.licht:
+                self.licht.halten(self.streifen.sende)
+                continue
+            time.sleep(0.015 if any(self.ring_an) else 0.06 if nah else 1)
 
     def schritt(self, t):
         """Einmal nachsehen. True, solange ein Song kurz vor dem Ende ist."""
@@ -559,6 +562,7 @@ class Warnung:
             for (s, n), w in self.licht.jetzt.items():
                 if w:
                     self.streifen.sende(s, n, 0)
+            self.licht.loslassen(self.streifen.sende)
             for i, d in enumerate(self.decks):
                 self.streifen.setze(i, d.stufe())
             self.licht = None
