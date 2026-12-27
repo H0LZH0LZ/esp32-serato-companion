@@ -67,43 +67,51 @@ class Lauflicht:
         return diff
 
 
-_REIHE = (0x2A, 0x2B, 0x2C, 0x2D, 0x2E)     # Hot Cue 1 bis 5 von oben nach unten
-
-
 class Standby(Lauflicht):
-    """Ruhiges Licht fuer Pausen. Lichter reihen sich aneinander, statt zu springen, dazwischen ist Ruhe.
+    """Ruhiges Licht fuer Pausen: fliesst spiegelbildlich vom Mixer nach aussen und verlischt in derselben Richtung.
 
-    Das Geraet kennt nur an und aus. Weiches Ueberblenden durch schnelles Schalten flackert sichtbar (vom
-    Nutzer geprueft). Im Ring nie die wandernde Luecke (1 bis 48): So zeigt Serato einen laufenden Song an.
+    Ein Streifen, der sich von links fuellt, saehe wie ein Songfortschritt aus, eine wandernde Luecke im Ring
+    (1 bis 48) wie ein laufender Song. Beides kommt darum nicht vor (Hinweise des Nutzers). Das Geraet kennt nur
+    an und aus; weiches Ueberblenden durch schnelles Schalten flackert sichtbar.
     """
 
-    FUELLEN, HALTEN, LEEREN, DUNKEL = 2.2, 2.5, 2.2, 1.5       # Sekunden
-    TASTEN, STREIFEN = True, True
+    FUELLEN, HALTEN, LEEREN, DUNKEL = 2.4, 2.0, 2.4, 1.6       # Sekunden
+    NACH_INNEN = False
+    PAARE = ((0x2C,), (0x2B, 0x2D), (0x2A, 0x2E))               # Hot Cue 3, dann 2 und 4, dann 1 und 5
 
     def __init__(self, tempo=1.0):
         super().__init__(tempo)
 
     def stand(self, t):
-        """Wie weit gefuellt, 0..1"""
+        """(von, bis) in 0..1: Welcher Teil des Wegs leuchtet gerade?"""
         t = t * self.tempo % (self.FUELLEN + self.HALTEN + self.LEEREN + self.DUNKEL)
         if t < self.FUELLEN:
-            return t / self.FUELLEN
-        t -= self.FUELLEN + self.HALTEN
-        return 1.0 if t < 0 else max(0.0, 1 - t / self.LEEREN)
+            return 0.0, t / self.FUELLEN
+        return min(1.0, max(0.0, (t - self.FUELLEN - self.HALTEN) / self.LEEREN)), 1.0
 
     def bild(self, t):
-        an, voll = dict.fromkeys(PLAN, 0), self.stand(t)
+        an, (von, bis) = dict.fromkeys(PLAN, 0), self.stand(t)
+        paare = self.PAARE[::-1] if self.NACH_INNEN else self.PAARE
+        for i, paar in enumerate(paare):
+            mitte = (i + 0.5) / len(paare)
+            for d in (0, 1):
+                for n in paar:
+                    an[0x90 | d, n] = 127 if von <= mitte < bis else 0
+        fuellt = von == 0
+        stufe = round((bis if fuellt else 1 - von) * 10)
         for d in (0, 1):
-            for i, n in enumerate(_REIHE):
-                an[0x90 | d, n] = 127 if self.TASTEN and voll > (i + 0.5) / len(_REIHE) else 0
-            an[0xB0 | d, 0x0A] = round(voll * 10) if self.STREIFEN else 0
+            # Links kommt das Licht von rechts (vom Mixer), rechts von links; beim Verloeschen bleibt der Rest aussen stehen
+            von_rechts = (d == 0) == fuellt
+            if self.NACH_INNEN:
+                von_rechts = not von_rechts
+            an[0xB0 | d, 0x0A] = 0 if not stufe else 21 - stufe if von_rechts else stufe
             an[0xB0 | d, 0x39] = RING_BOEGEN
         return an
 
 
-class StandbySchlicht(Standby):
-    """Nur die Streifen und die Boegen, keine Tasten."""
-    TASTEN = False
+class StandbyInnen(Standby):
+    """Wie Standby, aber von aussen zum Mixer hin."""
+    NACH_INNEN = True
 
 
 class StandbyWelle(Lauflicht):

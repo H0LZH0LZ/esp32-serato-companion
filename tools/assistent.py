@@ -548,7 +548,7 @@ class Fenster:
 
     # --- Entwuerfe fuer das Standby-Licht vergleichen
     def teil_entwuerfe(self, i=0):
-        arten = [("A: Füllen und leeren, mit Hot Cues", lauflicht.Standby), ("B: Schlicht, nur Streifen und Bögen", lauflicht.StandbySchlicht),
+        arten = [("A: Vom Mixer nach außen, Hot Cues ab 3", lauflicht.Standby), ("B: Von außen zum Mixer hin", lauflicht.StandbyInnen),
                  ("C: Welle wie beim Einschalten, mit Pausen", lauflicht.StandbyWelle)]
         name, art = arten[i]
         self.kopf.set("Standby-Licht: Welcher Entwurf gefällt dir?")

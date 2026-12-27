@@ -82,7 +82,7 @@ Weitere Anzeigen, mit dem Nutzer durch Eingrenzen gefunden:
 | **Streifen der Nadelsuche** | `B0 0A`, `B1 0A` | **0–10** von links gefüllt, **11–20** von rechts gefüllt, **21–30** ein einzelner Punkt von links nach rechts, darüber dunkel |
 | **Ring am Jogwheel** | `B0 39`, `B1 39` | 0 dunkel, **1–48** ganzer Ring mit einer Lücke, die im Uhrzeigersinn wandert, **49–127** vier stehende Bögen |
 
-Streifen, Ring und Pegel sind an einem Video ausgemessen (`tools/filmtest.py` spielt alle Werte ab, 2026-12-27). Tasten kennen nur an und aus. Zwischenhelligkeiten gehen durch schnelles Schalten (`laptop/lauflicht.py`, Klasse `Standby`).
+Streifen, Ring und Pegel sind an einem Video ausgemessen (`tools/filmtest.py` spielt alle Werte ab, 2026-12-27). Tasten kennen nur an und aus: Der gesendete Wert ändert die Helligkeit nicht (geprüft mit 1 bis 127). Dimmen durch schnelles Schalten flackert sichtbar, auch bei 125 Hz und exaktem Takt. Das weiche Ausblenden der Startanimation macht das Gerät intern.
 
 **Startanimation** (Video des Nutzers, 2026-12-27): eine Lichtwelle von links nach rechts in rund 2,2 s, jedes Licht leuchtet etwa 0,25 s. In den Ringen und Streifen wandert dabei nur ein Abschnitt. Am Ende leuchten beide Streifen und beide Ringe gemeinsam auf. `laptop/lauflicht.py` baut sie nach.
 
