@@ -6,9 +6,9 @@ Gemessen am 2026-12-27 am Gerät des Nutzers (Windows 11, Serato DJ Pro 5.2.0 li
 | Zugang | Ergebnis |
 |---|---|
 | MIDI-Eingang (vom Controller) | lässt sich neben Serato öffnen und mitlesen |
-| MIDI-Ausgang (zum Controller) | lässt sich neben Serato öffnen; ob die LEDs gesendete Befehle annehmen, ist noch nicht geprüft |
+| MIDI-Ausgang (zum Controller) | lässt sich neben Serato öffnen, und die Lichter folgen gesendeten Befehlen (vom Nutzer gesehen) |
 | HID (`VID_08E4&PID_015C&MI_05`, Hersteller-Seite `0xFFA0`) | Berichte mit 33 Byte in beide Richtungen; beim Mitlesen kam bisher nichts. **Nichts hineinschreiben**, die Bedeutung ist unbekannt. |
-| Was Serato an den Controller schickt | von Windows aus nicht mitlesbar. Dafür bräuchte es einen USB-Mitschnitt (z. B. USBPcap, Installation nötig). |
+| Was Serato an den Controller schickt | über MIDI nicht mitlesbar. Windows kann aber USB-Verkehr selbst aufzeichnen (`tools/usb_mitschnitt.ps1`, Administratorrechte nötig), noch nicht ausgeführt. |
 
 ## Vom Controller
 Linkes Deck Kanal 1 (`9x`/`Bx` mit x = 0), rechtes Deck Kanal 2 (x = 1). Tasten: 127 gedrückt, 0 losgelassen.
@@ -24,10 +24,12 @@ Linkes Deck Kanal 1 (`9x`/`Bx` mit x = 0), rechtes Deck Kanal 2 (x = 1). Tasten:
 
 Drehung: relativ, erst der hohe, dann der niedrige Teil. Zusammen eine Zahl mit Vorzeichen (Zweierkomplement, 14 Bit): `0, 1` = +1, `127, 127` = −1, `127, 123` = −5.
 
-**Gesehen, aber noch ohne sicheren Namen:** `90 35`, `90 38`, `90 40`, `90 7F` (wird gehalten), `91 47`, `91 6F` (fällt mit dem Laden auf Deck 2 zusammen), `B0 06`/`B1 06` mit `26` (relativ, 14 Bit).
+**Gesehen, aber noch ohne sicheren Namen:** `90 35`, `90 38`, `90 40`, `90 7F` (wird gehalten), `91 47`, `91 6F`, `91 3D` (fiel mit dem Laden auf Deck 2 zusammen), `B0 06`/`B1 06` mit `26` (relativ, 14 Bit).
 
 ## Zum Controller: Anzeige der Nadelsuche
 - Am Trackende leuchtet der Streifen durchgehend, er blinkt nicht.
+- **Reagiert nicht** auf Noten und Controller 0 bis 119 mit Wert 127 auf Kanal 1 und 2 (alle anderen Lichter blinkten dabei).
+- Die Lichter des Mixers liegen auf den übrigen Kanälen (3 bis 16).
 - Der Befehl dafür ist noch unbekannt. `tools/ddj-s1-led-test.html` (in Chrome oder Edge öffnen) sucht ihn; der Schnelltest probiert zuerst `B0 03`, `B0 23` und `90 3F`. Die Suche ist nur mit einem nachgebauten Controller geprüft.
 
 ## Weitere Schnittstellen von Serato 5.2.0

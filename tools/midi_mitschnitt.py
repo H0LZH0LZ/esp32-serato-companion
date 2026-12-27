@@ -39,7 +39,7 @@ for f in (m.midiInPrepareHeader, m.midiInAddBuffer, m.midiOutPrepareHeader, m.mi
 def finde(anzahl, caps, teil="DDJ"):
     for i in range(anzahl()):
         c = Caps()
-        caps(i, ctypes.byref(c), 80)
+        caps(i, ctypes.byref(c), 84 if caps is m.midiOutGetDevCapsW else 76)
         if teil in c.name:
             return i, c
     return None, None
