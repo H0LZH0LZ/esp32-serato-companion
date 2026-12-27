@@ -54,15 +54,15 @@ Kanal 1 (`90`/`B0`). Tasten senden 127 beim Drücken und 0 beim Loslassen. „Li
 |---|---|---|
 | FX CH SELECT | `B2 00`, 0 bis 3 | `B3 00` * |
 | LEVEL/DEPTH | `B2 03` | `B3 03` * |
-| ON/OFF | `92 40` | `93 40`, Licht |
+| ON/OFF | `92 40`, Licht | `93 40`, Licht |
 | TAP | `92 41`, kein Licht | `93 41` * |
-| EFFECT SELECT, PARAMETER | noch offen | noch offen |
+| PARAMETER | `B2 02`, relativ | `B3 02` * |
+| EFFECT SELECT | noch offen, vermutlich `B2 01` | noch offen |
 
 - `*` aus der anderen Seite geschlossen, nicht einzeln geprüft.
 - Mixerregler, Fader, Crossfader und LEVEL/DEPTH haben 14 Bit: der Feinwert kommt auf der Nummer plus `20`, zum Beispiel `B4 08` + `B4 28`.
 - FX CH SELECT, AREA MOVE, LOW, C.F. REV und Kurve wurden im Assistenten einen Schritt zu spät erfasst und anhand von Reihenfolge und Wertebereich zugeordnet.
-- Beim Licht von FX1 ON/OFF meldete der Nutzer eine andere Taste, bei FX2 stimmte es. Noch zu klären.
-- HEADPHONES LEVEL sendet nichts. Bei HEADPHONES MIXING und MASTER LEVEL kam ebenfalls kein eigenes Signal an, das wird noch einmal geprüft.
+- MASTER LEVEL, HEADPHONES MIXING und HEADPHONES LEVEL senden nichts, sie wirken nur im Gerät.
 
 ## Zum Controller: Anzeige der Nadelsuche
 | Befehl | Wirkung | Beleg |
@@ -70,11 +70,26 @@ Kanal 1 (`90`/`B0`). Tasten senden 127 beim Drücken und 0 beim Loslassen. „Li
 | `B0 0A <0-10>` | Streifen links, 0 bis 10 beleuchtete Stufen | mit dem Nutzer durch Eingrenzen gefunden (`tools/led_finder.py`), wandert mit dem Wert mit |
 | `B1 0A <0-10>` | Streifen rechts | vom Nutzer gesehen |
 
+
+Weitere Anzeigen, mit dem Nutzer durch Eingrenzen gefunden:
+
+| Anzeige | Befehl | Stand |
+|---|---|---|
+| Pegel A | `B4 69` | gefunden mit Wert 127 |
+| Pegel B | `B4 6B` | gefunden mit Wert 64 |
+| Pegel MASTER | nicht gefunden | `B4 6A` läge dazwischen, ist aber nur eine Vermutung |
+| C.F. REV | `94 66` | gefunden |
+| Tempo-Pfeil oben, links | `90 1C` | gefunden |
+| Tempo-Pfeil unten, links | `90 1D` | gefunden |
+| Ring am linken Jogwheel | unklar | Die Suche ergab ebenfalls `90 1D`. Beides zugleich ist unwahrscheinlich, bitte nachprüfen. |
+
+Zur Nadelsuche:
 - Werte über 10 (geprüft: 64 und 127) bewirken nichts. Darum blieb der Streifen in den ersten Versuchen still.
 - Diese Versuche liefen zum Teil mit leerem Deck. Gefunden wurde der Befehl mit geladenem, pausiertem Song.
 - **Blinken neben laufendem Serato geht:** links und rechts gleichmäßig, während beide Songs spielen. Beim Springen mit der Nadelsuche stockt es kurz, weil Serato die neue Position dazwischen schickt. Nach dem Ende des Blinkens zeigt der Streifen wieder die richtige Position.
 - Von selbst blinkt der Streifen am Trackende nicht, er leuchtet durchgehend.
 - Die Lichter der Mitte liegen auf den Kanälen 3 bis 5.
+- Tasten ohne LED (laut Bild des Geräts): BACK, LOAD PREPARE, TAP, LOOP SELECT, LOOP AUTO, TEMPO RANGE, SHIFT.
 - Werkzeuge: `tools/led_finder.py` (Fenster mit Ja und Nein, für weitere Lichter), `tools/nadel_blinken.py` (Blinktest neben Serato).
 
 ## Weitere Schnittstellen von Serato 5.2.0

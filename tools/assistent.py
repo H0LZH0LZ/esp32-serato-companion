@@ -3,11 +3,12 @@
 
   python tools/assistent.py            alles
   python tools/assistent.py tasten     nur Bedienelemente anlernen (oder: blinken, lichter)
+  python tools/assistent.py anzeigen   Pegel, Tempo-Pfeile, Ring am Jogwheel suchen
   python tools/assistent.py mitte      nur Mixer, Effekte, Browser und Stichproben rechts
   python tools/assistent.py nachfrage  sechs Elemente, die beim ersten Mal unklar blieben
 
 Teil 1: Blinkt die Nadelsuche bei laufender Musik?  Teil 2: nennt Bedienelemente und lernt ihr Signal.
-Teil 3: laesst die gelernten Tasten leuchten.  Ergebnis: privat/midi/zuordnung.json
+Teil 3: prueft die Lichter der Tasten in der Mitte.  Ergebnis: privat/midi/zuordnung.json
 """
 import ctypes
 import json
@@ -18,6 +19,8 @@ import time
 import tkinter as tk
 from pathlib import Path
 
+from led_finder import Finder
+from midi_led import gruppe
 from midi_mitschnitt import CB, finde, m
 
 ZIEL = Path(__file__).resolve().parent.parent / "privat" / "midi" / "zuordnung.json"
@@ -38,6 +41,17 @@ RECHTS = ["PLAY/PAUSE", "HOT CUE 1", "SYNC", "TEMPO-Fader"]
 ENDE = ["FX2: ON/OFF", "Kanal B: HI", "Kanal B: CUE (Kopfhörer)", "Kanal B: Lautstärke-Fader", "LOAD A", "LOAD B"]
 ELEMENTE = ([f"LINKS: {x}" for x in DECK] + [f"MITTE: {x}" for x in MITTE] + [f"RECHTS: {x}" for x in RECHTS]
             + [f"MITTE: {x}" for x in ENDE])
+
+# Laut Bild des Geraets mit LED; die uebrigen Tasten (BACK, LOAD PREPARE, TAP, SELECT, TEMPO RANGE ...) haben keine
+LEDS = [("AREA MOVE", 0x94, 0x43), ("FX1: ON/OFF", 0x92, 0x40), ("FX2: ON/OFF", 0x93, 0x40), ("CRATES", 0x94, 0x45),
+        ("FILES", 0x94, 0x46), ("BROWSE (Taste)", 0x94, 0x47), ("PREPARE", 0x94, 0x48), ("CUE Kopfhörer, Kanal A", 0x94, 0x54),
+        ("CUE Kopfhörer, Kanal B", 0x94, 0x55), ("LOAD A", 0x90, 0x3D), ("LOAD B", 0x91, 0x3D)]
+_MITTE = ["B4:0-119", "94:0-127", "B4:0-119@10", "94:0-127@10", "B4:0-119@64", "B0-B3:0-119", "90-93:0-127"]
+_DECK = ["90:0-127", "B0:0-119", "B0:0-119@10", "B0:0-119@64", "90:0-127@10"]
+ANZEIGEN = [("Pegelanzeige in der Mitte, Spalte A (links)", _MITTE), ("Pegelanzeige, Spalte MASTER (Mitte)", _MITTE),
+            ("Pegelanzeige, Spalte B (rechts)", _MITTE), ("C.F. REV, kleines Licht unter der Pegelanzeige", _MITTE),
+            ("grüner Pfeil OBEN am linken Tempo-Fader", _DECK), ("grüner Pfeil UNTEN am linken Tempo-Fader", _DECK),
+            ("leuchtender Ring am linken Jogwheel", _DECK)]
 
 NACHFRAGE = ["FX1: EFFECT SELECT drehen", "FX1: PARAMETER drehen", "FX1: ON/OFF drücken", "FX1: TAP drücken",
              "MASTER LEVEL ganz durchdrehen", "HEADPHONES MIXING ganz durchdrehen"]
@@ -154,7 +168,7 @@ class Fenster:
             for s, n, w in list(self.blinkt):
                 self.g.sende(s, n, w if an else 0)
             an = not an
-            time.sleep(0.35)
+            time.sleep(0.45 if len(self.blinkt) > 20 else 0.35)
 
     def weiter_teil(self):
         self.blinkt = []
@@ -239,19 +253,15 @@ class Fenster:
         self.info.set("Erst bedienen, wenn der Name erscheint, und danach kurz loslassen.")
         self.knoepfe(("Los", lambda: self.element(0)), ("Abbrechen", self.weiter_teil))
 
-    # --- Teil 3
+    # --- Teil 3: nur Elemente, die laut Bild des Geraets wirklich eine LED haben
     def teil_lichter(self, i=0):
-        tasten = [(n, e[0]) for n, e in self.daten["elemente"].items()
-                  if e and e[0]["status"][0] == "9" and "SHIFT" not in n and "Jog" not in n]
-        if i >= len(tasten):
+        self.aus()
+        if i >= len(LEDS):
             return self.weiter_teil()
-        name, e = tasten[i]
-        self.kopf.set(f"Teil 3: Lichter ({i + 1} von {len(tasten)})")
+        name, s, n = LEDS[i]
+        self.kopf.set(f"Lichter prüfen ({i + 1} von {len(LEDS)})")
         self.text.set(f"Blinkt jetzt genau diese Taste?\n{name}")
-        self.info.set("")
-        s, n = int(e["status"], 16), e["nummer"]
-        for a, b, _ in self.blinkt:
-            self.g.sende(a, b, 0)
+        self.info.set(f"{s:02X} {n:02X}")
         self.blinkt = [(s, n, 127)]
 
         def antwort(a):
@@ -260,6 +270,38 @@ class Fenster:
             self.sichern()
             self.teil_lichter(i + 1)
         self.knoepfe(*[(a, lambda a=a: antwort(a)) for a in ("Ja", "Nein", "Eine andere")], ("Teil beenden", self.weiter_teil))
+
+    # --- Teil 4: Anzeigen ohne Taste suchen
+    def teil_anzeigen(self, i=0):
+        self.aus()
+        if i >= len(ANZEIGEN):
+            return self.weiter_teil()
+        name, stufen = ANZEIGEN[i]
+        self.finder = Finder([gruppe(x) for x in stufen])
+
+        def zeige():
+            self.kopf.set(f"Anzeige suchen ({i + 1} von {len(ANZEIGEN)}), Schritt {self.finder.schritt + 1}")
+            self.text.set(f"Achte nur auf:\n{name}\nÄndert sich dort etwas im Takt?")
+            self.blinkt = list(self.finder.probe)
+
+        def druck(ja):
+            r = self.finder.antwort(ja)
+            self.aus()
+            if r is None:
+                return zeige()
+            print("Anzeige", name, "->", r, flush=True)
+            self.daten.setdefault("anzeigen", {})[name] = r
+            self.info.set(f"✓ {name}: {r}")
+            self.sichern()
+            self.teil_anzeigen(i + 1)
+        self.knoepfe(("Ja", lambda: druck(True)), ("Nein", lambda: druck(False)),
+                     ("Diese Anzeige überspringen", lambda: self.teil_anzeigen(i + 1)), ("Beenden", self.weiter_teil))
+        zeige()
+
+    def aus(self):
+        alt, self.blinkt = self.blinkt, []
+        for s, n, _ in alt:
+            self.g.sende(s, n, 0)
 
     def schluss(self):
         self.an = False

@@ -21,9 +21,10 @@ START = [("Regler links", "B0:0-119"), ("Tasten links", "90:0-127"), ("Regler li
 
 
 class Finder:
-    def __init__(self, sende):
-        self.sende, self.phase, self.schritt = sende, 0, 0
-        self.kandidaten = self.probe = gruppe(START[0][1])
+    def __init__(self, stufen=None):
+        self.stufen = stufen or [gruppe(t) for _, t in START]
+        self.phase = self.schritt = 0
+        self.kandidaten = self.probe = self.stufen[0]
         self.sicher = False         # kam schon ein Ja?
         self.protokoll = []
 
@@ -35,9 +36,9 @@ class Finder:
             self.sicher, self.kandidaten = True, self.probe
         elif not self.sicher:
             self.phase += 1
-            if self.phase == len(START):
+            if self.phase == len(self.stufen):
                 return "nichts gefunden"
-            self.kandidaten = self.probe = gruppe(START[self.phase][1])
+            self.kandidaten = self.probe = self.stufen[self.phase]
             return None
         else:
             weg = set(self.probe)
@@ -65,7 +66,7 @@ def main():
                 if i % 32 == 31:
                     time.sleep(0.005)
 
-    f, lauf = Finder(sende), {"an": True, "modus": "suche"}
+    f, lauf = Finder(), {"an": True, "modus": "suche"}
     sende(gruppe("B2-BF:0-119+92-9F:0-127"), False)     # Reste frueherer Versuche ausschalten
 
     def blinken():
