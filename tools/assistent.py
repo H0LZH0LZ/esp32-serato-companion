@@ -6,6 +6,7 @@
   python tools/assistent.py ring       Ring am Jogwheel suchen
   python tools/assistent.py feinheiten Werte des Rings, Ring rechts, Pegel MASTER
   python tools/assistent.py master     Pegel MASTER gruendlich suchen
+  python tools/assistent.py masterflut dasselbe, aber ununterbrochen gesendet
   python tools/assistent.py ringlage   welcher Wert wo auf dem Ring leuchtet
   python tools/assistent.py streifen   Muster der Nadelsuche
   python tools/assistent.py standby    eigenes Standby-Licht ansehen
@@ -146,7 +147,7 @@ class Fenster:
             self.daten.update(json.loads(ZIEL.read_text(encoding="utf-8")))
         except (OSError, ValueError):
             pass
-        self.blinkt, self.an, self.sammler = [], True, None
+        self.blinkt, self.an, self.sammler, self.flut = [], True, None, False
         w = self.w = tk.Tk()
         w.title("DDJ-S1: Assistent")
         w.attributes("-topmost", True)
@@ -175,8 +176,15 @@ class Fenster:
     def _blinken(self):
         an = True
         while self.an:
-            for s, n, w in list(self.blinkt):
+            liste, ende = list(self.blinkt), time.time() + 0.5
+            for s, n, w in liste:
                 self.g.sende(s, n, w if an else 0)
+            while self.flut and an and liste and liste == self.blinkt and time.time() < ende:
+                for i, (s, n, w) in enumerate(liste):       # gegen Serato ansenden, das staendig ueberschreibt
+                    self.g.sende(s, n, w)
+                    if i % 32 == 31:
+                        time.sleep(0.001)
+                time.sleep(0.004)
             an = not an
             time.sleep(0.45 if len(self.blinkt) > 20 else 0.35)
 
@@ -407,9 +415,9 @@ class Fenster:
         wert()
 
     # --- Pegel MASTER, gruendliche Suche
-    def teil_master(self):
+    def teil_master(self, stufen=None):
         bekannt = {(0xB4, 0x69), (0xB4, 0x6B)}      # A und B
-        stufen = [("Kanal 5, Regler, Wert 127", "B4:0-119"), ("Kanal 5, Regler, Wert 100", "B4:0-119@100"), ("Kanal 5, Regler, Wert 64", "B4:0-119@64"),
+        stufen = stufen or [("Kanal 5, Regler, Wert 127", "B4:0-119"), ("Kanal 5, Regler, Wert 100", "B4:0-119@100"), ("Kanal 5, Regler, Wert 64", "B4:0-119@64"),
                   ("Kanal 5, Regler, Wert 32", "B4:0-119@32"), ("Kanal 5, Regler, Wert 7", "B4:0-119@7"), ("Kanal 5, Tasten", "94:0-127"),
                   ("Kanal 5, Tasten, Wert 64", "94:0-127@64"), ("Kanal 6 bis 16, Regler", "B5-BF:0-119"), ("Kanal 6 bis 16, Regler, Wert 64", "B5-BF:0-119@64"),
                   ("Kanal 6 bis 16, Regler, Wert 7", "B5-BF:0-119@7"), ("Kanal 6 bis 16, Tasten", "95-9F:0-127"), ("Kanal 1 bis 4", "B0-B3:0-119+90-93:0-127"),
@@ -437,11 +445,20 @@ class Fenster:
         def ende(e):
             self.aus()
             print("MASTER:", e, flush=True)
+            self.flut = False
             self.daten.setdefault("anzeigen", {})["Pegel MASTER"] = e
             self.sichern()
             self.weiter_teil()
         self.info.set("")
         zeige()
+
+    def teil_masterflut(self):
+        """Wie teil_master, aber ununterbrochen gesendet: Serato koennte den Pegel sonst sofort ueberschreiben."""
+        self.flut = True
+        self.teil_master([("Kanal 5, Regler", "B4:0-119"), ("Kanal 5, Regler, Wert 100", "B4:0-119@100"), ("Kanal 5, Regler, Wert 64", "B4:0-119@64"),
+                          ("Kanal 5, Regler, Wert 10", "B4:0-119@10"), ("Kanal 5, Tasten", "94:0-127"), ("Kanal 1 und 2, Regler", "B0-B1:0-119"),
+                          ("Kanal 3 und 4, Regler", "B2-B3:0-119"), ("Kanal 6 und 7, Regler", "B5-B6:0-119"), ("Kanal 8 bis 11, Regler", "B7-BA:0-119"),
+                          ("Kanal 12 bis 16, Regler", "BB-BF:0-119")])
 
     # --- Welcher Wert leuchtet wo auf dem Ring?
     def teil_ringlage(self, i=0):
