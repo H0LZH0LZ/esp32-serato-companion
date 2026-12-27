@@ -14,6 +14,7 @@
   python tools/assistent.py streifensuche  restliche Werte der Nadelsuche durchsehen
   python tools/assistent.py entwuerfe  Entwuerfe fuer das Standby-Licht vergleichen
   python tools/assistent.py vinyl      Schaltet das Licht der VINYL-Taste auch den Modus?
+  python tools/assistent.py cfrev      Laesst sich das Licht von C.F. REV dimmen?
   python tools/assistent.py standby    eigenes Standby-Licht ansehen
   python tools/assistent.py lauflicht  Lauflicht ansehen, Tempo waehlen
   python tools/assistent.py anzeigen   Pegel, Tempo-Pfeile, Ring am Jogwheel suchen
@@ -588,6 +589,26 @@ class Fenster:
             self.weiter_teil()
         self.knoepfe(("Jetzt leuchtet etwas!", leuchtet), ("Überspringen", ende))
         weiter()
+
+    # --- C.F. REV: dimmbar?
+    def teil_cfrev(self):
+        self.kopf.set("Kleines Licht von C.F. REV unter der Pegelanzeige")
+        self.text.set("Wird das Licht langsam heller und wieder dunkler?")
+        self.info.set("Ein Durchgang dauert 4 Sekunden.")
+        lauf = self.lauf = object()
+
+        def bild():
+            while self.lauf is lauf and self.an:
+                p = time.time() % 4 / 2
+                self.g.sende(0x94, 0x66, round(127 * (p if p < 1 else 2 - p)))
+                time.sleep(0.02)
+
+        def antwort(a):
+            self.lauf = None
+            print("C.F. REV:", a, flush=True)
+            self.weiter_teil()
+        threading.Thread(target=bild, daemon=True).start()
+        self.knoepfe(*[(a, lambda a=a: antwort(a)) for a in ("Ja, es dimmt", "Nur an und aus", "Es flackert", "Nichts zu sehen")])
 
     # --- VINYL: nur das Licht oder auch der Modus?
     def teil_vinyl(self, i=0):

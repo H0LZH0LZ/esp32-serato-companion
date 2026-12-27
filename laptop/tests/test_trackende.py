@@ -292,6 +292,13 @@ class TrackendeTest(unittest.TestCase):
         gesehen = {k for x in range(340) for k, w in l.bild(x / 100).items() if w}
         self.assertEqual(gesehen, set(l.bild(0)))                                       # jedes Licht kommt vor
 
+    def test_lebenszeichen(self):
+        an = lambda x, gearbeitet=None, rev=False: t.lebenszeichen(x, x if gearbeitet is None else gearbeitet, rev)
+        self.assertEqual([an(x) for x in (0, 1.9, 2.1, 3.9, 4.1)], [True, True, False, False, True])
+        self.assertFalse(an(100, gearbeitet=93))        # Programm haengt: kein Zeichen
+        self.assertFalse(an(0, gearbeitet=float("-inf")))
+        self.assertTrue(an(3, rev=True))                # Schalter umgelegt: Licht bleibt an
+
     def test_standby_ist_ruhig(self):
         import lauflicht
         for art in (lauflicht.Standby, lauflicht.StandbyPunktWeich, lauflicht.StandbyTastenAn, lauflicht.StandbyWelle):

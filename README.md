@@ -69,6 +69,10 @@ Zum Aufspielen neuer Firmware das Programm am PC beenden, sonst ist der Anschlus
 - Andere Wartezeit: `laptop/start.bat --pause 5` (Minuten), ausschalten mit `--pause 0`
 - **Stand:** Aussehen am DDJ-S1 vom Nutzer ausgewählt. Der automatische Start ist nur in Tests geprüft.
 
+## Läuft das Programm?
+- Das Licht von **C.F. REV** geht am DDJ-S1 langsam an und aus, solange das Programm arbeitet. Hängt oder fehlt es, steht das Licht still.
+- Ist der Schalter C.F. REV umgelegt, leuchtet es durchgehend. Abschalten: `laptop/start.bat --ohne-zeichen`
+
 ## Grenzen
 - Höchstens zehn Handys gleichzeitig im WLAN des Boards. Wer eine Minute weg ist, macht den Platz frei.
 - Das Board behält die Cover der letzten 130 Songs.

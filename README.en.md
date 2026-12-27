@@ -69,6 +69,10 @@ Quit the program on the PC before flashing new firmware, otherwise the port is i
 - Different delay: `laptop/start.bat --pause 5` (minutes), turn it off with `--pause 0`
 - **Status:** look chosen by the user on the DDJ-S1. The automatic start is checked in tests only.
 
+## Is the program running?
+- The **C.F. REV** light on the DDJ-S1 slowly turns on and off as long as the program is working. If it hangs or is not running, the light stays still.
+- If the C.F. REV switch is on, the light stays lit. Turn this off: `laptop/start.bat --ohne-zeichen`
+
 ## Limits
 - At most ten phones at a time on the board's Wi-Fi. A guest who is gone for a minute frees the slot.
 - The board keeps the covers of the last 130 tracks.

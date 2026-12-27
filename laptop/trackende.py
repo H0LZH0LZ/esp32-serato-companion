@@ -182,6 +182,14 @@ class Deck:
 PLAY, CUE, NADEL = (0x90, 0x0B), (0x90, 0x0C), (0xB0, 0x03)
 SPRUNG = {(0x90, n) for n in (0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x10, 0x11, 0x12, 0x14, 0x38, 0x40, 0x47, 0x4C)} | {(0xB0, 0x13)}
 WICHTIG = {PLAY, CUE, NADEL} | SPRUNG
+CF_REV, CF_SCHALTER = (0x94, 0x66), (0xB4, 0x65)        # Licht und Schalter, fuer beide Decks gemeinsam
+
+
+def lebenszeichen(t, gearbeitet, cf_rev):
+    """Licht von C.F. REV: langsam an und aus, solange das Programm arbeitet. gearbeitet = letzter gelungener Durchgang."""
+    if cf_rev:
+        return True                             # Crossfader ist umgedreht: durchgehend an, wie von Serato
+    return t - gearbeitet < 6 and t % 4 < 2
 
 
 class Schaetzer:
@@ -370,18 +378,19 @@ if os.name == "nt":
         """Die Anzeige der Nadelsuche: B0 0A links, B1 0A rechts, Wert 0 bis 10."""
 
         def __init__(self):
-            self.h = None
+            self.h, self.schloss = None, threading.Lock()       # auch das Lebenszeichen sendet hierueber
 
         def setze(self, deck, stufe):
             return self.sende(0xB0 | deck, 0x0A, stufe)
 
         def sende(self, status, nummer, wert):
-            if self.h is None and not self._oeffnen():
-                return False
-            if _m.midiOutShortMsg(self.h, status | nummer << 8 | wert << 16):
-                self.zu()                       # abgezogen
-                return False
-            return True
+            with self.schloss:
+                if self.h is None and not self._oeffnen():
+                    return False
+                if _m.midiOutShortMsg(self.h, status | nummer << 8 | wert << 16):
+                    self.zu()                   # abgezogen
+                    return False
+                return True
 
         def _oeffnen(self):
             for i in range(_m.midiOutGetNumDevs()):
@@ -405,7 +414,7 @@ if os.name == "nt":
 
         def __init__(self):
             self.post, self.offen, self.versuch, self.beruehrt = queue.SimpleQueue(), False, 0.0, 0.0
-            self.da_um = 0.0
+            self.da_um, self.cf_rev = 0.0, False
             self.rueckruf = ctypes.WINFUNCTYPE(None, _H, w.UINT, _H, _H, _H)(self._empfang)
 
         def _empfang(self, h, art, nutzer, a, b):       # laeuft in einem Thread von Windows: nur vormerken
@@ -413,6 +422,8 @@ if os.name == "nt":
                 s, n = a & 0xFF, a >> 8 & 0x7F
                 if s < 0xF0 and (s & 0xF0, n) not in ((0xB0, 0x01), (0xB0, 0x21)):  # das Jogwheel zittert schon beim Vorbeigehen
                     self.beruehrt = time.monotonic()
+                if (s, n) == CF_SCHALTER:
+                    self.cf_rev = bool(a >> 16 & 0x7F)
                 if s & 0x0F < 2 and (s & 0xF0, n) in WICHTIG:
                     self.post.put((s & 0x0F, (s & 0xF0, n), a >> 16 & 0x7F, time.monotonic()))
             elif art == 0x3C2:
@@ -443,7 +454,7 @@ class Warnung:
 
     TAKT = 0.35
 
-    def __init__(self, songs, sekunden=20, fenster=None, streifen=None, controller=None, pause=0, ring=True, original=False):
+    def __init__(self, songs, sekunden=20, fenster=None, streifen=None, controller=None, pause=0, ring=True, original=False, zeichen=True):
         self.art = Lauflicht if original else StandbyTastenAn
         self.ring, self.ring_an = ring, [False, False]
         self.pause, self.licht, self.licht_ab = Pause(pause), None, 0
@@ -459,17 +470,29 @@ class Warnung:
         self.sichtbar_ab = 0
         self.marke_ab = self.blick_ab = self.malen_ab = 0
         self.stand = ""
+        self.zeichen, self.gearbeitet = zeichen, float("-inf")
 
     def starten(self):
+        self.streifen = self.streifen or Streifen()
+        self.controller = self.controller or Controller()
         threading.Thread(target=self._lauf, daemon=True).start()
+        if self.zeichen:
+            threading.Thread(target=self._zeigen, daemon=True).start()
+
+    def _zeigen(self):
+        alt = None
+        while True:
+            an = lebenszeichen(time.monotonic(), self.gearbeitet, self.controller.cf_rev)
+            if an != alt:
+                alt = an if self.streifen.sende(*CF_REV, 127 * an) else None
+            time.sleep(0.1 if alt is not None else 1)          # nicht verbunden: gemaechlich weiterversuchen
 
     def _lauf(self):
         self.fenster = self.fenster or Fenster()        # die DPI-Einstellung gilt je Thread
-        self.streifen = self.streifen or Streifen()
-        self.controller = self.controller or Controller()
         while True:
             try:
                 nah = self.schritt(time.monotonic())
+                self.gearbeitet = time.monotonic()
             except Exception as e:                      # nie Serato oder die Playlist stoeren
                 self.stand, nah = f"Trackende-Warnung: {type(e).__name__}: {e}", False
                 time.sleep(5)
