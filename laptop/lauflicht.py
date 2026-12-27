@@ -154,13 +154,13 @@ class StandbyTastenAn(StandbyPunktWeich):
         for d in (0, 1):
             an[0x90 | d, 0x1C], an[0x90 | d, 0x1D] = 127 * (not hin), 127 * hin      # oben, unten
         # Doppelt so schnell wie Hot Cue 3, jedes zweite Aufleuchten liegt genau in dessen Mitte (Schritt 5 von 9)
-        rec = 127 * (abs((self.genau - 5 + 2.25) % 4.5 - 2.25) < 0.79)
+        schnell = 127 * (abs((self.genau - 5 + 2.25) % 4.5 - 2.25) < 0.79)
         for taste in self.SCHNELL:
-            an[taste] = rec
+            an[taste] = schnell
         return an
 
     # Blinkt nur im Standby: Man sieht sofort, was los ist
-    SCHNELL = ((0x90, 0x2F), (0x91, 0x2F), (0x94, 0x54), (0x94, 0x55))      # REC MODE und CUE fuer den Kopfhoerer
+    SCHNELL = ((0x94, 0x54), (0x94, 0x55))              # CUE fuer den Kopfhoerer, beide Kanaele
 
     def aenderungen(self, t):
         neu = super().aenderungen(t)

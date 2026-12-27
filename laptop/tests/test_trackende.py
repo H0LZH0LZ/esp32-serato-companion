@@ -335,15 +335,15 @@ class TrackendeTest(unittest.TestCase):
                 runter = b[0x90, 0x1D] > 0
                 self.assertEqual(spaeter[0xB0, 0x0A] > b[0xB0, 0x0A], runter, x)
 
-    def test_rec_mode_doppelt_so_schnell(self):
+    def test_kopfhoerer_cue_doppelt_so_schnell(self):
         import lauflicht
         l = lauflicht.StandbyTastenAn()
         bilder = [l.bild(x / 1000) for x in range(0, 5600)]
-        an = lambda n: [i for i in range(1, 5600) if bilder[i][0x90, n] and not bilder[i - 1][0x90, n]]
-        self.assertEqual((len(an(0x2F)), len(an(0x2C))), (4, 2))    # alle 1,4 s und alle 2,8 s
-        self.assertTrue(all(b[0x90, 0x2F] == b[0x91, 0x2F] == b[0x94, 0x54] == b[0x94, 0x55] for b in bilder))
-        for start in an(0x2C):                                      # in der Mitte von Hot Cue 3 leuchten beide
-            self.assertTrue(bilder[start + 490][0x90, 0x2F])
+        an = lambda *k: [i for i in range(1, 5600) if bilder[i][k] and not bilder[i - 1][k]]
+        self.assertEqual((len(an(0x94, 0x54)), len(an(0x90, 0x2C))), (4, 2))    # alle 1,4 s und alle 2,8 s
+        self.assertTrue(all(b[0x94, 0x54] == b[0x94, 0x55] for b in bilder))
+        for start in an(0x90, 0x2C):                                      # in der Mitte von Hot Cue 3 leuchten beide
+            self.assertTrue(bilder[start + 490][0x94, 0x54])
 
     def test_hot_cues_laufen_gleichmaessig(self):
         import lauflicht
@@ -361,7 +361,7 @@ class TrackendeTest(unittest.TestCase):
 
     def test_standby_laesst_andere_lichter_in_ruhe(self):
         # Serato meldet Loops, SYNC, VINYL, Effekte ... danach nicht neu, also duerfen sie gar nicht erst ausgehen
-        erlaubt = {(0x90 | d, n) for d in (0, 1) for n in (0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x0B, 0x0C, 0x1C, 0x1D, 0x2F)} \
+        erlaubt = {(0x90 | d, n) for d in (0, 1) for n in (0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x0B, 0x0C, 0x1C, 0x1D)} \
             | {(0xB0 | d, n) for d in (0, 1) for n in (0x0A, 0x39)} | {(0x94, 0x54), (0x94, 0x55)}
         w = t.Warnung(lambda: [(1, 200, True), None], 20, self.s, self.st, self.c, pause=3, cues=lambda i: {1, 4})
         w.pause.sofort = 100
