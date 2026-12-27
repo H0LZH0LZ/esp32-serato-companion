@@ -145,9 +145,12 @@ void drawNoCover(Canvas& c, int x, int y, int size) {
   c.line(x + in, y + size - in, x + size - in, y + in, 5, look.soft);
 }
 
-std::string clockText(uint32_t ms) {             // immer Minuten:Sekunden, auch bei langen Mixen
-  char t[16];
-  snprintf(t, sizeof(t), "%u:%02u", unsigned(ms / 60000), unsigned(ms / 1000 % 60));
+// hours gilt fuer beide Zeiten zugleich, damit links und rechts immer gleich aussehen
+std::string clockText(uint32_t ms, bool hours) {
+  const unsigned s = ms / 1000;
+  char t[24];
+  if (hours) snprintf(t, sizeof(t), "%u:%02u:%02u", s / 3600, s / 60 % 60, s % 60);
+  else snprintf(t, sizeof(t), "%u:%02u", s / 60, s % 60);
   return t;
 }
 
@@ -157,8 +160,9 @@ void drawTime(Canvas& c, const View& v, int x, int w) {
   const int bar = H - 36, done = int(uint64_t(w) * at / v.length);
   c.fill(x, bar, w, 6, look.soft, 0.3f);
   c.fill(x, bar, done, 6, look.fore);
-  const std::string rest = "-" + clockText((v.length - at + 999) / 1000 * 1000);
-  c.text(FONT_M, x, bar + 10, clockText(at).c_str(), look.soft);
+  const bool hours = v.length >= 3600000;
+  const std::string rest = "-" + clockText((v.length - at + 999) / 1000 * 1000, hours);
+  c.text(FONT_M, x, bar + 10, clockText(at, hours).c_str(), look.soft);
   c.text(FONT_M, x + w - width(c, FONT_M, rest), bar + 10, rest.c_str(), look.soft);
 }
 
