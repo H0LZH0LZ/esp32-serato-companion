@@ -289,24 +289,28 @@ class TrackendeTest(unittest.TestCase):
 
     def test_standby_ist_ruhig(self):
         import lauflicht
-        for art in (lauflicht.Standby, lauflicht.StandbyZurueck, lauflicht.StandbyWelle):
+        for art in (lauflicht.Standby, lauflicht.StandbyHalb, lauflicht.StandbyWelle):
             with self.subTest(art=art.__name__):
                 l, zuletzt, wechsel, ringe = art(), {}, 0, set()
                 l.aenderungen(0)                        # erstes Bild: alles wird einmal gesetzt
                 for x in range(0, 60000, 20):
                     for s, n, w in l.aenderungen(x / 1000):
                         if s >> 4 == 9 and w in (0, 127):       # keine Taste flackert
-                            self.assertGreater(x - zuletzt.get((s, n), -9999), 200)
+                            self.assertGreater(x - zuletzt.get((s, n), -9999), 140)
                             zuletzt[s, n] = x
                         wechsel += 1
                     ringe.add(l.jetzt[0xB0, 0x39])
                 self.assertFalse(ringe & set(range(1, 49)))     # nie die Luecke: die bedeutet 'Song laeuft'
-                self.assertLess(wechsel / 60, 40)
+                self.assertLess(wechsel / 60, 45)
         l = lauflicht.Standby()
         punkt = [l.bild(x / 1000)[0xB0, 0x0A] for x in range(5, 2800, 156)]
         cues = lambda t: [i + 1 for i in range(5) if l.bild(t)[0x90, 0x2A + i]]
         self.assertEqual(punkt, [*range(21, 31), *range(29, 21, -1)])       # hin und her, ohne Stocken an den Enden
-        self.assertEqual([cues(0.5 + k * 5.6 / 6) for k in range(7)], [[], [3], [2, 3, 4], [1, 2, 3, 4, 5], [1, 2, 4, 5], [1, 5], []])
+        for weg in (0, 1.4, 2.8):                       # an jedem Ende beginnt die Welle neu bei der 3
+            self.assertIn(l.bild(weg + 0.02)[0xB0, 0x0A], (21, 30))
+            folge = [cues(weg + 0.02 + k * 1.4 / 9) for k in range(9)]
+            self.assertEqual([f for k, f in enumerate(folge) if not k or f != folge[k - 1]],
+                             [[3], [2, 3, 4], [1, 2, 3, 4, 5], [1, 2, 4, 5], [1, 5], []])
         alt = None
         for x in range(0, 11200, 5):                    # Hot Cues wechseln nur im selben Moment wie der Punkt
             neu = cues(x / 1000), l.bild(x / 1000)[0xB0, 0x0A]

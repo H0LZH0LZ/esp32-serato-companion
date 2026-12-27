@@ -79,8 +79,8 @@ class Standby(Lauflicht):
 
     PUNKT = 2.8                             # Sekunden fuer einmal hin und zurueck, langsamer wirkt es ruckelig
     SPIEGELN = False                        # rechts entgegengesetzt
-    CUES = ((), (3,), (2, 3, 4), (1, 2, 3, 4, 5), (1, 2, 4, 5), (1, 5))
-    JE_STUFE = 6                            # Schritte des Punkts je Stufe: nach zwei Runden des Punkts passt alles wieder
+    # Eine Welle dauert genau einen Weg des Punkts (9 Schritte) und beginnt, wenn er ein Ende erreicht
+    CUES = ((3,), (3,), (2, 3, 4), (1, 2, 3, 4, 5), (1, 2, 3, 4, 5), (1, 2, 4, 5), (1, 5), (1, 5), ())
 
     def __init__(self, tempo=1.0):
         super().__init__(tempo)
@@ -90,7 +90,7 @@ class Standby(Lauflicht):
         schritt = int(t * self.tempo / self.PUNKT * 18)
         k = schritt % 18                                            # 21 bis 30 und zurueck, die Enden nur einmal
         ort = min(k, 18 - k)
-        for n in self.CUES[schritt // self.JE_STUFE % 6]:           # wechselt immer zusammen mit dem Punkt
+        for n in self.CUES[schritt % len(self.CUES)]:                # ein Eintrag je Schritt des Punkts
             an[0x90, 0x29 + n] = an[0x91, 0x29 + n] = 127
         for d in (0, 1):
             an[0xB0 | d, 0x0A] = 30 - ort if d and self.SPIEGELN else 21 + ort
@@ -98,9 +98,9 @@ class Standby(Lauflicht):
         return an
 
 
-class StandbyZurueck(Standby):
-    """Die Hot Cues ziehen sich zum Ausschalten in die Mitte zurueck."""
-    CUES = ((), (3,), (2, 3, 4), (1, 2, 3, 4, 5), (2, 3, 4), (3,))
+class StandbyHalb(Standby):
+    """Halb so schnell: Die Welle beginnt nur am linken Ende."""
+    CUES = tuple(c for c in ((3,), (2, 3, 4), (1, 2, 3, 4, 5), (1, 2, 4, 5), (1, 5), ()) for _ in range(3))
 
 
 class StandbyWelle(Lauflicht):

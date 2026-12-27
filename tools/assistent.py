@@ -590,8 +590,8 @@ class Fenster:
 
     # --- Entwuerfe fuer das Standby-Licht vergleichen
     def teil_entwuerfe(self, i=0):
-        arten = [("A: von der 3 aus an und von der 3 aus wieder aus", lauflicht.Standby),
-                 ("B: von der 3 aus an, zur 3 zurück wieder aus", lauflicht.StandbyZurueck)]
+        arten = [("A: neue Welle an jedem Ende des Punkts", lauflicht.Standby),
+                 ("B: neue Welle nur am linken Ende", lauflicht.StandbyHalb)]
         name, art = arten[i]
         self.kopf.set("Standby-Licht: Welcher Entwurf gefällt dir?")
         self.text.set(name)
