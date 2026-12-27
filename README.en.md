@@ -42,7 +42,8 @@ Quit the program on the PC before flashing new firmware, otherwise the port is i
 
 ## Titles and covers
 - Your own comments such as "- schnell" and leftovers such as "(Letra)" or "- Topic" are removed.
-- Title and artist are compared with Deezer and Apple Music and taken from there, together with the cover. This happens only if title and artist appear in the text from Serato and the length matches. Otherwise your own tidied title stays, without a cover.
+- Title and artist are compared with Deezer and Apple Music and taken from there, together with the cover. Preferably a certain match: title, artist and length agree. Otherwise the most similar one whose title is contained in yours. If there is none, the track appears with your own tidied title and no cover.
+- Guests turn covers on and off in the menu of the page.
 - Only title and artist are sent to the search. Results are kept in `privat/`, each track is looked up once.
 - Entirely without internet: `laptop/start.bat --ohne-internet`
 
@@ -62,4 +63,4 @@ Quit the program on the PC before flashing new firmware, otherwise the port is i
 - Titles and covers: search by Deezer and Apple (iTunes). Covers belong to their rights holders and are not in the repository.
 - Not a product of Serato or Pioneer DJ
 
-Brief and findings (German): [`STARTAUFTRAG.md`](STARTAUFTRAG.md)
+Brief and findings (German): [`STARTAUFTRAG.md`](STARTAUFTRAG.md), controller signals (German): [`docs/DDJ-S1-Signale.md`](docs/DDJ-S1-Signale.md)

@@ -2,13 +2,13 @@
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,"><title>Playlist</title>
 <style>
-/* Farben: Serato DJ Pro (dunkel abgelesen, hell davon abgeleitet). Aufbau wie bei den anderen ESP32-Projekten. */
+/* Farben: Grautoene von Serato DJ Pro (dunkel abgelesen, hell davon abgeleitet), Akzent weiss, im hellen Modus schwarz. Aufbau wie bei den anderen ESP32-Projekten. */
 @font-face{font-family:Raleway;src:url(font.woff2) format('woff2');font-weight:100 900;font-display:swap}
-:root{color-scheme:light;--bg:#f2f2f2;--card:#fff;--card2:#f2f2f2;--fg:#111;--mute:#444;--line:#d8d8d8;--hov:#e6e6e6;--acc:#0067a9;--hi:#0067a9;--rad:4px}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#111;--card:#222;--card2:#1d1d1d;--fg:#fff;--mute:#c4c4c4;--line:#444;--hov:#333;--hi:#58b2e8}
+:root{color-scheme:light;--bg:#f2f2f2;--card:#fff;--card2:#f2f2f2;--fg:#111;--mute:#444;--line:#d8d8d8;--hov:#e6e6e6;--acc:#111;--rad:4px}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#111;--card:#222;--card2:#1d1d1d;--fg:#fff;--mute:#c4c4c4;--line:#444;--hov:#333;--acc:#fff}
 *{box-sizing:border-box} [hidden]{display:none!important}
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--fg);font:400 16px/1.4 Raleway,system-ui,'Segoe UI',Roboto,sans-serif;font-variant-numeric:lining-nums}
-button,select{font:inherit;color:inherit} :focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+button,select{font:inherit;color:inherit} :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 h1{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;height:64px;margin:0;padding:0 16px 0 10px;background:var(--card);border-bottom:1px solid var(--line);font-size:17px;font-weight:600}
 #menuBtn{width:44px;height:44px;padding:0;border:0;border-radius:var(--rad);background:transparent;font-size:22px;cursor:pointer}#menuBtn:hover{background:var(--hov)}
 #nav{position:fixed;inset:0 auto 0 0;z-index:34;width:min(78vw,280px);padding:80px 16px 24px;background:var(--card);border-right:1px solid var(--line);overflow-y:auto;transform:translateX(-105%);visibility:hidden;transition:transform .25s,visibility .25s}
@@ -20,7 +20,7 @@ h1{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;hei
 main{display:grid;gap:clamp(16px,3vw,40px);padding:clamp(16px,2vw,32px) max(16px,3vw) 24px;max-width:2200px;margin:auto}
 #jetzt{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--acc);border-radius:var(--rad);padding:clamp(18px,3vw,48px);min-width:0}
 #jetzt p{margin:0;overflow-wrap:anywhere}
-#marke{color:var(--hi);font-weight:600;font-size:clamp(.95rem,1.4vw,1.6rem)}
+#marke{color:var(--mute);font-weight:600;font-size:clamp(.95rem,1.4vw,1.6rem)}
 #titel{font-weight:800;font-size:clamp(1.9rem,5vw,6rem);line-height:1.1;margin:.25em 0!important;text-wrap:balance}
 #interpret{font-size:clamp(1.2rem,2.6vw,3rem);color:var(--mute)}
 h2{font-size:clamp(1.05rem,1.6vw,1.8rem);margin:0 0 .5em}
@@ -28,7 +28,7 @@ ol{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid va
 li{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:0 .8em;padding:.5em .8em;font-size:clamp(1rem,1.5vw,1.8rem)} li:nth-child(even){background:var(--card2)}
 li time{color:var(--mute);min-width:2.9em} li div{min-width:0;overflow-wrap:anywhere} li b{font-weight:600} li span{display:block;color:var(--mute);font-size:.88em}
 .cover{display:block;object-fit:cover;border-radius:3px;background:var(--line)} #cover{float:right;width:clamp(96px,14vw,280px);aspect-ratio:1;margin:0 0 8px 16px}
-#jetzt::after{content:'';display:block;clear:both} li .cover{width:clamp(48px,4vw,80px);aspect-ratio:1} li .leer{visibility:hidden}
+#jetzt::after{content:'';display:block;clear:both} li .cover{width:clamp(48px,4vw,80px);aspect-ratio:1} li .leer{visibility:hidden} .ohne li{grid-template-columns:auto 1fr}
 #weg,#leer{margin:0 0 .5em;color:var(--mute)}
 @media(min-width:1000px){main{grid-template-columns:3fr 2fr;align-items:start}#links{position:sticky;top:96px}}
 </style></head><body>
@@ -36,28 +36,31 @@ li time{color:var(--mute);min-width:2.9em} li div{min-width:0;overflow-wrap:anyw
 <nav id="nav" aria-label="Menü / Menu">
 <label>Sprache / Language<select id="lang"><option value="de">Deutsch</option><option value="en">English</option></select></label>
 <label><span data-t="thema"></span><select id="thema"><option value="auto" data-t="auto"></option><option value="light" data-t="light"></option><option value="dark" data-t="dark"></option></select></label>
+<label><span data-t="cover"></span><select id="bilder"><option value="an" data-t="an"></option><option value="aus" data-t="aus"></option></select></label>
 </nav><div id="shade"></div>
 <main><div id="links"><section id="jetzt" aria-live="polite"><img id="cover" class="cover" alt="" hidden><p data-t="laeuft" id="marke"></p><p id="titel"></p><p id="interpret"></p></section>
 </div>
 <section><h2 data-t="gespielt"></h2><p id="weg" data-t="weg" hidden></p><p id="leer" data-t="leer" hidden></p><ol id="liste"></ol></section></main>
 <script>
 const TEXTE={
- de:{kopf:'Playlist',laeuft:'Läuft gerade',nichts:'Gerade läuft nichts',gespielt:'Schon gespielt',leer:'Noch keine Songs.',weg:'Keine Verbindung. Neuer Versuch läuft.',ohne:'Unbekannter Titel',thema:'Darstellung',auto:'Automatisch',light:'Hell',dark:'Dunkel'},
- en:{kopf:'Playlist',laeuft:'Now playing',nichts:'Nothing playing right now',gespielt:'Already played',leer:'No songs yet.',weg:'Not connected. Trying again.',ohne:'Unknown track',thema:'Appearance',auto:'Automatic',light:'Light',dark:'Dark'}};
+ de:{kopf:'Playlist',laeuft:'Läuft gerade',nichts:'Gerade läuft nichts',gespielt:'Schon gespielt',leer:'Noch keine Songs.',weg:'Keine Verbindung. Neuer Versuch läuft.',ohne:'Unbekannter Titel',thema:'Darstellung',auto:'Automatisch',light:'Hell',dark:'Dunkel',cover:'Cover',an:'Anzeigen',aus:'Ausblenden'},
+ en:{kopf:'Playlist',laeuft:'Now playing',nichts:'Nothing playing right now',gespielt:'Already played',leer:'No songs yet.',weg:'Not connected. Trying again.',ohne:'Unknown track',thema:'Appearance',auto:'Automatic',light:'Light',dark:'Dark',cover:'Cover art',an:'Show',aus:'Hide'}};
 function zeichne(){
   const s=daten.laufend; $('marke').hidden=!s;
   $('titel').textContent=s?s.titel||t('ohne'):t('nichts'); $('interpret').textContent=s?s.interpret:'';
-  const b=$('cover'); b.onerror=()=>{b.hidden=true}; b.hidden=!(s&&s.cover); if(s&&s.cover) b.src='cover/'+s.cover+'.jpg';
+  const b=$('cover'); b.onerror=()=>{b.hidden=true}; b.hidden=!(bilder&&s&&s.cover); if(!b.hidden) b.src='cover/'+s.cover+'.jpg';
+  const mit=bilder&&daten.gespielt.some(g=>g.cover);     // ohne ein einziges Cover auch keine leere Spalte
+  $('liste').classList.toggle('ohne',!mit);
   $('liste').replaceChildren(...daten.gespielt.map(g=>{const li=el('li'),d=el('div');
-    d.append(el('b','',g.titel||t('ohne')));if(g.interpret)d.append(el('span','',g.interpret));const c=el(g.cover?'img':'div','cover'+(g.cover?'':' leer'));if(g.cover){c.alt='';c.loading='lazy';c.onerror=()=>c.classList.add('leer');c.src='cover/'+g.cover+'.jpg'}
-    li.append(el('time','',g.zeit),c,d);return li}));
+    d.append(el('b','',g.titel||t('ohne')));if(g.interpret)d.append(el('span','',g.interpret));const c=el(g.cover?'img':'div','cover'+(g.cover?'':' leer'));if(mit&&g.cover){c.alt='';c.loading='lazy';c.onerror=()=>c.classList.add('leer');c.src='cover/'+g.cover+'.jpg'}
+    li.append(el('time','',g.zeit),...(mit?[c]:[]),d);return li}));
   $('leer').hidden=daten.gespielt.length>0;
 }
 const $=i=>document.getElementById(i), doc=document.documentElement;
 const merke=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}, hole=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const wunsch=new URLSearchParams(location.search).get('lang');
 let lang=['de','en'].includes(wunsch)?wunsch:hole('lang')||((navigator.language||'de').startsWith('de')?'de':'en');
-let thema=hole('thema')||'auto';
+let thema=hole('thema')||'auto', bilder=hole('bilder')!=='aus';
 const dunkel=matchMedia('(prefers-color-scheme: dark)');
 const t=k=>TEXTE[lang][k];
 function darstellung(){doc.dataset.theme=thema==='auto'?(dunkel.matches?'dark':'light'):thema;$('thema').value=thema}
@@ -68,6 +71,8 @@ function sprache(){
 }
 $('lang').onchange=e=>{lang=e.target.value;merke('lang',lang);sprache()};
 $('thema').onchange=e=>{thema=e.target.value;merke('thema',thema);darstellung()};
+$('bilder').value=bilder?'an':'aus';
+$('bilder').onchange=e=>{bilder=e.target.value==='an';merke('bilder',e.target.value);if(daten)zeichne()};
 dunkel.addEventListener('change',darstellung);
 function menue(auf){doc.classList.toggle('navopen',auf);$('menuBtn').textContent=auf?'✕':'☰';$('menuBtn').setAttribute('aria-expanded',auf);if(!auf)$('menuBtn').focus()}
 $('menuBtn').onclick=()=>menue(!doc.classList.contains('navopen')); $('shade').onclick=()=>menue(false);

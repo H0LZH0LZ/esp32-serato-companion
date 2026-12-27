@@ -9,17 +9,23 @@ import glob
 import json
 import os
 import shutil
+import sqlite3
 import struct
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
 import zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "laptop"))
+sys.path[:0] = [os.path.join(ROOT, "laptop"), os.path.join(ROOT, "laptop", "tests")]
 import anzeige  # noqa: E402
+import companion  # noqa: E402
+import kuenstlich  # noqa: E402
 import qr  # noqa: E402
+import verlauf  # noqa: E402
 
 CXX = next((c for c in (os.environ.get("CXX"), shutil.which("g++"), shutil.which("clang++"),
                         *glob.glob(r"C:\Program Files*\Dev-Cpp\MinGW64\bin\g++.exe")) if c), None)
@@ -145,6 +151,91 @@ class UebertragungTest(unittest.TestCase):
             self.assertEqual(self.port.readline(), b"ERR\n")
         self.port.write(b"\x00\xff" * 500 + b"\n")
         self.v.hallo()
+
+
+class KetteTest(unittest.TestCase):
+    """Vom Eintrag in Seratos Datenbank bis zur Antwort des Boards, mit dem echten Code beider Seiten."""
+
+    def test_ganzer_weg(self):
+        with tempfile.TemporaryDirectory() as ordner:
+            db = kuenstlich.anlegen(os.path.join(ordner, "m.sqlite"))
+            quelle, uhr = verlauf.Verlauf(os.path.join(ordner, "m.sqlite")), [1_800_000_000]
+            c = companion.Companion(quelle, os.path.join(ordner, "p"), lambda: uhr[0])
+            port = Port()
+            v = anzeige.Verbindung(port)
+            v.hallo()
+
+            def runde():
+                c.pruefen()
+                self.assertIsNone(c.fehler)
+                v.abgleichen(anzeige.daten(c.fuer_gaeste()))
+                s = port.webseite()
+                return s["laufend"] and s["laufend"]["titel"], [g["titel"] for g in s["gespielt"]]
+
+            self.assertEqual(runde(), (None, []))
+            a = kuenstlich.laden(db, uhr[0], "X", "Eins", laenge=200)
+            self.assertEqual(runde(), (None, []))               # nur geladen
+            db.execute("UPDATE history_entry SET played=1 WHERE id=?", (a,))
+            runde()
+            uhr[0] += 60
+            self.assertEqual(runde(), ("Eins", []))
+            b = kuenstlich.laden(db, uhr[0], "X", "Zwei", deck="2")
+            db.execute("UPDATE history_entry SET played=1 WHERE id=?", (b,))
+            runde()
+            uhr[0] += 70
+            self.assertEqual(runde(), ("Eins", []))             # Zwei wird noch vorgehoert
+            db.execute("UPDATE history_entry SET end_time=? WHERE id=?", (uhr[0], a))
+            self.assertEqual(runde(), ("Zwei", ["Eins"]))
+            port.close()
+            quelle.schliessen()
+            db.close()
+
+    def test_datenbank_unter_last(self):
+        """Serato schreibt pausenlos und raeumt auf, waehrend wir lesen: kein Fehler, kein Stau, keine halben Daten."""
+        with tempfile.TemporaryDirectory() as ordner:
+            pfad = os.path.join(ordner, "m.sqlite")
+            kuenstlich.anlegen(pfad).close()
+            schluss, probleme, laengste = threading.Event(), [], [0]
+
+            def serato():
+                db = sqlite3.connect(pfad, isolation_level=None, timeout=0)     # 0: jede Sperre von uns faellt auf
+                n = 0
+                while not schluss.is_set():
+                    n += 1
+                    t = time.perf_counter()
+                    try:
+                        db.execute("BEGIN IMMEDIATE")
+                        for _ in range(5):
+                            kuenstlich.laden(db, 1_800_000_000 + n, "X", f"Song {n}" + "x" * 500, 1)
+                        db.execute("COMMIT")
+                        if n % 20 == 0:
+                            db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+                    except sqlite3.Error as e:
+                        probleme.append(repr(e))
+                        return
+                    laengste[0] = max(laengste[0], time.perf_counter() - t)
+                db.close()
+
+            schreiber = threading.Thread(target=serato)
+            schreiber.start()
+            quelle, gelesen, ende = verlauf.Verlauf(pfad), 0, time.time() + 6
+            try:
+                while time.time() < ende:
+                    e = quelle.neu()
+                    if e:
+                        gelesen += 1
+                        self.assertEqual(len(e) % 5, 0)         # nie eine halbe Transaktion
+                        self.assertEqual([x.id for x in e], list(range(e[0].id, e[0].id + len(e))))
+            finally:
+                schluss.set()
+                schreiber.join()
+                quelle.schliessen()
+            self.assertEqual(probleme, [])
+            self.assertGreater(gelesen, 0)
+            print(f"[{gelesen}x gelesen, laengstes Schreiben {laengste[0] * 1000:.0f} ms]", end=" ")
+
+    def test_zufallsdaten(self):
+        self.assertEqual(subprocess.run([HOST, "stress"], capture_output=True, text=True).stdout.strip(), "gut")
 
 
 class BildTest(unittest.TestCase):

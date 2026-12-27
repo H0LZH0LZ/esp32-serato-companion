@@ -26,8 +26,8 @@ static uint16_t*         picture = nullptr;
 static sc::Feed          feed;                   // nur loop()
 static SemaphoreHandle_t mutex;
 static std::string       page = sc::Playlist().json(false);   // Antwort fuer die Webseite, unter mutex
-struct Cover { std::string id; std::shared_ptr<const std::string> jpeg; };
-static std::deque<Cover> covers;                 // aeltestes zuerst, unter mutex; grosse Bloecke liegen im PSRAM
+struct Cover { std::string id; std::shared_ptr<uint8_t> jpeg; size_t size; };
+static std::deque<Cover> covers;                 // aeltestes zuerst, unter mutex; die Bilder liegen im PSRAM
 static WebServer         server(80);
 static DNSServer         dns;
 
@@ -51,20 +51,23 @@ static void sendFont() {
 }
 
 static void sendCover(const std::string& id) {
-  std::shared_ptr<const std::string> jpeg;
+  std::shared_ptr<uint8_t> jpeg;
+  size_t size = 0;
   xSemaphoreTake(mutex, portMAX_DELAY);
-  for (const Cover& c : covers) if (c.id == id) jpeg = c.jpeg;
+  for (const Cover& c : covers) if (c.id == id) { jpeg = c.jpeg; size = c.size; }
   xSemaphoreGive(mutex);
   if (!jpeg) { server.send(404, "text/plain", ""); return; }
   server.sendHeader("Cache-Control", "max-age=86400");
-  server.send_P(200, "image/jpeg", jpeg->data(), jpeg->size());
+  server.send_P(200, "image/jpeg", reinterpret_cast<const char*>(jpeg.get()), size);
 }
 
-static void keepCover(const std::string& id, std::string& jpeg) {
-  auto data = std::make_shared<std::string>();
-  data->swap(jpeg);
+static void keepCover(const std::string& id, const std::string& jpeg) {
+  // Nur im PSRAM: Der interne Speicher gehoert WLAN und Bild. Ohne Platz gibt es eben kein Cover.
+  std::shared_ptr<uint8_t> data(static_cast<uint8_t*>(ps_malloc(jpeg.size())), free);
+  if (!data) return;
+  memcpy(data.get(), jpeg.data(), jpeg.size());
   xSemaphoreTake(mutex, portMAX_DELAY);
-  covers.push_back({id, data});
+  covers.push_back({id, data, jpeg.size()});
   if (covers.size() > COVERS) covers.pop_front();
   xSemaphoreGive(mutex);
 }

@@ -7,7 +7,7 @@ namespace sc {
 namespace {
 
 // Farben von Serato DJ Pro, abgelesen an der Oberflaeche
-constexpr Rgb BACK = {0x11, 0x11, 0x11}, WHITE = {255, 255, 255}, SOFT = {0xC4, 0xC4, 0xC4}, BLUE = {0x00, 0x67, 0xA9};
+constexpr Rgb BACK = {0x11, 0x11, 0x11}, WHITE = {255, 255, 255}, SOFT = {0xC4, 0xC4, 0xC4};
 
 // Zeichen ohne Vorlage (z. B. Emojis) weglassen, Leerraum zusammenfassen
 std::string printable(const Font& f, const std::string& s) {
@@ -90,7 +90,7 @@ void draw(uint16_t* picture, const View& v) {
   wrap(c, FONT_S, artist, w, 2, small);
   const int gap = small.empty() || big.empty() ? 0 : 8;
   int y = (H - int(big.size()) * f->height - gap - int(small.size()) * FONT_S.height) / 2;
-  c.fill(left - 6, y, 2, H - 2 * y, BLUE);
+  c.fill(left - 6, y, 2, H - 2 * y, WHITE);
   for (const auto& s : big)   { c.text(*f, left + 2, y, s.c_str(), WHITE); y += f->height; }
   y += gap;
   for (const auto& s : small) { c.text(FONT_S, left + 2, y, s.c_str(), SOFT); y += FONT_S.height; }

@@ -2,9 +2,9 @@
 
 In DJ-Bibliotheken stehen im Titel oft eigene Kommentare ("- schnell"), Reste von YouTube
 ("(Letra)", "- Topic") oder Titel und Interpret durcheinander. Gesucht wird bei Deezer, dann
-bei Apple (iTunes). Uebernommen wird ein Treffer nur, wenn Titel UND Interpret im Text aus
-Serato vorkommen und die Laenge passt. Sonst bleibt der aufgeraeumte eigene Titel stehen:
-lieber kein Cover als ein falsches.
+bei Apple (iTunes). Am liebsten ein sicherer Treffer: Titel UND Interpret kommen im Text aus
+Serato vor und die Laenge passt. Gibt es keinen, gilt der aehnlichste (Wunsch des Nutzers).
+Nur wenn gar nichts aehnlich ist, bleibt der aufgeraeumte eigene Titel stehen.
 
 An die Suche gehen nur Titel und Interpret, sonst nichts.
 """
@@ -31,6 +31,7 @@ _KOMMENTAR = re.compile(r"\s+[-–—]\s+(?:(?:ver+y|sehr|super|mega|so|too|zu)\
 _JAHR = re.compile(r"\s+[-–—|]\s+(bachata|salsa|merengue|kizomba|reggaeton)\s+20\d\d\s*$", re.I)
 _VERSION = {"remix", "version", "edit", "mix", "live", "vivo", "cover", "acoustic", "acustico", "karaoke", "instrumental",
             "mashup", "bootleg", "sped", "slowed"}
+_WER = {"dj", "mc", "official", "music", "vevo", "band"}      # sagen bei Interpreten nichts aus
 _FUELL = {"x", "y", "and", "und", "feat", "ft", "featuring", "the", "vs", "con", "with", "original", "mix", "extended", "club"}
 
 
@@ -93,6 +94,30 @@ def bewerte(interpret, titel, laenge, treffer):
     return deckung + 1 / (1 + abstand / 5) + (0.2 if not (fremd - menge) else 0)
 
 
+def aehnlich(interpret, titel, laenge, treffer):
+    """Fuer unsichere Faelle: 0 = nichts gemeinsam, sonst je hoeher desto aehnlicher."""
+    eigen = [w for w in woerter(titel) if w not in _FUELL | _VERSION] or woerter(titel)
+    wer = [w for w in woerter(interpret) if w not in _FUELL | _WER]
+    fremd_titel, fremd_wer = set(woerter(_kern(treffer["titel"]))), {w for n in treffer["namen"] for w in woerter(n)} - _WER
+    # Titel und Interpret stehen in Serato oft durcheinander, darum zaehlt der Titel gegen beides
+    im_titel = sum(w in fremd_titel for w in eigen)
+    if not im_titel:
+        return 0
+    text = set(eigen + wer)
+    if not fremd_titel - _FUELL <= set(woerter(titel)):
+        return 0        # der gefundene Titel enthaelt Woerter, die in Serato fehlen: anderer Song
+    if not fremd_wer & text and im_titel < len(eigen):
+        return 0        # fremder Interpret: dann muss wenigstens der ganze Titel stimmen
+    wert = (im_titel / len(eigen) + im_titel / len(fremd_titel)
+            + sum(w in text for w in fremd_wer) / max(1, len(fremd_wer)))
+    if wert < 1:
+        return 0
+    if set(woerter(titel)) & _VERSION == set(woerter(treffer["titel"])) & _VERSION:
+        wert += 0.3
+    abstand = abs(laenge - treffer["laenge"]) if laenge and treffer["laenge"] else 30
+    return wert + 0.7 / (1 + abstand / 10)
+
+
 def anfragen(interpret, titel):
     """Suchtexte, vom genauen zum groben."""
     teile = [t for t in re.split(r"\s+[-–—|·]\s+", titel) if t]
@@ -152,6 +177,7 @@ class Netz:
 
 def suche(netz, interpret, titel, laenge):
     """Bester Treffer als {titel, interpret, cover} oder None."""
+    ersatz, ersatzwert = None, 0
     for dienst in (netz.deezer, netz.apple):
         beste, wert = None, 0
         for text in anfragen(interpret, titel):
@@ -159,12 +185,24 @@ def suche(netz, interpret, titel, laenge):
                 w = bewerte(interpret, titel, laenge, t)
                 if w > wert:
                     beste, wert = t, w
+                if not beste:
+                    w = aehnlich(interpret, titel, laenge, t)
+                    if w > ersatzwert:
+                        ersatz, ersatzwert = t, w
             if wert > 1.5:
                 break
         if beste:
-            namen = beste.get("anzeige") or ", ".join(netz.mitwirkende(beste))
-            return {"titel": beste["titel"], "interpret": namen, "cover": beste["cover"]}
-    return None
+            return _ergebnis(netz, beste)
+    if not ersatz:
+        return None
+    r = _ergebnis(netz, ersatz)
+    if interpret and not (set(woerter(r["interpret"])) - _WER - _FUELL) & set(woerter(f"{interpret} {titel}")):
+        r["interpret"] = interpret      # Cover und Schreibweise vom Treffer, der eigene Interpret bleibt
+    return r
+
+
+def _ergebnis(netz, t):
+    return {"titel": t["titel"], "interpret": t.get("anzeige") or ", ".join(netz.mitwirkende(t)), "cover": t["cover"]}
 
 
 class Songinfo:

@@ -10,15 +10,15 @@ Auftrag, Erkenntnisse und Reihenfolge stehen in [`STARTAUFTRAG.md`](STARTAUFTRAG
 - **Erzeugt, nie von Hand ändern:** `webpage.h`, `qr_codes.h` (`tools/make_assets.py`), `fonts.h` (`tools/make_font.py`).
 - **Tests:** `python laptop/tests/test_companion.py`, `python tests/test_display.py` (Firmware-Code am PC; `--bilder` erneuert `docs/img/display-*.png`).
 - **Noch offen:** Test am Board und mit Handys, Bau mit PlatformIO, wann genau Serato `played` setzt.
-- **Vorhanden außerdem:** LED-Testseite `tools/ddj-s1-led-test.html` (nur mit simuliertem Controller geprüft).
+- **Controller:** gemessene Signale in `docs/DDJ-S1-Signale.md`, Mitschnitt mit `tools/midi_mitschnitt.py`, LED-Suche mit `tools/ddj-s1-led-test.html` (nur mit simuliertem Controller geprüft).
 
 ### Wünsche des Nutzers
 - Auf dem Display **nur** QR-Code, Titel und Interpret.
 - Der QR-Code verbindet mit dem WLAN des Boards, dort öffnet sich die Playlist.
 - **Möglichst wenig auf dem PC, möglichst viel auf dem Board:** Der PC soll Musik spielen. Neue Aufgaben gehören aufs Board, wenn es geht. Gemessen am 2026-12-27: 0,04 % eines Kerns, rund 30 ms je neuem Song.
-- Kein Ausblenden einzelner Songs. Titel mit dem Original im Internet abgleichen (eigene Kommentare entfernen), Cover zeigen.
+- Kein Ausblenden einzelner Songs. Titel mit dem Original im Internet abgleichen (eigene Kommentare entfernen), bei Unsicherheit den besten Treffer nehmen. Cover im Menü der Seite abschaltbar.
 - Nur gespielte Songs, keine angespielten und keine vorab ausgewählten (Regel in `liste.py`).
-- **Farben von Serato** (abgelesen: `#111111`, `#222222`, `#1D1D1D`, `#444444`, Blau `#0067A9`), Schrift Raleway und Aufbau wie bei den anderen Projekten.
+- **Farben von Serato** (abgelesen: `#111111`, `#222222`, `#1D1D1D`, `#444444`), Akzent **Weiß** statt Blau (im hellen Modus Schwarz), Schrift Raleway und Aufbau wie bei den anderen Projekten.
 
 ## Regeln nur für dieses Projekt
 - Das Repository ist **privat**. Vor einer Veröffentlichung den Nutzer fragen. Solange es privat ist, keine Projektseite veröffentlichen.

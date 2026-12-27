@@ -16,7 +16,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospace,monos
 </style></head><body><main>
 <h1>DDJ-S1: LED-Test</h1>
 <section><h2>1. Verbinden</h2>
-<p>Serato und andere DJ-Programme schließen, Lautsprecher leise drehen, DDJ-S1 einschalten und per USB anschließen.</p>
+<p>Lautsprecher leise drehen, DDJ-S1 einschalten und per USB anschließen. Für die Suche Serato am besten schließen: Es setzt die Anzeige sonst laufend neu.</p>
 <div class="r"><button class="p" id="con">Verbinden</button><select id="out" aria-label="MIDI-Ausgang" hidden></select></div>
 <p id="st" role="status"></p></section>
 <section id="s2" hidden><h2>2. Anzeige suchen</h2>
@@ -27,12 +27,15 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospace,monos
 <section id="s3" hidden><h2>3. Gefunden?</h2><p id="found"></p>
 <div class="r"><button class="p" id="blink">Blinken starten</button><button id="ok">Ja, sie blinkt</button><button id="bad">Nein, neu suchen</button></div>
 <label>Wert: <b id="vn">0</b><input type="range" id="val" min="0" max="127" value="0"></label>
-<p>Schieb den Regler langsam durch: Wandert die Anzeige mit?</p></section>
+<p>Schieb den Regler langsam durch: Wandert die Anzeige mit?</p>
+<p><b>Wenn sie blinkt:</b> Serato öffnen, einen Song abspielen und das Blinken noch einmal starten. Blinkt es auch dann, lässt sich die Warnung nachrüsten.</p></section>
 <section id="s4" hidden><h2>4. Ergebnis</h2><p>Zusätzlich hilfreich: Berühre jetzt den Nadelsuch-Streifen beider Decks. Schick den Text danach in den Chat.</p>
 <pre id="res"></pre><div class="r"><button class="p" id="copy">Text kopieren</button></div></section>
 </main><script>
 const $=i=>document.getElementById(i);let midi,out,side='',cand=[],half=[],lit=[],level=0,busy=false,timer=0,cur=null,step=0,seen=new Map(),notes=[];
 const LEVELS=[127,64,10,1];
+// Zuerst das Naheliegende: Nummern, mit denen der DDJ-S1 die Nadelsuche selbst meldet (Note 63, CC 3 und 35)
+const near=()=>{const k=side==='linken'?0:1;return[[0xB0|k,3],[0xB0|k,35],[0x90|k,63]]};let quick=false;
 const hex=b=>b.toString(16).toUpperCase().padStart(2,'0');
 const all=()=>{const a=[];for(let c=0;c<16;c++){for(let n=0;n<128;n++)a.push([0x90|c,n]);for(let n=0;n<120;n++)a.push([0xB0|c,n])}return a};
 const name=c=>`${c[0]>>4==9?'Note':'CC'} ${c[1]}, Kanal ${(c[0]&15)+1} (${hex(c[0])} ${hex(c[1])})`;
@@ -51,16 +54,16 @@ $('con').onclick=async()=>{if(!navigator.requestMIDIAccess){$('st').textContent=
  try{midi=await navigator.requestMIDIAccess();midi.onstatechange=ports;ports()}catch(e){$('st').textContent='MIDI-Zugriff nicht möglich: '+e.message+'. Serato schließen und die Nachfrage im Browser erlauben.'}};
 $('out').onchange=()=>{out=midi.outputs.get($('out').value);ports()};
 async function show(list){lock(true);$('q').textContent='Sende …';try{await send(lit,0);lit=list;await wait(120);await send(list,LEVELS[level]);
- $('q').textContent=(step?`Schritt ${step}: `:`Alle Befehle mit Wert ${LEVELS[level]}: `)+`Leuchtet die Positionsanzeige am ${side} Deck?`}
+ $('q').textContent=(step?`Schritt ${step}: `:quick?`Schnelltest mit Wert ${LEVELS[level]}: `:`Alle Befehle mit Wert ${LEVELS[level]}: `)+`Leuchtet die Positionsanzeige am ${side} Deck?`}
  catch(e){$('q').textContent='Senden fehlgeschlagen: '+e.message}lock(false)}
 async function clear(){lock(true);$('q').textContent='Schalte aus …';try{await send(lit,0)}catch{}lit=[];$('ask').hidden=true;lock(false)}
-async function start(s){if(busy)return;stopBlink();side=s;level=0;step=0;cand=all();half=cand;$('ask').hidden=false;$('s3').hidden=true;await show(half)}
+async function start(s){if(busy)return;stopBlink();side=s;level=0;step=0;quick=true;cand=near();half=cand;$('ask').hidden=false;$('s3').hidden=true;await show(half)}
 $('left').onclick=()=>start('linken');$('right').onclick=()=>start('rechten');
 async function next(){if(cand.length===1){cur=cand[0];await clear();$('s3').hidden=false;$('val').value=0;$('vn').textContent=0;
   $('found').textContent=`Kandidat am ${side} Deck: ${name(cur)}. Starte das Blinken und prüfe, ob die Anzeige mitmacht.`;return}
  step++;half=cand.slice(0,Math.ceil(cand.length/2));await show(half)}
 $('yes').onclick=()=>{if(busy)return;cand=half;return next()};
-$('no').onclick=async()=>{if(busy)return;if(step===0){if(++level<LEVELS.length)return show(cand);
+$('no').onclick=async()=>{if(busy)return;if(step===0){if(quick){quick=false;cand=all();half=cand;return show(cand)}if(++level<LEVELS.length)return show(cand);
   await clear();notes.push(`${side} Deck: keine Reaktion auf Note und CC mit ${LEVELS.join(', ')}`);$('s4').hidden=false;report();return}
  const h=new Set(half);cand=cand.filter(c=>!h.has(c));return next()};
 $('again').onclick=()=>{if(!busy)return show(half)};

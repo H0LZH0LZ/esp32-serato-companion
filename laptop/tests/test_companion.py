@@ -191,6 +191,19 @@ class SonginfoTest(unittest.TestCase):
         self.assertEqual(self.wert("Müller", "Limbo", 180, "Limbo (Remix)", "Müller", 190), 0)
         self.assertGreater(self.wert("Müller", "Limbo (Remix)", 180, "Limbo (Remix)", "Müller", 181), 1)
 
+    def test_unsicher_gibt_den_aehnlichsten(self):
+        class Netz:
+            def deezer(self, text):
+                return [{"titel": t, "namen": [n], "laenge": l, "cover": ""} for t, n, l in (
+                    ("Limbo", "Meier", 100), ("Limbo", "Müller", 300), ("Tango", "Müller", 180))]
+            apple = deezer
+            def mitwirkende(self, t): return t["namen"]
+
+        s = songinfo.suche(Netz(), "Müller", "Limbo", 180)      # Laenge passt nicht, Name und Titel schon
+        self.assertEqual((s["titel"], s["interpret"]), ("Limbo", "Müller"))
+        self.assertIsNone(songinfo.suche(Netz(), "Q", "Ganz etwas anderes", 180))
+        self.assertEqual(songinfo.suche(Netz(), "Schulze", "Limbo", 700)["interpret"], "Schulze")
+
     def test_suche_im_hintergrund(self):
         class Netz:
             da, anfragen = False, 0

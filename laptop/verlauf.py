@@ -81,17 +81,27 @@ class Verlauf:
 
     def neu(self):
         """Liste der Eintraege, oder None, wenn sich nichts geaendert hat."""
-        for _ in range(5):
-            vorher = self._kennung()
-            if vorher == self._stand:
+        for _ in range(20):
+            stand = self._kennung()
+            if stand == self._stand:
                 return None
+            # Haengt Serato waehrend des Kopierens an die WAL-Datei an, schadet das nicht: SQLite
+            # verwirft unvollstaendige Eintraege am Ende. Nur wenn die WAL-Datei neu beginnt (anderer
+            # Kopf), koennten Datenbank und WAL nicht zusammenpassen.
+            kopf = self._kopf()
             db, wal = _bytes(self.pfad), self._wal()
-            if self._kennung() == vorher:
+            if wal[:32] == kopf == self._kopf() and (kopf or self._kennung() == stand):
                 eintraege = self._lesen(db, wal)
-                self._stand = vorher
+                self._stand = stand
                 return eintraege
-            time.sleep(0.2)
-        return None     # Serato schreibt gerade, beim naechsten Mal wieder
+            time.sleep(0.05)
+        return None     # Serato raeumt gerade auf, beim naechsten Mal wieder
+
+    def _kopf(self):
+        try:
+            return _bytes(self.pfad + "-wal", 32)
+        except FileNotFoundError:
+            return b""
 
     def _lesen(self, db, wal):
         kopie = os.path.join(self._tmp.name, "kopie.sqlite")

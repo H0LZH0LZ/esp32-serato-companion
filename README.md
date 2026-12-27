@@ -42,7 +42,8 @@ Zum Aufspielen neuer Firmware das Programm am PC beenden, sonst ist der Anschlus
 
 ## Titel und Cover
 - Eigene Kommentare wie „- schnell“ und Reste wie „(Letra)“ oder „- Topic“ verschwinden.
-- Titel und Interpret werden mit Deezer und Apple Music verglichen und von dort übernommen, zusammen mit dem Cover. Das passiert nur, wenn Titel und Interpret im Text aus Serato vorkommen und die Länge passt. Sonst bleibt der aufgeräumte eigene Titel ohne Cover.
+- Titel und Interpret werden mit Deezer und Apple Music verglichen und von dort übernommen, zusammen mit dem Cover. Am liebsten ein sicherer Treffer: Titel, Interpret und Länge passen. Sonst gilt der ähnlichste, dessen Titel in deinem steckt. Gibt es auch den nicht, erscheint der Song mit deinem aufgeräumten Titel ohne Cover.
+- Gäste schalten die Cover im Menü der Seite an und aus.
 - An die Suche gehen nur Titel und Interpret. Ergebnisse bleiben in `privat/` gespeichert, jeder Song wird nur einmal gesucht.
 - Ganz ohne Internet: `laptop/start.bat --ohne-internet`
 
@@ -62,4 +63,4 @@ Zum Aufspielen neuer Firmware das Programm am PC beenden, sonst ist der Anschlus
 - Titel und Cover: Suche von Deezer und Apple (iTunes). Die Cover gehören ihren Rechteinhabern und liegen nicht im Repository.
 - Kein Produkt von Serato oder Pioneer DJ
 
-Auftrag und Erkenntnisse: [`STARTAUFTRAG.md`](STARTAUFTRAG.md)
+Auftrag und Erkenntnisse: [`STARTAUFTRAG.md`](STARTAUFTRAG.md), Signale des Controllers: [`docs/DDJ-S1-Signale.md`](docs/DDJ-S1-Signale.md)

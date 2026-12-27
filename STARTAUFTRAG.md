@@ -60,7 +60,7 @@ Die iPad-App „Serato Remote“ ist eingestellt, laut Support zuletzt unterstü
 - Im Serato-Forum beschreiben zwei Nutzer (2014/2015) genau das: In ITCH blinkte der Streifen bei 20 Sekunden, in Serato DJ nicht.
 - Laut Handbuch hat das Gerät eine zehnstufige Positionsanzeige. Der MIDI-Befehl dafür ist unbekannt, Pioneers Liste war nicht mehr abrufbar (`faq.pioneerdj.com` gibt es nicht mehr).
 - `tools/ddj-s1-led-test.html` sucht den Befehl durch Eingrenzen (Chrome oder Edge, Serato vorher schließen). Geprüft nur mit simuliertem Controller, **nicht am echten DDJ-S1**.
-- Offen: Kann ein zweites Programm an den DDJ-S1 senden, während Serato läuft? Nur dann ließe sich das Blinken am Controller nachrüsten.
+- Ein zweites Programm kann den DDJ-S1 öffnen, während Serato läuft (geprüft am 2026-12-27). Offen ist der Befehl für die Anzeige und ob Serato ihn überschreibt. Alle Messungen: `docs/DDJ-S1-Signale.md`.
 
 ## Wie Gäste auf die Liste kommen
 | Weg | Vorteil | Nachteil |
