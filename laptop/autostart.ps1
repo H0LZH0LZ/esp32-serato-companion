@@ -7,6 +7,8 @@ $datei = Join-Path ([Environment]::GetFolderPath('Startup')) 'Serato Companion.l
 $waechter = Join-Path $PSScriptRoot 'waechter.py'
 if ($Aus) {
     if (Test-Path $datei) { Remove-Item $datei }
+    & py -3 (Join-Path $PSScriptRoot 'companion.py') --ende | Out-Null      # schaltet seine Lichter am Controller aus
+    Start-Sleep 4
     Get-CimInstance Win32_Process -Filter "Name='pythonw.exe' OR Name='python.exe'" |
         Where-Object { $_.CommandLine -like "*$waechter*" -or $_.CommandLine -like "*$(Join-Path $PSScriptRoot 'companion.py')*" } |
         ForEach-Object { Stop-Process -Id $_.ProcessId -ErrorAction SilentlyContinue }

@@ -76,8 +76,8 @@ def laeuft(name=SERATO):
 class Waechter:
     """Reine Logik: entscheidet, wann gestartet und beendet wird."""
 
-    def __init__(self, serato, starten):
-        self.serato, self.starten = serato, starten
+    def __init__(self, serato, starten, danach=lambda: None):
+        self.serato, self.starten, self.danach = serato, starten, danach      # danach: wenn das Programm weg ist
         self.kind, self.weg_seit, self.ab = None, None, 0
 
     def schritt(self, t):
@@ -85,6 +85,7 @@ class Waechter:
             self.weg_seit = None
             if self.kind and self.kind.poll() is not None:      # abgestuerzt oder von Hand beendet
                 self.kind, self.ab = None, t + 30
+                self.danach()
             if not self.kind and t >= self.ab:
                 self.kind = self.starten()
         elif self.kind:
@@ -92,6 +93,7 @@ class Waechter:
             if t - self.weg_seit >= 5:                          # Serato startet bei Updates kurz neu
                 self.kind.terminate()
                 self.kind, self.ab = None, 0
+                self.danach()
 
 
 class Programm(subprocess.Popen):
@@ -106,6 +108,17 @@ class Programm(subprocess.Popen):
         super().terminate()
 
 
+def lebenszeichen_aus():
+    """Das Programm ist weg: Sein Licht an C.F. REV darf nicht stehen bleiben, auch nicht nach einem Absturz."""
+    try:
+        from trackende import CF_REV, Streifen
+        s = Streifen()
+        s.sende(*CF_REV, 0)
+        s.zu()
+    except Exception:                                           # der Waechter selbst darf nie stolpern
+        pass
+
+
 def starte_companion():
     os.makedirs(os.path.dirname(PROTOKOLL), exist_ok=True)
     f = open(PROTOKOLL, "w", encoding="utf-8")                  # nur die letzte Sitzung
@@ -117,7 +130,7 @@ def starte_companion():
 if __name__ == "__main__":
     if not einmalig("serato-companion-waechter"):
         sys.exit()
-    waechter = Waechter(laeuft, starte_companion)
+    waechter = Waechter(laeuft, starte_companion, lebenszeichen_aus)
     while True:
         waechter.schritt(time.monotonic())
         time.sleep(4)

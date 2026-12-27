@@ -73,7 +73,7 @@ Quit the program on the PC before flashing new firmware, otherwise the port is i
 - MASTER LEVEL and the two headphone knobs do not wake it, they send nothing to the PC.
 
 ## Is the program running?
-- The **C.F. REV** light on the DDJ-S1 slowly turns on and off as long as the program is working. If it hangs or is not running, the light stays still.
+- The **C.F. REV** light on the DDJ-S1 slowly turns on and off as long as the program is working. If it hangs or crashes, the light goes off after a few seconds.
 - If the C.F. REV switch is on, the light stays lit. Turn this off: `laptop/start.bat --ohne-zeichen`
 - **Status:** blinking confirmed by the user on the DDJ-S1, the priority of the switch is checked in tests only.
 

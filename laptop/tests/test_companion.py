@@ -172,8 +172,8 @@ class WaechterTest(unittest.TestCase):
             def poll(self): return self.ende
             def terminate(self): self.ende = 1
 
-        da, kinder = [False], []
-        g = waechter.Waechter(lambda: da[0], lambda: kinder.append(Kind()) or kinder[-1])
+        da, kinder, aus = [False], [], []
+        g = waechter.Waechter(lambda: da[0], lambda: kinder.append(Kind()) or kinder[-1], lambda: aus.append(1))
         g.schritt(0)
         self.assertEqual(kinder, [])
         da[0] = True
@@ -184,12 +184,13 @@ class WaechterTest(unittest.TestCase):
         g.schritt(16)                               # kurz weg, zum Beispiel beim Neustart
         self.assertIsNone(kinder[0].ende)
         g.schritt(22)
-        self.assertEqual(kinder[0].ende, 1)
+        self.assertEqual((kinder[0].ende, len(aus)), (1, 1))    # Lebenszeichen am Controller aus
         da[0] = True
         g.schritt(26)
         self.assertEqual(len(kinder), 2)
         kinder[1].ende = 3                          # abgestuerzt: nicht sofort wieder und wieder starten
         g.schritt(30)
+        self.assertEqual(len(aus), 2)               # auch nach dem Absturz
         g.schritt(50)
         self.assertEqual(len(kinder), 2)
         g.schritt(61)

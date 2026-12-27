@@ -73,7 +73,7 @@ Zum Aufspielen neuer Firmware das Programm am PC beenden, sonst ist der Anschlus
 - MASTER LEVEL und die beiden Kopfhörerregler wecken nicht, sie senden nichts an den PC.
 
 ## Läuft das Programm?
-- Das Licht von **C.F. REV** geht am DDJ-S1 langsam an und aus, solange das Programm arbeitet. Hängt oder fehlt es, steht das Licht still.
+- Das Licht von **C.F. REV** geht am DDJ-S1 langsam an und aus, solange das Programm arbeitet. Hängt es oder stürzt es ab, geht das Licht nach wenigen Sekunden aus.
 - Ist der Schalter C.F. REV umgelegt, leuchtet es durchgehend. Abschalten: `laptop/start.bat --ohne-zeichen`
 - **Stand:** Blinken am DDJ-S1 vom Nutzer bestätigt, der Vorrang des Schalters nur in Tests geprüft.
 
