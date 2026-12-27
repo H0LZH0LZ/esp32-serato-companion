@@ -4,9 +4,11 @@ Begleiter für Serato DJ Pro: Gästeliste, Anzeige für den DJ und Steuerung, mi
 
 Auftrag, Erkenntnisse und Reihenfolge stehen in [`STARTAUFTRAG.md`](STARTAUFTRAG.md). Vor der Arbeit lesen und den Stand hier nach jedem Schritt aktualisieren.
 
-## Stand (2026-12-27): Planung
-- **Vorhanden:** Startauftrag, LED-Testseite `tools/ddj-s1-led-test.html` (nur mit simuliertem Controller geprüft).
-- **Nächster Schritt:** Verlaufsdatei des Nutzers prüfen, dann die Gästeliste bauen.
+## Stand (2026-12-27): Gästeliste läuft auf dem PC
+- **`laptop/`** (Python 3.12, nur Standardbibliothek): `verlauf.py` liest Seratos Datenbank, `liste.py` bildet daraus die Liste (reine Logik), `server.py` hat zwei getrennte Webserver (Gäste im WLAN nur GET, PC-Seite nur auf 127.0.0.1), `qr.py` erzeugt den QR-Code, `companion.py` startet alles, `web/` enthält die Seiten.
+- **Tests:** `python laptop/tests/test_companion.py`, künstliche Songs aus `laptop/tests/kuenstlich.py`. QR-Codes zusätzlich mit jsQR gegengelesen.
+- **Noch offen:** Zugriff vom Handy über WLAN (Firewall-Freigabe durch den Nutzer), wann genau Serato `played` setzt, Liste auf dem ESP.
+- **Vorhanden außerdem:** LED-Testseite `tools/ddj-s1-led-test.html` (nur mit simuliertem Controller geprüft).
 
 ## Regeln nur für dieses Projekt
 - Das Repository ist **privat**. Vor einer Veröffentlichung den Nutzer fragen. Solange es privat ist, keine Projektseite veröffentlichen.

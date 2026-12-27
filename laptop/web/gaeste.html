@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Playlist</title>
+<style>
+@font-face{font-family:Raleway;src:url(font.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root{color-scheme:light;--bg:#f2f2f5;--card:#fff;--fg:#000;--mute:#38383d;--line:#e3e3e8;--acc:#5f6368;--hov:#e9e9ee}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#000;--card:#1c1c1e;--fg:#fff;--mute:#d0d0d6;--line:#2c2c2e;--acc:#a1a1aa;--hov:#2c2c2e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 Raleway,system-ui,'Segoe UI',Roboto,sans-serif;font-feature-settings:'lnum','tnum'}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:4px;min-width:44px;min-height:44px;padding:0 12px;cursor:pointer}
+button:hover{background:var(--hov)} button:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+header{display:flex;align-items:center;gap:8px;padding:12px max(16px,3vw)} header h1{font-size:1.1rem;margin:0;flex:1;font-weight:600}
+[hidden]{display:none!important}
+main{display:grid;gap:clamp(16px,3vw,40px);padding:0 max(16px,3vw) 24px;max-width:2200px;margin:auto}
+#jetzt{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:clamp(20px,3vw,48px);min-width:0}
+#jetzt p{margin:0;overflow-wrap:anywhere}
+.marke{color:var(--mute);font-weight:600;font-size:clamp(.9rem,1.4vw,1.6rem)}
+#titel{font-weight:800;font-size:clamp(1.9rem,5vw,6rem);line-height:1.1;margin:.25em 0!important;text-wrap:balance}
+#interpret{font-size:clamp(1.2rem,2.6vw,3rem);color:var(--mute)}
+h2{font-size:clamp(1rem,1.6vw,1.8rem);margin:0 0 .4em}
+ol{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:auto 1fr;gap:0 1em;padding:.7em 0;border-top:1px solid var(--line);font-size:clamp(1rem,1.5vw,1.8rem)}
+li time{color:var(--mute);min-width:3em} li div{min-width:0;overflow-wrap:anywhere} li b{font-weight:600} li span{display:block;color:var(--mute);font-size:.88em}
+#code{display:none} #weg{margin:0;color:var(--mute)}
+@media(min-width:1000px){main{grid-template-columns:3fr 2fr;align-items:start}#links{position:sticky;top:16px}
+#code{display:flex;align-items:center;gap:20px;margin-top:clamp(16px,2vw,32px);font-size:clamp(1rem,1.3vw,1.5rem)}#code img{width:clamp(120px,11vw,220px);display:block}}
+</style></head><body>
+<header><h1 data-t="kopf"></h1><button id="lang"></button><button id="thema"></button></header>
+<main><div id="links"><section id="jetzt" aria-live="polite"><p class="marke" data-t="laeuft" id="marke"></p><p id="titel"></p><p id="interpret"></p></section>
+<div id="code"><img src="qr.svg" alt="QR-Code"><span data-t="scan"></span></div></div>
+<section><h2 data-t="gespielt"></h2><ol id="liste"></ol><p id="leer" data-t="leer" hidden></p><p id="weg" data-t="weg" hidden></p></section></main>
+<script>
+const TEXTE={
+ de:{kopf:'Playlist',laeuft:'Läuft gerade',nichts:'Gerade läuft nichts',gespielt:'Schon gespielt',leer:'Noch keine Songs.',weg:'Keine Verbindung. Neuer Versuch läuft.',scan:'Playlist aufs Handy holen',ohne:'Unbekannter Titel',thema:'Darstellung',auto:'automatisch',light:'hell',dark:'dunkel'},
+ en:{kopf:'Playlist',laeuft:'Now playing',nichts:'Nothing playing right now',gespielt:'Already played',leer:'No songs yet.',weg:'Not connected. Trying again.',scan:'Get the playlist on your phone',ohne:'Unknown track',thema:'Appearance',auto:'automatic',light:'light',dark:'dark'}};
+function zeichne(){
+  const s=daten.laufend; $('marke').hidden=!s;
+  $('titel').textContent=s?s.titel||t('ohne'):t('nichts'); $('interpret').textContent=s?s.interpret:'';
+  $('liste').replaceChildren(...daten.gespielt.map(g=>{const li=el('li'),d=el('div');
+    d.append(el('b','',g.titel||t('ohne')));if(g.interpret)d.append(el('span','',g.interpret));li.append(el('time','',g.zeit),d);return li}));
+  $('leer').hidden=daten.gespielt.length>0;
+}
+const $=i=>document.getElementById(i);
+const merke=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}, hole=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const wunsch=new URLSearchParams(location.search).get('lang');
+let lang=['de','en'].includes(wunsch)?wunsch:hole('lang')||((navigator.language||'de').startsWith('de')?'de':'en');
+let thema=hole('thema')||'auto';
+const dunkel=matchMedia('(prefers-color-scheme: dark)');
+const t=k=>TEXTE[lang][k];
+function darstellung(){
+  document.documentElement.dataset.theme=thema==='auto'?(dunkel.matches?'dark':'light'):thema;
+  $('thema').textContent={auto:'◐',light:'☀',dark:'☾'}[thema];
+  $('thema').title=t('thema')+': '+t(thema); $('thema').setAttribute('aria-label',$('thema').title);
+}
+function sprache(){
+  document.documentElement.lang=lang; document.title=t('kopf');
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+  $('lang').textContent=lang==='de'?'EN':'DE'; $('lang').setAttribute('aria-label',lang==='de'?'Switch to English':'Auf Deutsch umschalten');
+  darstellung(); if(daten) zeichne();
+}
+$('lang').onclick=()=>{lang=lang==='de'?'en':'de';merke('lang',lang);sprache()};
+$('thema').onclick=()=>{thema={auto:'light',light:'dark',dark:'auto'}[thema];merke('thema',thema);darstellung()};
+dunkel.addEventListener('change',darstellung);
+const el=(tag,klasse,text)=>{const e=document.createElement(tag);if(klasse)e.className=klasse;if(text!=null)e.textContent=text;return e};
+let daten=null, alt='';
+async function laden(){
+  try{
+    const r=await fetch('api/liste',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+    if(!r.ok) throw 0;
+    const text=await r.text(); $('weg').hidden=true;
+    if(text!==alt){alt=text;daten=JSON.parse(text);zeichne()}
+  }catch(e){$('weg').hidden=false}
+}
+async function immer(){await laden();setTimeout(immer,3000)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)laden()});
+sprache();immer();
+</script></body></html>

@@ -3,7 +3,7 @@
 Ein Begleiter für **Serato DJ Pro**. Ein Programm auf dem Laptop holt Daten aus Serato und zeigt sie im Browser (Handy, Tablet, Fernseher) und auf einem ESP32-Display.
 
 ## Ausgangslage
-- Controller: Pioneer DDJ-S1. Software: Serato DJ Pro **5.0.2**, das ist gesetzt.
+- Controller: Pioneer DDJ-S1. Software: Serato DJ Pro, laut Programmdatei **5.2.0.646** (der Nutzer nannte 5.0.2).
 - Betriebssystem: Windows (vom Nutzer bestätigt). Der DDJ-S1 hängt an diesem PC.
 - Auslöser: Die Positionsanzeige an der Nadelsuche blinkt am Trackende nicht mehr. Der Nutzer erinnert sich, dass es nach einem Update von Serato DJ Pro verschwand.
 - Vom Nutzer geprüft: „Am Ende des Tracks warnen“ ist an, „Needle Search während Wiedergabe sperren“ ist aus, das Jogwheel in der Software blinkt. Die Anzeige am Controller zeigt den Fortschritt, blinkt aber nicht.
@@ -20,14 +20,17 @@ Ein Begleiter für **Serato DJ Pro**. Ein Programm auf dem Laptop holt Daten aus
 Das Laptop-Programm ist in allen Schritten dasselbe und wächst mit.
 
 ## Nächster Schritt
-Der Nutzer liefert die neueste Datei aus `Musik\_Serato_\History\Sessions`. Damit prüfen, ob sich der Verlauf von 5.0.2 lesen lässt, dann die Gästeliste bauen.
-**Diese Dateien nie einchecken**, sie enthalten Titel, Pfade und eventuell den Benutzernamen. Für Tests künstliche Daten erzeugen.
+Gästeliste vom Handy aus prüfen und klären, wann Serato einen Song als gespielt markiert. Danach die Liste auf dem ESP.
+**Seratos Daten nie einchecken**, sie enthalten Titel, Pfade und den Benutzernamen. Für Tests künstliche Daten erzeugen.
 
 ## Was wir wissen
 
-### Verlauf (für Ziel 1)
-- Serato schreibt gespielte Songs in Verlaufsdateien unter `_Serato_`. Weder Netzwerkverbindung noch Mapping nötig.
-- Das npm-Paket `serato-connect` (MIT, angesehen: 1.4.6) liest sie und hat einen eigenen Leser für Version 4 (`historyParserV4`). Ob er zu 5.0.2 passt, ist offen.
+### Verlauf (für Ziel 1), am PC des Nutzers geprüft
+- `History\Sessions` gibt es nicht mehr. Der Verlauf steht in `%LOCALAPPDATA%\Serato\Library\master.sqlite` (SQLite mit WAL), Tabellen `history_entry` und `history_session`. `_Serato_` liegt bei diesem Nutzer auf `D:`.
+- Die Abfragen aus `serato-connect` 1.4.6 (`historyParserV4`) passen zu dieser Datenbank. Das Paket selbst lief nicht (kein Node.js auf dem PC).
+- Ein Eintrag entsteht **beim Laden**, mit `played = 0` und der Ladezeit als `start_time`. Später wird `played = 1`, `start_time` bleibt die Ladezeit. `end_time` kommt, wenn der Song das Deck verlässt.
+- Wann `played` gesetzt wird, ist offen: einmal eine Sekunde nach dem Laden, einmal erst, als der Song laut Video schon am Ende war.
+- Neues steht zuerst nur in `master.sqlite-wal`, und der Zeitstempel der Dateien hinkt nach. Darum vergleicht `verlauf.py` den Inhalt.
 
 ### Serato-Remote-Verbindung (für Ziel 2)
 Die iPad-App „Serato Remote“ ist eingestellt, laut Support zuletzt unterstützt mit Serato 3.1.3. Aus dem Code von `serato-connect` gelesen, **selbst noch nicht getestet**:
@@ -48,6 +51,7 @@ Die iPad-App „Serato Remote“ ist eingestellt, laut Support zuletzt unterstü
 - Grenzen: nur was Serato zuordnen lässt; Scratchen über WLAN ist nicht sinnvoll; die Titelliste der Bibliothek kommt nicht über MIDI.
 
 ### Blinken am DDJ-S1 selbst
+- Video des Nutzers vom 2026-12-27: Am Trackende leuchtet der Streifen voll und durchgehend rot, er blinkt nicht.
 - Im Serato-Forum beschreiben zwei Nutzer (2014/2015) genau das: In ITCH blinkte der Streifen bei 20 Sekunden, in Serato DJ nicht.
 - Laut Handbuch hat das Gerät eine zehnstufige Positionsanzeige. Der MIDI-Befehl dafür ist unbekannt, Pioneers Liste war nicht mehr abrufbar (`faq.pioneerdj.com` gibt es nicht mehr).
 - `tools/ddj-s1-led-test.html` sucht den Befehl durch Eingrenzen (Chrome oder Edge, Serato vorher schließen). Geprüft nur mit simuliertem Controller, **nicht am echten DDJ-S1**.
@@ -63,8 +67,7 @@ Die iPad-App „Serato Remote“ ist eingestellt, laut Support zuletzt unterstü
 Vorschlag: Internet für Partys, WLAN für zu Hause. Noch nicht entschieden, auch der Anbieter nicht.
 
 ## Offene Fragen an den Nutzer
-1. Verlaufsdatei aus `_Serato_\History\Sessions`
-2. Gibt es beim Auflegen WLAN oder Internet?
+1. Gibt es beim Auflegen WLAN oder Internet?
 
 ## Umgebung
 Die Cloud-Umgebung „DDJ-S1“ gibt Serato, Pioneer, das Handbuch und Mixxx frei, aber **nicht** die Adressen für PlatformIO. Für die Firmware kommen `api.registry.platformio.org`, `dl.registry.platformio.org`, `espressif.github.io` und `downloads.arduino.cc` dazu.
