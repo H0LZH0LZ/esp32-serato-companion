@@ -10,7 +10,7 @@ Auftrag, Erkenntnisse und Reihenfolge stehen in [`STARTAUFTRAG.md`](STARTAUFTRAG
 - **Erzeugt, nie von Hand ändern:** `webpage.h`, `qr_codes.h` (`tools/make_assets.py`), `fonts.h` (`tools/make_font.py`).
 - **Tests:** `python laptop/tests/test_companion.py`, `python tests/test_display.py` (Firmware-Code am PC; `--bilder` erneuert `docs/img/display-*.png`).
 - **Noch offen:** Test am Board und mit Handys, Bau mit PlatformIO.
-- **Controller:** gemessene Signale in `docs/DDJ-S1-Signale.md`, Mitschnitt mit `tools/midi_mitschnitt.py`, angelernt mit `tools/assistent.py` (Fenster mit Knöpfen, vom Nutzer so gewünscht). Der Streifen der Nadelsuche lässt sich neben laufendem Serato blinken lassen (`B0 0A`/`B1 0A`, Wert 0 bis 10, am Gerät bestätigt); für die Warnung am Trackende fehlt noch die Restzeit.
+- **Controller:** gemessene Signale in `docs/DDJ-S1-Signale.md`, Mitschnitt mit `tools/midi_mitschnitt.py`, angelernt mit `tools/assistent.py` (Fenster mit Knöpfen, vom Nutzer so gewünscht). Der Streifen der Nadelsuche lässt sich neben laufendem Serato blinken lassen (`B0 0A`/`B1 0A`, Wert 0 bis 10, am Gerät bestätigt); die Warnung am Trackende macht `laptop/trackende.py` (liest Rahmen und Positionsmarke vom Bildschirm; Tests `laptop/tests/test_trackende.py`).
 
 ### Wünsche des Nutzers
 - Auf dem Display **nur** QR-Code, Titel und Interpret.

@@ -61,7 +61,7 @@ Die iPad-App „Serato Remote“ ist eingestellt, laut Support zuletzt unterstü
 - Laut Handbuch hat das Gerät eine zehnstufige Positionsanzeige. Pioneers Liste der MIDI-Befehle war nicht mehr abrufbar (`faq.pioneerdj.com` gibt es nicht mehr).
 - `tools/ddj-s1-led-test.html` sucht den Befehl durch Eingrenzen (Chrome oder Edge, Serato vorher schließen). Geprüft nur mit simuliertem Controller, **nicht am echten DDJ-S1**.
 - **Nachrüsten ist möglich (2026-12-27 am Gerät geprüft):** `B0 0A` (links) und `B1 0A` (rechts) mit Wert 0 bis 10 setzen den Streifen, und er blinkt auch, während Serato spielt. Alle Messungen: `docs/DDJ-S1-Signale.md`.
-- **Es fehlt noch die Restzeit.** Zwei Wege: Serato Remote (Bonjour nötig, Schlüsselfrage offen) oder schätzen aus PLAY, Nadelsuche (absolute Position), Tempo-Fader und Songlänge aus dem Verlauf. Beim Schätzen fehlen Sprünge über Hot Cues und Loops.
+- **Restzeit gelöst (Idee des Nutzers):** Der Rahmen des Jogwheels blitzt in Serato ab 20 s vor dem Ende weiß auf (je etwa 0,2 s, zum Schluss schneller, gemessen). `laptop/trackende.py` liest ihn vom Bildschirm und lässt den Streifen folgen; die Positionsmarke auf der kleinen Wellenform dient als Gegenprobe (Abweichung unter 0,5 s).
 
 ## Wie Gäste auf die Liste kommen
 | Weg | Vorteil | Nachteil |

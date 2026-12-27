@@ -47,13 +47,20 @@ Zum Aufspielen neuer Firmware das Programm am PC beenden, sonst ist der Anschlus
 - An die Suche gehen nur Titel und Interpret. Ergebnisse bleiben in `privat/` gespeichert, jeder Song wird nur einmal gesucht.
 - Ganz ohne Internet: `laptop/start.bat --ohne-internet`
 
+## Warnung am Trackende (Pioneer DDJ-S1)
+- Ab 20 Sekunden vor dem Ende blitzt der Streifen der Nadelsuche, im selben Takt wie der Rahmen des Jogwheels in Serato.
+- Das Programm liest dafür diesen Rahmen und die Positionsmarke vom Bildschirm ab. Serato muss sichtbar sein, mit zwei Decks in der Ansicht „Horizontal“.
+- Ist der Rahmen nicht lesbar oder die Warnung in Serato ausgeschaltet, blinkt der Streifen in eigenem Takt nach der Positionsmarke.
+- Ausschalten: `laptop/start.bat --warnung 0`
+- **Stand:** mit einer echten Aufnahme geprüft, am Controller noch nicht.
+
 ## Grenzen
 - Höchstens zehn Handys gleichzeitig im WLAN des Boards. Wer eine Minute weg ist, macht den Platz frei.
 - Das Board behält die Cover der letzten 130 Songs.
 
 ## Technik
 - Serato führt den Verlauf in `%LOCALAPPDATA%\Serato\Library\master.sqlite`. Das Programm liest nur und öffnet stets eine Kopie.
-- Tests: `python laptop/tests/test_companion.py` und `python tests/test_display.py` (braucht g++)
+- Tests: `python laptop/tests/test_companion.py`, `python laptop/tests/test_trackende.py` und `python tests/test_display.py` (braucht g++)
 - Nach Änderungen an `web/gaeste.html` oder am WLAN-Namen: `python tools/make_assets.py`
 
 ## Herkunft und Lizenzen

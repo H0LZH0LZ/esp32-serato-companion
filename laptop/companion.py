@@ -8,6 +8,7 @@ import time
 import anzeige
 import liste
 import songinfo
+import trackende
 import verlauf
 
 HIER = os.path.dirname(os.path.abspath(__file__))
@@ -61,6 +62,12 @@ class Companion:
         with self.schloss:
             return liste.bilde(self.eintraege or [], self.beobachtet, self.info.name, self.uhr())
 
+    def laengen(self):
+        """Laenge der Songs, die jetzt auf Deck 1 und 2 liegen, 0 = leer."""
+        with self.schloss:
+            offen = {e.deck: e for e in self.eintraege or [] if not e.ende and self.uhr() - e.start < 12 * 3600}
+        return [offen[d].laenge if d in offen else 0 for d in ("1", "2")]
+
     def fuer_gaeste(self):
         laufend, gespielt = self._liste()
         offen = lambda s: {"zeit": time.strftime("%H:%M", time.localtime(s.zeit)), "interpret": s.interpret,
@@ -81,6 +88,8 @@ def main():
     p = argparse.ArgumentParser(description="Schickt die Playlist aus Serato DJ Pro an das ESP32-Display")
     p.add_argument("--display", metavar="COM9", help="Anschluss des Displays, sonst automatisch")
     p.add_argument("--ohne-internet", action="store_true", help="Titel nicht abgleichen, keine Cover holen")
+    p.add_argument("--warnung", type=int, default=20, metavar="SEKUNDEN",
+                   help="Nadelsuche am DDJ-S1 blinkt so lange vor dem Trackende, 0 = aus")
     p.add_argument("--datenbank", help="Pfad zu master.sqlite")
     a = p.parse_args()
     leise()
@@ -90,12 +99,15 @@ def main():
     c.pruefen()
     d = anzeige.Anzeige(c.fuer_gaeste, c.info.bild, a.display)
     d.starten()
+    ende = trackende.Warnung(c.laengen, a.warnung)
+    if a.warnung > 0 and os.name == "nt":
+        ende.starten()
     print("Playlist laeuft. Beenden mit Strg+C", flush=True)
     gemeldet = None
     try:
         while True:
             stand = (f"Display verbunden an {d.verbunden}" if d.verbunden else "Display nicht verbunden",
-                     f"Verlauf nicht lesbar: {c.fehler}" if c.fehler else "")
+                     ende.stand, f"Verlauf nicht lesbar: {c.fehler}" if c.fehler else "")
             if stand != gemeldet:
                 print(time.strftime("%H:%M"), *filter(None, stand), sep="  ", flush=True)
                 gemeldet = stand
