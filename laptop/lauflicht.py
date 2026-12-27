@@ -30,8 +30,10 @@ SCHLUSS = (2.70, 3.22)          # danach leuchten beide Streifen und Ringe gemei
 RUNDE = 3.40
 STUFEN = 10                     # Streifen der Nadelsuche
 STANDBY = 0.64                  # Tempo gegenueber dem Original, vom Nutzer gewaehlt
-# Ring am Jogwheel (39): 0 dunkel, 1 bis 48 ein Abschnitt im Uhrzeigersinn ab unten, ab 96 ganzer Ring
-RING_LINKS, RING_RECHTS, RING_GANZ = 13, 37, 127
+# Am Video ausgemessen (2026-12-27):
+#   Ring am Jogwheel (39): 0 dunkel, 1 bis 48 ganzer Ring mit einer wandernden Luecke, ab 49 vier stehende Boegen
+#   Streifen (0A): 0 bis 10 von links gefuellt, 11 bis 20 von rechts, 21 bis 30 ein einzelner Punkt
+RING_GANZ = 127
 
 
 class Lauflicht:
@@ -55,10 +57,8 @@ class Lauflicht:
             an[MASTER] = 127 if 1.32 <= t < 1.54 else 0
         for d, ab in FLAECHEN.items():
             da = ab <= t < ab + QUER + NACH
-            # Der Streifen kann nur von links gefuellt werden, ein wandernder Abschnitt geht nicht
-            an[0xB0 | d, 0x0A] = min(10, 1 + int((t - ab) / QUER * 10)) if da else 0
-            p = min(1, (t - ab) / (QUER + NACH))    # der Abschnitt wandert oben herum von links nach rechts
-            an[0xB0 | d, 0x39] = round(RING_LINKS + p * (RING_RECHTS - RING_LINKS)) if da else 0
+            an[0xB0 | d, 0x0A] = 21 + min(9, int((t - ab) / (QUER + NACH) * 10)) if da else 0   # der Punkt wandert mit
+            an[0xB0 | d, 0x39] = RING_GANZ if da else 0
         return an
 
     def aenderungen(self, t):
@@ -75,29 +75,53 @@ def _pendel(t, dauer):
 
 
 _REIHE = (0x2A, 0x2B, 0x2C, 0x2D, 0x2E)     # Hot Cue 1 bis 5 von oben nach unten
-# Streifen der Nadelsuche (0A): 0 bis 10 von links, 11 bis 20 von rechts, um 24 bis 28 um die Mitte.
-STREIFEN_MITTE = (22, 24, 26, 28, 30)       # von der Mitte nach aussen, genaue Werte noch zu pruefen
 
 
 class Standby(Lauflicht):
-    """Ruhiges Licht fuer Pausen nach den Ideen des Nutzers: Alles atmet gemeinsam, links und rechts gleich.
+    """Ruhiges Licht fuer Pausen: Alles atmet weich in einem gemeinsamen Takt, links und rechts gleich.
 
-    Hot Cues: ein Licht laeuft langsam hinunter und wieder hinauf. Streifen: von der Mitte nach aussen und
-    zurueck. Jogwheels: viergeteilt, dreht sich kaum merklich. Alle anderen Lichter bleiben dunkel.
+    Hot Cues: ein Licht gleitet hinunter und wieder hinauf. Streifen: zwei Punkte laufen von der Mitte nach
+    aussen und zurueck. Jogwheels: Im leuchtenden Ring wandert eine Luecke langsam herum. Der Rest ist dunkel.
+
+    Das Geraet kennt nur an und aus. Zwischenhelligkeiten entstehen durch schnelles Schalten: aenderungen()
+    muss rund 200-mal je Sekunde aufgerufen werden (TAKT).
     """
 
-    ATEM, RING = 9.0, 48.0                  # Sekunden: einmal hin und zurueck, eine Umdrehung
+    TAKT = 0.004
+    ATEM, RING = 10.0, 12.0                 # Sekunden: einmal hin und zurueck, eine Umdrehung
 
     def __init__(self, tempo=1.0):
         super().__init__(tempo)
+        self.rest, self.zaehler = {}, 0
+
+    def ziel(self, t):
+        """(Helligkeit 0..1 je Hot Cue, Weg der Punkte 0..4, Luecke im Ring 0..48)"""
+        t *= self.tempo
+        weit = _pendel(t, self.ATEM)
+        ort = weit * (len(_REIHE) - 1)
+        return [max(0.0, 1 - abs(ort - i)) for i in range(len(_REIHE))], weit * 4, t / self.RING * 48 % 48
+
+    def _misch(self, name, anteil):
+        """Schnelles Schalten: im Mittel so oft True wie anteil. In Vierteln, sonst flackert es sichtbar."""
+        anteil = round(anteil * 4) / 4
+        self.rest[name] = self.rest.get(name, 0) + anteil
+        if self.rest[name] >= 1:
+            self.rest[name] -= 1
+            return True
+        return False
 
     def bild(self, t):
-        t, an = t * self.tempo, dict.fromkeys(PLAN, 0)
-        weit = _pendel(t, self.ATEM)
+        self.zaehler += 1
+        an = dict.fromkeys(PLAN, 0)
+        cues, weg, luecke = self.ziel(t)
+        seite = self.zaehler % 2
+        punkt = int(weg) + self._misch(f"punkt{seite}", weg - int(weg))
+        ring = 1 + (int(luecke) + self._misch("ring", luecke - int(luecke))) % 48
+        for n, hell in zip(_REIHE, cues):
+            an[0x90, n] = an[0x91, n] = 127 * self._misch(n, hell)
         for d in (0, 1):
-            an[0x90 | d, _REIHE[round(weit * (len(_REIHE) - 1))]] = 127
-            an[0xB0 | d, 0x0A] = STREIFEN_MITTE[round(weit * (len(STREIFEN_MITTE) - 1))]
-            an[0xB0 | d, 0x39] = 49 + int(t / self.RING * 48) % 12      # 12 Schritte sind eine Viertelumdrehung
+            an[0xB0 | d, 0x0A] = 26 + punkt if seite else 25 - punkt    # abwechselnd der rechte und der linke Punkt
+            an[0xB0 | d, 0x39] = ring
         return an
 
 

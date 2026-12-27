@@ -534,7 +534,8 @@ class Fenster:
                 return
             for s, n, w in licht.aenderungen(time.time() - start):
                 self.g.sende(s, n, w)
-            self.w.after(25, bild)
+            if art is Lauflicht:
+                self.w.after(25, bild)
 
         def tempo(a, neu):
             print(art.__name__, f"Tempo {takt:.2f}:", a, flush=True)
@@ -556,8 +557,15 @@ class Fenster:
             self.knoepfe(*[(c, lambda c=c: (print("Nach SHIFT und VINYL:", c, flush=True), self.weiter_teil()))
                            for c in ("Alle sind zurück", "Nur VINYL", "Nein")])
         self.knoepfe(("Passt so", lambda: tempo("passt", None)), ("Zu schnell", lambda: tempo("zu schnell", takt * 0.8)),
-                     ("Zu langsam", lambda: tempo("zu langsam", takt * 1.25)))
-        bild()
+                     ("Zu langsam", lambda: tempo("zu langsam", takt * 1.25)), ("Es flackert", lambda: tempo("flackert", None)))
+        if art is Lauflicht:
+            return bild()
+
+        def schnell():                              # weiches Licht braucht rund 200 Bilder je Sekunde
+            while self.lauf is lauf and self.an:
+                bild()
+                time.sleep(art.TAKT)
+        threading.Thread(target=schnell, daemon=True).start()
 
     def aus(self):
         alt, self.blinkt = self.blinkt, []

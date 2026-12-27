@@ -93,6 +93,7 @@ def main():
                    help="Nadelsuche am DDJ-S1 blinkt so lange vor dem Trackende, 0 = aus")
     p.add_argument("--pause", type=float, default=3, metavar="MINUTEN",
                    help="Lauflicht am DDJ-S1 nach so vielen Minuten ohne Song, 0 = aus")
+    p.add_argument("--original", action="store_true", help="in Pausen die Startanimation des DDJ-S1 statt des ruhigen Lichts")
     p.add_argument("--ohne-ring", action="store_true", help="am Trackende nur die Nadelsuche blinken lassen, nicht die Jogwheels")
     p.add_argument("--datenbank", help="Pfad zu master.sqlite")
     a = p.parse_args()
@@ -108,7 +109,8 @@ def main():
     c.pruefen()
     d = anzeige.Anzeige(c.fuer_gaeste, c.info.bild, a.display)
     d.starten()
-    ende = trackende.Warnung(c.auf_den_decks, a.warnung, pause=a.pause, ring=not a.ohne_ring)
+    ende = trackende.Warnung(c.auf_den_decks, a.warnung, pause=a.pause, ring=not a.ohne_ring,
+                             original=a.original)
     if (a.warnung > 0 or a.pause > 0) and os.name == "nt":
         ende.starten()
     print("Playlist laeuft. Beenden mit Strg+C", flush=True)

@@ -278,25 +278,35 @@ class TrackendeTest(unittest.TestCase):
         self.assertEqual(an(1.62, 0x91, cues), [True] * 5)                              # rechts alle auf einmal
         self.assertEqual([l.bild(3.0)[0xB0 | d, 0x0A] for d in (0, 1)], [10, 10])
         ring = [l.bild(x / 100)[0xB0, 0x39] for x in range(41, 108)]
-        self.assertEqual((ring[0], ring[-1], ring == sorted(ring)), (13, 37, True))
+        self.assertEqual(set(ring), {127})
+        punkt = [l.bild(x / 100)[0xB0, 0x0A] for x in range(41, 108)]
+        self.assertEqual((punkt[0], punkt[-1], punkt == sorted(punkt)), (21, 30, True))
         zurueck = lauflicht.RUNDE + lauflicht.WEG
         self.assertEqual(an(zurueck - 0.10, 0x90, cues), an(0.10, 0x90, cues))          # Rueckweg rueckwaerts
         self.assertEqual(sum(l.bild(lauflicht.RUNDE - 0.05).values()), 0)
         gesehen = {k for x in range(340) for k, w in l.bild(x / 100).items() if w}
         self.assertEqual(gesehen, set(l.bild(0)))                                       # jedes Licht kommt vor
 
-    def test_eigenes_standby_ist_ruhig(self):
+    def test_eigenes_standby_ist_weich(self):
         import lauflicht
-        l, n = lauflicht.Standby(), 0
-        for x in range(0, 6000, 5):                     # 60 s
-            b = l.bild(x / 100)
-            n += len(l.aenderungen(x / 100))
-            for d in (0, 1):
-                self.assertEqual(sum(b[0x90 | d, k] > 0 for k in lauflicht._REIHE), 1)
-                self.assertTrue(49 <= b[0xB0 | d, 0x39] <= 60)
-            self.assertEqual([b[0x90, k] for k in lauflicht._REIHE], [b[0x91, k] for k in lauflicht._REIHE])   # beide Seiten gleich
-            self.assertEqual(sum(w > 0 for w in b.values()), 6)     # je Seite: eine Taste, Streifen, Ring
-        self.assertLess(n / 60, 10)
+        l, n, summe = lauflicht.Standby(), 0, {}
+        for x in range(200):                            # 0,8 s: Mittelwert der schnellen Schaltungen
+            b = l.bild(2.0 + x * 0.001)
+            for k in lauflicht._REIHE:
+                self.assertEqual(b[0x90, k], b[0x91, k])
+                summe[k] = summe.get(k, 0) + (b[0x90, k] > 0) / 200
+        soll = l.ziel(2.1)[0]
+        for k, h in zip(lauflicht._REIHE, soll):
+            self.assertAlmostEqual(summe[k], h, delta=0.15)
+        self.assertLess(sum(h > 0 for h in soll), 3)
+        punkte, ringe = set(), []
+        for x in range(0, 12000, 4):
+            n += len(l.aenderungen(x / 1000))
+            punkte.add(l.jetzt[0xB0, 0x0A])
+            ringe.append(l.jetzt[0xB0, 0x39])
+        self.assertEqual(punkte, set(range(21, 31)))    # beide Punkte erreichen Mitte und Rand
+        self.assertEqual((min(ringe), max(ringe)), (1, 48))
+        self.assertTrue(all((b - a) % 48 in (0, 1, 47) for a, b in zip(ringe, ringe[1:])))
 
     def test_durchgelaufener_song_ohne_marke(self):
         """Am Ende verschwindet die Marke: keine Hinweis-Blinker, keine falsche Meldung."""

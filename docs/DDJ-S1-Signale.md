@@ -67,7 +67,7 @@ Kanal 1 (`90`/`B0`). Tasten senden 127 beim Drücken und 0 beim Loslassen. „Li
 ## Zum Controller: Anzeige der Nadelsuche
 | Befehl | Wirkung | Beleg |
 |---|---|---|
-| `B0 0A <0-10>` | Streifen links, 0 bis 10 beleuchtete Stufen | mit dem Nutzer durch Eingrenzen gefunden (`tools/led_finder.py`), wandert mit dem Wert mit |
+| `B0 0A <0-10>` | Streifen links, gefüllt von links (weitere Muster siehe unten) | mit dem Nutzer durch Eingrenzen gefunden (`tools/led_finder.py`), wandert mit dem Wert mit |
 | `B1 0A <0-10>` | Streifen rechts | vom Nutzer gesehen |
 
 
@@ -75,18 +75,19 @@ Weitere Anzeigen, mit dem Nutzer durch Eingrenzen gefunden:
 
 | Anzeige | Befehl | Stand |
 |---|---|---|
-| Pegel A | `B4 69` | gefunden mit Wert 127 |
-| Pegel B | `B4 6B` | gefunden mit Wert 64 |
-| Pegel MASTER | nicht gefunden | `B4 6A` läge dazwischen, ist aber nur eine Vermutung |
-| C.F. REV | `94 66` | gefunden |
-| Tempo-Pfeil oben, links | `90 1C` | gefunden |
-| Tempo-Pfeil unten, links | `90 1D` | bestätigt, einzeln geprüft |
-| Ring am linken Jogwheel | noch offen | nicht `90 1D`, das ist nur der Pfeil |
+| Pegel A, Pegel B | `B4 69`, `B4 6B` | 0 bis 127, bei 64 etwa zwei bis drei Segmente |
+| Pegel MASTER | nicht ansteuerbar | über alle Kanäle gesucht, auch mit Dauersenden; auf dem Video leuchtet nichts |
+| C.F. REV | `94 66` | bestätigt |
+| Tempo-Pfeile links | `90 1C` oben, `90 1D` unten | bestätigt |
+| **Streifen der Nadelsuche** | `B0 0A`, `B1 0A` | **0–10** von links gefüllt, **11–20** von rechts gefüllt, **21–30** ein einzelner Punkt von links nach rechts, darüber dunkel |
+| **Ring am Jogwheel** | `B0 39`, `B1 39` | 0 dunkel, **1–48** ganzer Ring mit einer Lücke, die im Uhrzeigersinn wandert, **49–127** vier stehende Bögen |
+
+Streifen, Ring und Pegel sind an einem Video ausgemessen (`tools/filmtest.py` spielt alle Werte ab, 2026-12-27). Tasten kennen nur an und aus. Zwischenhelligkeiten gehen durch schnelles Schalten (`laptop/lauflicht.py`, Klasse `Standby`).
 
 **Startanimation** (Video des Nutzers, 2026-12-27): eine Lichtwelle von links nach rechts in rund 2,2 s, jedes Licht leuchtet etwa 0,25 s. In den Ringen und Streifen wandert dabei nur ein Abschnitt. Am Ende leuchten beide Streifen und beide Ringe gemeinsam auf. `laptop/lauflicht.py` baut sie nach.
 
 Zur Nadelsuche:
-- Werte über 10 (geprüft: 64 und 127) bewirken nichts. Darum blieb der Streifen in den ersten Versuchen still.
+- Werte über 30 bewirken nichts. Darum blieb der Streifen in den ersten Versuchen still.
 - Diese Versuche liefen zum Teil mit leerem Deck. Gefunden wurde der Befehl mit geladenem, pausiertem Song.
 - **Blinken neben laufendem Serato geht:** links und rechts gleichmäßig, während beide Songs spielen. Beim Springen mit der Nadelsuche stockt es kurz, weil Serato die neue Position dazwischen schickt. Nach dem Ende des Blinkens zeigt der Streifen wieder die richtige Position.
 - Von selbst blinkt der Streifen am Trackende nicht, er leuchtet durchgehend.
