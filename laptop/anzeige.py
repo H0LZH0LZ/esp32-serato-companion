@@ -1,0 +1,219 @@
+"""Schickt die Liste per USB an das ESP32-Display. Ohne Zusatzpakete, nur Windows.
+
+Protokoll, jede Zeile endet mit \\n:
+  PC  SC?                 ESP  SERATO-COMPANION 1
+  PC  SC! (alle paar s)   ESP  HAVE <crc32 der letzten Liste>
+  PC  SC1 <laenge> <crc>  ESP  +  (nach der Zeile und nach je 1024 Byte)
+  PC  <daten>             ESP  OK oder ERR
+  PC  COV <kennung> <laenge> <crc>, dann ebenso: ein Cover (JPEG)
+Daten: Titel, Interpret, laufender Song als JSON, gespielte Songs als JSON, je eine Zeile.
+Gaeste koennen darueber nichts senden: Der ESP antwortet nur auf den PC.
+"""
+import json
+import os
+import re
+import threading
+import time
+import zlib
+
+BLOCK = 1024
+MAX_DATEN = 60000
+MAX_COVER = 100             # so viele der neuesten Songs bekommen ein Cover
+PLATZ = 130                 # so viele Cover behaelt der ESP, die aeltesten fallen heraus (COVERS in config.h)
+
+
+def daten(liste):
+    """Fuer_gaeste()-Liste -> Bytes. Zu lange Listen verlieren die aeltesten Songs."""
+    zeile = lambda t: re.sub(r"\s+", " ", t)
+    lauf, alt = liste["laufend"], list(liste["gespielt"])
+    kompakt = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":"))
+    kopf = (zeile(lauf["titel"]) if lauf else "", zeile(lauf["interpret"]) if lauf else "", kompakt(lauf))
+    while True:
+        roh = "\n".join((*kopf, kompakt(alt))).encode("utf-8")
+        if len(roh) <= MAX_DATEN:
+            return roh
+        alt = alt[:len(alt) * 9 // 10]
+
+
+class Verbindung:
+    """Das Gespraech mit dem ESP. port braucht write(bytes) und readline() -> bytes."""
+
+    def __init__(self, port):
+        self.port = port
+        self.cover = []             # was der ESP schon hat, in seiner Reihenfolge
+
+    def _antwort(self, *erwartet):
+        for _ in range(50):         # Startmeldungen des ESP ueberlesen
+            z = self.port.readline().decode("ascii", "replace").strip()
+            if not z:
+                raise TimeoutError("ESP antwortet nicht")
+            if z.split()[0] in erwartet:
+                return z
+        raise TimeoutError("ESP antwortet nicht")
+
+    def hallo(self):
+        self.port.write(b"\nSC?\n")
+        self._antwort("SERATO-COMPANION")
+
+    def abgleichen(self, roh, cover=(), bild=lambda kennung: None):
+        """Lebenszeichen, dann schicken, was dem ESP fehlt: erst Cover, dann die Liste."""
+        self.port.write(b"SC!\n")
+        stand = self._antwort("HAVE").split()[-1]
+        if stand == "none":
+            self.cover.clear()      # ESP wurde neu gestartet
+        for kennung in [k for k in reversed(dict.fromkeys(cover)) if k not in self.cover]:
+            jpeg = bild(kennung)
+            if jpeg:
+                self._senden(f"COV {kennung}", jpeg)
+                self.cover = (self.cover + [kennung])[-PLATZ:]
+        if stand == f"{zlib.crc32(roh):08x}":
+            return False
+        self._senden("SC1", roh)
+        return True
+
+    def _senden(self, kopf, roh):
+        self.port.write(f"{kopf} {len(roh)} {zlib.crc32(roh):08x}\n".encode())
+        self._antwort("+")
+        for i in range(0, len(roh), BLOCK):
+            self.port.write(roh[i:i + BLOCK])
+            if i + BLOCK < len(roh):
+                self._antwort("+", "ERR")
+        if self._antwort("OK", "ERR") != "OK":
+            raise OSError("Uebertragung fehlerhaft")
+
+
+if os.name == "nt":
+    import ctypes
+    import winreg
+    from ctypes import wintypes as w
+
+    class _DCB(ctypes.Structure):
+        _fields_ = [("DCBlength", w.DWORD), ("BaudRate", w.DWORD), ("fBits", w.DWORD), ("wReserved", w.WORD),
+                    ("XonLim", w.WORD), ("XoffLim", w.WORD), ("ByteSize", w.BYTE), ("Parity", w.BYTE),
+                    ("StopBits", w.BYTE), ("XonChar", ctypes.c_char), ("XoffChar", ctypes.c_char),
+                    ("ErrorChar", ctypes.c_char), ("EofChar", ctypes.c_char), ("EvtChar", ctypes.c_char),
+                    ("wReserved1", w.WORD)]
+
+    _k = ctypes.WinDLL("kernel32", use_last_error=True)
+    _k.CreateFileW.argtypes = [w.LPCWSTR, w.DWORD, w.DWORD, w.LPVOID, w.DWORD, w.DWORD, w.HANDLE]
+    _k.CreateFileW.restype = w.HANDLE
+    _k.GetCommState.argtypes = _k.SetCommState.argtypes = [w.HANDLE, ctypes.POINTER(_DCB)]
+    _k.SetCommTimeouts.argtypes = [w.HANDLE, ctypes.POINTER(w.DWORD * 5)]
+    _k.ReadFile.argtypes = _k.WriteFile.argtypes = [w.HANDLE, w.LPVOID, w.DWORD, ctypes.POINTER(w.DWORD), w.LPVOID]
+    _k.CloseHandle.argtypes = [w.HANDLE]
+
+    class Seriell:
+        def __init__(self, name):
+            self.h = _k.CreateFileW("\\\\.\\" + name, 0xC0000000, 0, None, 3, 0, None)
+            if self.h == w.HANDLE(-1).value:
+                self.h = None
+                raise ctypes.WinError(ctypes.get_last_error())
+            d = _DCB(DCBlength=ctypes.sizeof(_DCB))
+            self._ok(_k.GetCommState(self.h, ctypes.byref(d)))
+            # Binaer, DTR an, RTS aus: andersherum wuerde der ESP32-S3 neu starten.
+            d.BaudRate, d.fBits, d.ByteSize, d.Parity, d.StopBits = 115200, 0x11, 8, 0, 0
+            self._ok(_k.SetCommState(self.h, ctypes.byref(d)))
+            # Lesen kommt mit dem ersten Byte zurueck, spaetestens nach 2 s; Schreiben nach 2 s
+            self._ok(_k.SetCommTimeouts(self.h, ctypes.byref((w.DWORD * 5)(0xFFFFFFFF, 0xFFFFFFFF, 2000, 0, 2000))))
+            self.rest = b""
+
+        def _ok(self, ergebnis):
+            if not ergebnis:
+                fehler = ctypes.WinError(ctypes.get_last_error())
+                self.close()
+                raise fehler
+
+        def write(self, roh):
+            n = w.DWORD()
+            self._ok(_k.WriteFile(self.h, roh, len(roh), ctypes.byref(n), None))
+            if n.value != len(roh):
+                raise TimeoutError("ESP nimmt nichts an")
+
+        def readline(self):
+            puffer, n = ctypes.create_string_buffer(512), w.DWORD()
+            while b"\n" not in self.rest:
+                self._ok(_k.ReadFile(self.h, puffer, 512, ctypes.byref(n), None))
+                if not n.value or len(self.rest) > 8192:
+                    self.rest = b""
+                    return b""
+                self.rest += puffer.raw[:n.value]
+            zeile, self.rest = self.rest.split(b"\n", 1)
+            return zeile + b"\n"
+
+        def close(self):
+            if self.h is not None:
+                _k.CloseHandle(self.h)
+                self.h = None
+
+    def _schluessel(pfad):
+        try:
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, pfad) as k:
+                return [winreg.EnumKey(k, i) for i in range(winreg.QueryInfoKey(k)[0])]
+        except OSError:
+            return []
+
+    def ports():
+        """Angesteckte Boards mit USB-Anschluss von Espressif (VID 303A)."""
+        aktiv = set()
+        try:
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DEVICEMAP\SERIALCOMM") as k:
+                aktiv = {winreg.EnumValue(k, i)[1] for i in range(winreg.QueryInfoKey(k)[1])}
+        except OSError:
+            pass
+        usb, gefunden = r"SYSTEM\CurrentControlSet\Enum\USB", set()
+        for geraet in _schluessel(usb):
+            if geraet.upper().startswith("VID_303A"):
+                for nummer in _schluessel(f"{usb}\\{geraet}"):
+                    try:
+                        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,
+                                            f"{usb}\\{geraet}\\{nummer}\\Device Parameters") as k:
+                            gefunden.add(winreg.QueryValueEx(k, "PortName")[0])
+                    except OSError:
+                        pass
+        return sorted(aktiv & gefunden)
+else:
+    Seriell = None
+
+    def ports():
+        return []
+
+
+class Anzeige:
+    """Haelt die Verbindung im Hintergrund. hole() liefert die Liste fuer Gaeste, bild() ein Cover."""
+
+    def __init__(self, hole, bild, port=None, finde=ports, oeffne=None):
+        self.hole, self.bild, self.wunsch, self.finde, self.oeffne = hole, bild, port, finde, oeffne or Seriell
+        self.verbunden = None       # Name des Anschlusses, fuer die PC-Seite
+
+    def starten(self):
+        threading.Thread(target=self._lauf, daemon=True).start()
+
+    def _lauf(self):
+        abgelehnt = {}      # andere Boards in Ruhe lassen, damit man sie weiter flashen kann
+        while True:
+            da = [self.wunsch] if self.wunsch else self.finde()
+            abgelehnt = {p: n for p, n in abgelehnt.items() if p in da}
+            for p in da:
+                if abgelehnt.get(p, 0) < 3:
+                    abgelehnt[p] = 0 if self._sitzung(p) else abgelehnt.get(p, 0) + 1
+            time.sleep(2)
+
+    def _sitzung(self, name):
+        """True, wenn dort unser Display war (auch wenn es inzwischen weg ist)."""
+        port = None
+        try:
+            port = self.oeffne(name)
+            v = Verbindung(port)
+            v.hallo()
+            self.verbunden = name
+            while True:
+                l = self.hole()
+                songs = ([l["laufend"]] if l["laufend"] else []) + l["gespielt"]
+                v.abgleichen(daten(l), [s["cover"] for s in songs[:MAX_COVER] if s["cover"]], self.bild)
+                time.sleep(2)
+        except Exception:       # abgezogen, belegt, falsches Board: spaeter wieder versuchen
+            return self.verbunden is not None
+        finally:
+            self.verbunden = None
+            if port:
+                port.close()

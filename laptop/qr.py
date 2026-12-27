@@ -132,10 +132,3 @@ def matrix(text):
             beste = strafe, [r[:] for r in m]
     return beste[1]
 
-
-def svg(text):
-    m = matrix(text)
-    n = len(m) + 8      # vier Module Rand ringsum
-    weg = "".join(f"M{s + 4} {z + 4}h1v1h-1z" for z, r in enumerate(m) for s, w in enumerate(r) if w)
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {n} {n}" shape-rendering="crispEdges">'
-            f'<path fill="#fff" d="M0 0h{n}v{n}H0z"/><path d="{weg}"/></svg>')

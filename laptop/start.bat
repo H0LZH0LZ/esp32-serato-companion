@@ -1,4 +1,4 @@
 @echo off
-rem Doppelklick startet die Gaesteliste und oeffnet die Seite fuer den PC.
-py -3 "%~dp0companion.py" --oeffnen %*
+rem Doppelklick schickt die Playlist aus Serato an das Display.
+py -3 "%~dp0companion.py" %*
 pause

@@ -1,10 +1,11 @@
 """Macht aus Verlaufseintraegen die Gaesteliste. Reine Logik, ohne Dateien und Netz."""
-import re
 from dataclasses import dataclass
 
 PAUSE_NEUER_ABEND = 4 * 3600    # so lange nichts geladen: neuer Abend
 ALT = 12 * 3600                 # danach verschwindet der letzte Abend
-LAENGE_UNBEKANNT = 10 * 60
+LAENGE_UNBEKANNT = 4 * 60
+MINDESTENS = 60                 # kuerzer gelaufen gilt als angespielt
+UEBERGANG = 30                  # so lange vor dem Ende darf der naechste uebernehmen
 
 
 @dataclass(frozen=True)
@@ -13,7 +14,7 @@ class Song:
     zeit: float
     interpret: str
     titel: str
-    versteckt: bool = False
+    cover: str = ""
 
 
 def abend(eintraege, jetzt):
@@ -27,37 +28,44 @@ def abend(eintraege, jetzt):
     return sortiert[i:]
 
 
-def huebsch(interpret, titel):
-    """YouTube-Reste entfernen: 'X - Topic' und den im Titel wiederholten Interpreten."""
-    interpret = re.sub(r"\s+-\s+Topic$", "", interpret)
-    if interpret:
-        kurz = re.sub(r"^" + re.escape(interpret) + r"\s+[-–—]\s+", "", titel, flags=re.I)
-        titel = kurz or titel
-    return interpret, titel
-
-
-def bilde(eintraege, beobachtet, versteckt, jetzt):
+def bilde(eintraege, beobachtet, name, jetzt):
     """(laufend oder None, gespielte Songs, neueste zuerst).
 
     beobachtet: id -> Zeitpunkt, zu dem der Eintrag auf 'gespielt' sprang. Fehlt er
     (Programm spaeter gestartet), gilt die Startzeit von Serato.
+    name: Funktion Eintrag -> (Interpret, Titel, Cover-Kennung), siehe songinfo.py
+
+    Serato markiert auch, was nur kurz angespielt oder auf dem zweiten Deck vorgehoert wird.
+    Darum zaehlt ein Song erst, wenn er MINDESTENS lief und der vorige vorbei ist: vom Deck
+    genommen oder nach seiner Laenge zu Ende. So verraet die Liste nie den naechsten Song.
     """
     gespielt = sorted(((beobachtet.get(e.id, e.start), e.id, e)
                        for e in abend(eintraege, jetzt) if e.gespielt), key=lambda x: x[:2])
-    gruppen = []    # derselbe Song direkt hintereinander zaehlt einmal
-    for zeit, _, e in gespielt:
-        name = huebsch(e.interpret, e.titel)
-        schluessel = tuple(t.casefold() for t in name)
-        if gruppen and gruppen[-1][0] == schluessel:
-            gruppen[-1][2:] = [zeit, e]
+    songs = []          # [Schluessel, Song, zuletzt gestartet, Eintrag]
+    frei = 0            # ab hier ist der vorige Song vorbei
+    for marke, _, e in gespielt:
+        if e.ende and e.ende - marke < MINDESTENS:
+            continue    # nur angespielt
+        info = name(e)
+        schluessel = tuple(t.casefold() for t in info[:2])
+        doppelt = songs and songs[-1][0] == schluessel      # direkt nacheinander zaehlt einmal
+        zeit = marke if doppelt else max(marke, frei)
+        if e.ende and e.ende <= zeit:
+            zeit = marke
+        if jetzt < max(zeit, marke + MINDESTENS):
+            continue    # vorgehoert oder gerade erst gestartet
+        if doppelt:
+            songs[-1][2:] = [zeit, e]
         else:
-            gruppen.append([schluessel, Song(e.id, zeit, *name, e.id in versteckt), zeit, e])
+            songs.append([schluessel, Song(e.id, zeit, *info), zeit, e])
+        frei = zeit + (e.laenge or LAENGE_UNBEKANNT) - UEBERGANG
+        if e.ende:
+            frei = min(frei, e.ende)
     laufend = None
-    if gruppen:
-        _, song, zeit, e = gruppen[-1]
+    if songs:
+        _, song, zeit, e = songs[-1]
         # Bleibt ein Song nach dem Ende auf dem Deck liegen, laeuft er nicht mehr.
-        grenze = (e.laenge or LAENGE_UNBEKANNT) * 1.5 + 60
-        if not e.ende and jetzt - zeit <= grenze:
+        if not e.ende and jetzt - zeit <= (e.laenge or LAENGE_UNBEKANNT) * 1.5 + 60:
             laufend = song
-            gruppen.pop()
-    return laufend, [g[1] for g in reversed(gruppen)]
+            songs.pop()
+    return laufend, [s[1] for s in reversed(songs)]

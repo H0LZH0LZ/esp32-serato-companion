@@ -12,7 +12,7 @@ Ein Begleiter für **Serato DJ Pro**. Ein Programm auf dem Laptop holt Daten aus
 1. **Gästeliste:** laufender und vergangene Songs als Webseite mit QR-Code, danach auf dem ESP.
    - Gäste sehen nur die Liste, die Steuerung ist davon getrennt.
    - Nur wirklich gespielte Songs zeigen, nicht den nächsten geladenen.
-   - Einzelne Titel lassen sich ausblenden.
+   - Titel mit dem Original im Internet abgleichen, Cover zeigen. (Ausblenden einzelner Titel ist gestrichen.)
 2. **Anzeige für den DJ:** beide Decks mit Titel, Fortschritt und Restzeit. In den letzten 20 Sekunden blinkt das Deck rot.
 3. **Steuern vom Tablet oder Handy:** Cues, Loops, Sampler, Effekte, Laden. Nur mit PIN.
 4. **ESP32 (T-Display-S3):** zeigt Liste und Warnung, meldet sich später per USB als MIDI-Gerät für die Steuerung.
@@ -20,16 +20,18 @@ Ein Begleiter für **Serato DJ Pro**. Ein Programm auf dem Laptop holt Daten aus
 Das Laptop-Programm ist in allen Schritten dasselbe und wächst mit.
 
 ## Nächster Schritt
-Gästeliste vom Handy aus prüfen und klären, wann Serato einen Song als gespielt markiert. Danach die Liste auf dem ESP.
+Firmware aufspielen, dann QR-Code und Playlist mit echten Handys prüfen.
 **Seratos Daten nie einchecken**, sie enthalten Titel, Pfade und den Benutzernamen. Für Tests künstliche Daten erzeugen.
 
 ## Was wir wissen
 
 ### Verlauf (für Ziel 1), am PC des Nutzers geprüft
-- `History\Sessions` gibt es nicht mehr. Der Verlauf steht in `%LOCALAPPDATA%\Serato\Library\master.sqlite` (SQLite mit WAL), Tabellen `history_entry` und `history_session`. `_Serato_` liegt bei diesem Nutzer auf `D:`.
+- `History\Sessions` gibt es nicht mehr. Der Verlauf steht in `%LOCALAPPDATA%\Serato\Library\master.sqlite` (SQLite mit WAL), Tabellen `history_entry` und `history_session`. Der Ordner `_Serato_` liegt im Musikordner des Nutzers (nicht unter `%USERPROFILE%`), ein zweiter auf `D:`.
 - Die Abfragen aus `serato-connect` 1.4.6 (`historyParserV4`) passen zu dieser Datenbank. Das Paket selbst lief nicht (kein Node.js auf dem PC).
 - Ein Eintrag entsteht **beim Laden**, mit `played = 0` und der Ladezeit als `start_time`. Später wird `played = 1`, `start_time` bleibt die Ladezeit. `end_time` kommt, wenn der Song das Deck verlässt.
-- Wann `played` gesetzt wird, ist offen: einmal eine Sekunde nach dem Laden, einmal erst, als der Song laut Video schon am Ende war.
+- `played` kam in zwei Fällen eine bis zwei Sekunden nach dem Laden, in einem erst gegen Ende des Songs. Der genaue Auslöser ist offen.
+- `played` heißt nicht „lief für die Gäste“: Auch Vorgehörtes wird markiert. Von 421 Songs lagen 86 unter einer Minute auf dem Deck, 317 über drei Minuten, dazwischen fast nichts. Daher die Grenze von 60 Sekunden.
+- `length_sec` ist oft leer, `length_ms` war bei allen geprüften Einträgen gefüllt.
 - Neues steht zuerst nur in `master.sqlite-wal`, und der Zeitstempel der Dateien hinkt nach. Darum vergleicht `verlauf.py` den Inhalt.
 
 ### Serato-Remote-Verbindung (für Ziel 2)
@@ -49,6 +51,9 @@ Die iPad-App „Serato Remote“ ist eingestellt, laut Support zuletzt unterstü
 - Mappings liegen als XML unter `_Serato_/MIDI/Xml`. Serato kann darüber auch senden: Block `<userio event="output">`, von Hand eingetragen. Belegt sind Cue-Farben, Aufnahme und Panels.
 - Serato veröffentlicht keine Liste der Funktionen. Für Position, Restzeit oder Trackende wurde kein Befehl gefunden. 2019 bekam jemand für ein ähnliches Display keine Daten heraus.
 - Grenzen: nur was Serato zuordnen lässt; Scratchen über WLAN ist nicht sinnvoll; die Titelliste der Bibliothek kommt nicht über MIDI.
+
+- Auf dem PC des Nutzers liegt nur eine eigene Belegung, `MIDI\Xml\AUTO_SAVE.xml` von 2020 (Serato 2.4.1): neun Einträge für Loop-Slots, Effekte und „Laden rückgängig“, mit Rückmeldung für LEDs (`event="output"`). Nichts zu Position, Restzeit oder Trackende. Ein Gerätename steht nicht darin.
+- Die eingebaute Belegung des DDJ-S1 steckt in Seratos gepackten Programmdateien und wurde nicht geöffnet.
 
 ### Blinken am DDJ-S1 selbst
 - Video des Nutzers vom 2026-12-27: Am Trackende leuchtet der Streifen voll und durchgehend rot, er blinkt nicht.

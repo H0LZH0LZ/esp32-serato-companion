@@ -2,38 +2,64 @@
 
 [Deutsch](README.md) · English
 
-A companion for Serato DJ Pro. The **guest list** is ready: the current song and those already played appear as a web page on your Wi-Fi, for phones and TVs. A DJ display, remote control and an ESP32 display will follow.
+A playlist for your guests, for Serato DJ Pro: a **LILYGO T-Display-S3** shows a QR code, the current track and the artist. Scanning the code joins the board's own Wi-Fi, where guests see every track that was played, with cover art.
 
-![Guest list on a TV, with made-up songs](docs/img/gaesteliste-tv.jpg)
+| Display | Page for guests |
+|:---:|:---:|
+| <img src="docs/img/display-song.png" width="420" alt="Display with QR code, title and artist"> | <img src="docs/img/gaesteliste-handy.jpg" width="220" alt="Playlist on a phone"> |
 
-## Getting started
-You need Windows, Serato DJ Pro 4 or later and Python 3.12, nothing else.
+All pictures show made-up tracks and covers.
 
-1. Double-click `laptop/start.bat`. The page for the PC opens.
-2. If Windows asks about the firewall, allow **private networks** only. Without this, phones cannot reach the page.
-3. Guests scan the QR code. They must be on the same Wi-Fi.
+> **Status:** drawing code, transfer and web page are checked on a PC, the firmware is **not yet tested on the board**.
 
-| Option | Effect |
-|---|---|
-| `--nur-pc` | do not serve on the Wi-Fi, for trying things out |
-| `--adresse 192.168.x.y` | set your own IP address if the wrong one is picked |
-| `--port 8090` | port of the guest page, the PC page uses the next one |
+## How it fits together
+Serato → program on the PC → USB cable → T-Display-S3 → Wi-Fi "Playlist" → guests' phones
+
+No Wi-Fi at the venue needed. The PC needs internet only for new covers and for checking titles. Guests can only read.
+
+The PC should mainly play music: the board does the web page, the Wi-Fi and the picture. The program on the PC runs in background mode and measured 0.04 % of one processor core, plus about 30 ms of processing per new track.
+
+## Setup
+You need Windows, Serato DJ Pro 4 or later, Python 3.12 and a T-Display-S3 (not AMOLED, Pro or Long).
+
+1. Flash the firmware, either way:
+   - **PlatformIO:** `pio run -t upload`
+   - **Arduino IDE:** open `playlist_display/playlist_display.ino`, core esp32 3.3.x, library LovyanGFX 1.3.1, board "LilyGo T-Display-S3", *USB CDC On Boot* enabled, a *Partition Scheme* with a 3 MB app
+2. Leave the board plugged into the PC and double-click `laptop/start.bat`. The program finds it on its own.
 
 ## Usage
-- **Guest page** (port 8090): shows the list only and cannot control anything. It refreshes every three seconds.
-- **PC page** (port 8091): reachable on this PC only. Hide tracks here and show them again.
-- Tracks that are only loaded do not appear. What counts is what Serato marks as played.
-- The list covers the current night. After four hours without a new track, a new one begins.
+- **Guests:** scan the QR code and join. The playlist opens by itself, on some phones only after tapping "Sign in to network".
+- **BOOT, short press:** QR code with the address, in case the page does not open
+- **KEY, short press:** display in English or German
+
+Quit the program on the PC before flashing new firmware, otherwise the port is in use.
+
+## Which tracks appear
+- Tracks that are only loaded never appear.
+- Briefly played tracks do not appear: a track has to run for at least a minute.
+- Cued tracks stay secret: the next track appears only once the previous one was taken off the deck or has nearly reached its end (30 seconds before). If you mix out earlier and leave the old track on the deck, the change shows up later.
+- After four hours without a new track, a new list begins.
+
+## Titles and covers
+- Your own comments such as "- schnell" and leftovers such as "(Letra)" or "- Topic" are removed.
+- Title and artist are compared with Deezer and Apple Music and taken from there, together with the cover. This happens only if title and artist appear in the text from Serato and the length matches. Otherwise your own tidied title stays, without a cover.
+- Only title and artist are sent to the search. Results are kept in `privat/`, each track is looked up once.
+- Entirely without internet: `laptop/start.bat --ohne-internet`
+
+## Limits
+- At most ten phones at a time on the board's Wi-Fi. A guest who is gone for a minute frees the slot.
+- The board keeps the covers of the last 130 tracks.
 
 ## How it works
-- Serato keeps the history in `%LOCALAPPDATA%\Serato\Library\master.sqlite`. The program only reads and always opens a copy, so Serato is not affected.
-- Time shown: the moment Serato marks the track as played. If the program was not running yet, the load time is used.
-- Hidden tracks are stored in `privat/` and never enter the repository.
-- Tests with made-up songs: `python laptop/tests/test_companion.py`
+- Serato keeps the history in `%LOCALAPPDATA%\Serato\Library\master.sqlite`. The program only reads and always opens a copy.
+- Tests: `python laptop/tests/test_companion.py` and `python tests/test_display.py` (needs g++)
+- After changes to `web/gaeste.html` or the Wi-Fi name: `python tools/make_assets.py`
 
 ## Origin and licences
+- Display pins, buttons and canvas: own projects `esp32-claude-usage` and `esp32-mini-cpu` (MIT)
+- [LovyanGFX](https://github.com/lovyan03/LovyanGFX) (FreeBSD), Raleway font (SIL OFL 1.1, `tools/fonts/Raleway-OFL.txt`)
 - Pointer to the history location: [serato-connect](https://github.com/chrisle/serato-connect) (MIT), no code used
-- Raleway font: SIL OFL 1.1 (`laptop/web/font-OFL.txt`)
+- Titles and covers: search by Deezer and Apple (iTunes). Covers belong to their rights holders and are not in the repository.
 - Not a product of Serato or Pioneer DJ
 
 Brief and findings (German): [`STARTAUFTRAG.md`](STARTAUFTRAG.md)

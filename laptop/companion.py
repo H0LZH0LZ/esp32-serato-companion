@@ -1,41 +1,37 @@
 """Serato-Companion: Gaesteliste. Start: python laptop/companion.py  (Hilfe: --help)"""
 import argparse
-import ipaddress
 import json
 import os
-import socket
 import threading
 import time
-import webbrowser
 
+import anzeige
 import liste
-import qr
-import server
+import songinfo
 import verlauf
 
 HIER = os.path.dirname(os.path.abspath(__file__))
-ZUSTAND = os.path.join(os.path.dirname(HIER), "privat", "gaesteliste.json")     # von Git ausgenommen
+PRIVAT = os.path.join(os.path.dirname(HIER), "privat")      # von Git ausgenommen
 
 
 class Companion:
-    def __init__(self, quelle, zustand=ZUSTAND, adresse="", uhr=time.time):
-        self.quelle, self.datei, self.adresse, self.uhr = quelle, zustand, adresse, uhr
-        self.qr = qr.svg(adresse) if adresse else ""
-        self.eintraege, self.beobachtet, self.versteckt = None, {}, set()
+    def __init__(self, quelle, ordner=PRIVAT, uhr=time.time, netz=None):
+        self.quelle, self.uhr = quelle, uhr
+        self.datei = os.path.join(ordner, "zeiten.json")
+        self.info = songinfo.Songinfo(ordner, netz, uhr)
+        self.eintraege, self.beobachtet = None, {}
         self.fehler = None
         self.schloss = threading.Lock()
         try:
-            with open(zustand, encoding="utf-8") as f:
-                d = json.load(f)
-            self.versteckt = set(d["versteckt"])
-            self.beobachtet = {int(k): v for k, v in d["beobachtet"].items()}
-        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            with open(self.datei, encoding="utf-8") as f:
+                self.beobachtet = {int(k): v for k, v in json.load(f).items()}
+        except (OSError, ValueError, TypeError, AttributeError):
             pass
 
     def _sichern(self):
         os.makedirs(os.path.dirname(self.datei), exist_ok=True)
         with open(self.datei + ".neu", "w", encoding="utf-8") as f:
-            json.dump({"versteckt": sorted(self.versteckt), "beobachtet": self.beobachtet}, f)
+            json.dump(self.beobachtet, f)
         os.replace(self.datei + ".neu", self.datei)
 
     def pruefen(self):
@@ -59,79 +55,51 @@ class Companion:
                     self.beobachtet.update((i, self.uhr()) for i in frisch)
                     self._sichern()
             self.eintraege = neu
-
-    def ausblenden(self, song_id, aus):
-        with self.schloss:
-            (self.versteckt.add if aus else self.versteckt.discard)(song_id)
-            self._sichern()
+        self.info.vormerken(e for e in liste.abend(neu, self.uhr()) if e.gespielt)
 
     def _liste(self):
         with self.schloss:
-            return liste.bilde(self.eintraege or [], self.beobachtet, self.versteckt, self.uhr())
-
-    @staticmethod
-    def _oeffentlich(s):
-        return {"zeit": time.strftime("%H:%M", time.localtime(s.zeit)), "interpret": s.interpret, "titel": s.titel}
+            return liste.bilde(self.eintraege or [], self.beobachtet, self.info.name, self.uhr())
 
     def fuer_gaeste(self):
         laufend, gespielt = self._liste()
-        return {"laufend": self._oeffentlich(laufend) if laufend and not laufend.versteckt else None,
-                "gespielt": [self._oeffentlich(s) for s in gespielt if not s.versteckt]}
-
-    def fuer_pc(self):
-        laufend, gespielt = self._liste()
-        voll = lambda s: {**self._oeffentlich(s), "id": s.id, "versteckt": s.versteckt}
-        return {"laufend": voll(laufend) if laufend else None, "gespielt": [voll(s) for s in gespielt],
-                "adresse": self.adresse, "fehler": self.fehler}
+        offen = lambda s: {"zeit": time.strftime("%H:%M", time.localtime(s.zeit)), "interpret": s.interpret,
+                           "titel": s.titel, "cover": s.cover}
+        return {"laufend": offen(laufend) if laufend else None, "gespielt": [offen(s) for s in gespielt]}
 
 
-def wlan_adresse():
-    """Eigene Adresse im Heimnetz. Mobilfunk und andere oeffentliche Netze zaehlen nicht."""
-    netze = [ipaddress.ip_network(n) for n in ("192.168.0.0/16", "10.0.0.0/8", "172.16.0.0/12")]
-    kandidaten = []
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-        try:
-            s.connect(("192.168.255.255", 9))   # sendet nichts, fragt nur nach dem Weg
-            kandidaten.append(s.getsockname()[0])
-        except OSError:
-            pass
-    kandidaten += [i[4][0] for i in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)]
-    for netz in netze:
-        for k in kandidaten:
-            if ipaddress.ip_address(k) in netz:
-                return k
-    return None
+def leise():
+    """Hintergrundmodus von Windows: Rechenzeit und Festplatte bekommt immer zuerst Serato."""
+    if os.name == "nt":
+        import ctypes
+        k = ctypes.windll.kernel32
+        k.GetCurrentProcess.restype = ctypes.c_void_p
+        k.SetPriorityClass(ctypes.c_void_p(k.GetCurrentProcess()), 0x00100000)
 
 
 def main():
-    p = argparse.ArgumentParser(description="Gaesteliste fuer Serato DJ Pro")
-    p.add_argument("--nur-pc", action="store_true", help="nicht im WLAN bereitstellen, nur auf diesem PC")
-    p.add_argument("--adresse", help="eigene IP-Adresse fuer die Gaeste, falls die falsche gewaehlt wird")
-    p.add_argument("--port", type=int, default=8090, help="Port der Gaesteseite, die PC-Seite nimmt den naechsten")
-    p.add_argument("--oeffnen", action="store_true", help="PC-Seite gleich im Browser oeffnen")
+    p = argparse.ArgumentParser(description="Schickt die Playlist aus Serato DJ Pro an das ESP32-Display")
+    p.add_argument("--display", metavar="COM9", help="Anschluss des Displays, sonst automatisch")
+    p.add_argument("--ohne-internet", action="store_true", help="Titel nicht abgleichen, keine Cover holen")
     p.add_argument("--datenbank", help="Pfad zu master.sqlite")
     a = p.parse_args()
-    ip = "127.0.0.1" if a.nur_pc else a.adresse or wlan_adresse()
-    if not ip:
-        p.error("Kein WLAN gefunden. Mit --adresse angeben oder mit --nur-pc starten.")
-
-    adresse = f"http://{ip}:{a.port}/"
+    leise()
     quelle = verlauf.Verlauf(a.datenbank)
-    c = Companion(quelle, adresse=adresse)
+    c = Companion(quelle, netz=None if a.ohne_internet else songinfo.Netz())
+    c.info.starten()
     c.pruefen()
-    # Nur an die eine Adresse binden, damit die Seite nicht ueber Mobilfunk erreichbar ist.
-    gaeste = server.starte(c, ip, a.port, server.GaesteHandler)
-    pc = server.starte(c, "127.0.0.1", a.port + 1, server.PcHandler)
-    for s in (gaeste, pc):
-        threading.Thread(target=s.serve_forever, daemon=True).start()
-    print(f"Gaeste:  {adresse}\nPC:      http://127.0.0.1:{a.port + 1}/\nBeenden mit Strg+C", flush=True)
-    if a.oeffnen:
-        webbrowser.open(f"http://127.0.0.1:{a.port + 1}/")
-    if c.fehler:
-        print("Verlauf nicht lesbar:", c.fehler, flush=True)
+    d = anzeige.Anzeige(c.fuer_gaeste, c.info.bild, a.display)
+    d.starten()
+    print("Playlist laeuft. Beenden mit Strg+C", flush=True)
+    gemeldet = None
     try:
         while True:
-            time.sleep(1)
+            stand = (f"Display verbunden an {d.verbunden}" if d.verbunden else "Display nicht verbunden",
+                     f"Verlauf nicht lesbar: {c.fehler}" if c.fehler else "")
+            if stand != gemeldet:
+                print(time.strftime("%H:%M"), *filter(None, stand), sep="  ", flush=True)
+                gemeldet = stand
+            time.sleep(2)
             c.pruefen()
     except KeyboardInterrupt:
         pass

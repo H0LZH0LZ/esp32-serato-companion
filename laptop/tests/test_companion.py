@@ -1,19 +1,17 @@
-import http.client
 import json
 import os
 import sys
 import tempfile
-import threading
-import time
 import unittest
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HIER, os.path.dirname(HIER)]
+import anzeige
 import companion
 import kuenstlich
 import liste
 import qr
-import server
+import songinfo
 from verlauf import Eintrag, Verlauf
 
 T = 1_800_000_000
@@ -24,39 +22,51 @@ def e(i, start, gespielt=True, ende=0, a="A", t=None, laenge=240):
 
 
 class ListeTest(unittest.TestCase):
-    def bilde(self, eintraege, jetzt=T, beobachtet=None, versteckt=()):
-        return liste.bilde(eintraege, beobachtet or {}, set(versteckt), jetzt)
+    def bilde(self, eintraege, jetzt=T, beobachtet=None):
+        return liste.bilde(eintraege, beobachtet or {}, lambda x: (x.interpret, x.titel, ""), jetzt)
+
+    def ids(self, *a, **k):
+        lauf, alt = self.bilde(*a, **k)
+        return lauf and lauf.id, [s.id for s in alt]
 
     def test_nur_geladene_songs_fehlen(self):
-        lauf, alt = self.bilde([e(1, T - 300), e(2, T - 60), e(3, T - 10, gespielt=False)])
-        self.assertEqual((lauf.id, [s.id for s in alt]), (2, [1]))
+        self.assertEqual(self.ids([e(1, T - 400, ende=T - 100), e(2, T - 100), e(3, T - 90, gespielt=False)]), (2, [1]))
 
     def test_beobachtete_zeit_schlaegt_ladezeit(self):
         # Song 1 wurde zuerst geladen, aber erst nach Song 2 abgespielt
-        lauf, alt = self.bilde([e(1, T - 500), e(2, T - 400)], beobachtet={1: T - 50})
-        self.assertEqual((lauf.id, lauf.zeit, alt[0].id), (1, T - 50, 2))
+        lauf, alt = self.bilde([e(1, T - 900), e(2, T - 800, ende=T - 100)], beobachtet={1: T - 90})
+        self.assertEqual((lauf.id, lauf.zeit, alt[0].id), (1, T - 90, 2))
+
+    def test_angespielt_zaehlt_nicht(self):
+        self.assertEqual(self.ids([e(1, T - 200), e(2, T - 150, ende=T - 100)]), (1, []))
+        self.assertEqual(self.ids([e(1, T - 59)]), (None, []))
+        self.assertEqual(self.ids([e(1, T - 60)]), (1, []))
+
+    def test_vorgehoerter_song_bleibt_geheim_bis_der_vorige_vorbei_ist(self):
+        paar = [e(1, T - 1000, laenge=240), e(2, T - 900)]      # 2 wird vorgehoert, waehrend 1 laeuft
+        for spaeter, soll in ((61, (1, [])), (100, (1, [])), (209, (1, [])), (210, (2, [1]))):
+            self.assertEqual(self.ids(paar, jetzt=T - 1000 + spaeter), soll, spaeter)
+        # vorher vom Deck genommen: der naechste uebernimmt sofort, mit dieser Uhrzeit
+        paar[0] = e(1, T - 1000, ende=T - 830, laenge=240)
+        lauf, _ = self.bilde(paar, jetzt=T - 829)
+        self.assertEqual((lauf.id, lauf.zeit), (2, T - 830))
 
     def test_vom_deck_genommen_laeuft_nicht(self):
-        self.assertEqual(self.bilde([e(1, T - 100, ende=T - 5)])[0], None)
+        self.assertEqual(self.ids([e(1, T - 100, ende=T - 5)]), (None, [1]))
 
     def test_liegen_gelassener_song_laeuft_nicht_ewig(self):
-        self.assertIsNotNone(self.bilde([e(1, T - 400)])[0])
-        lauf, alt = self.bilde([e(1, T - 500)])
-        self.assertEqual((lauf, len(alt)), (None, 1))
+        self.assertEqual(self.ids([e(1, T - 400)]), (1, []))
+        self.assertEqual(self.ids([e(1, T - 500)]), (None, [1]))
 
     def test_doppelt_nacheinander_zaehlt_einmal(self):
         lauf, alt = self.bilde([e(1, T - 300, t="X"), e(2, T - 100, t="X")])
         self.assertEqual((lauf.id, lauf.zeit, alt), (1, T - 300, []))
 
     def test_nur_der_aktuelle_abend(self):
-        lauf, alt = self.bilde([e(1, T - 90000), e(2, T - 7000), e(3, T - 100)])
+        lauf, alt = self.bilde([e(1, T - 90000), e(2, T - 7000, ende=T - 6000), e(3, T - 100)])
         self.assertEqual((lauf.id, [s.id for s in alt]), (3, [2]))
         self.assertEqual(self.bilde([e(1, T - 50000)]), (None, []))
         self.assertEqual(self.bilde([]), (None, []))
-
-    def test_youtube_reste(self):
-        self.assertEqual(liste.huebsch("Band - Topic", "Band - Lied"), ("Band", "Lied"))
-        self.assertEqual(liste.huebsch("", "A - B"), ("", "A - B"))
 
 
 class QrTest(unittest.TestCase):
@@ -78,7 +88,7 @@ class MitDatenbank:
         self.pfad = os.path.join(self.tmp.name, "master.sqlite")
         self.db = kuenstlich.anlegen(self.pfad)
         self.quelle = Verlauf(self.pfad)
-        self.zustand = os.path.join(self.tmp.name, "privat", "z.json")
+        self.zustand = os.path.join(self.tmp.name, "privat")
         self.jetzt = T
         self.c = self.neu()
 
@@ -88,7 +98,7 @@ class MitDatenbank:
         self.tmp.cleanup()
 
     def neu(self):
-        return companion.Companion(self.quelle, self.zustand, "http://127.0.0.1/", lambda: self.jetzt)
+        return companion.Companion(self.quelle, self.zustand, lambda: self.jetzt)
 
 
 class DatenbankTest(MitDatenbank, unittest.TestCase):
@@ -100,8 +110,10 @@ class DatenbankTest(MitDatenbank, unittest.TestCase):
         self.assertEqual(self.c.fuer_gaeste(), {"laufend": None, "gespielt": []})
         self.db.execute("UPDATE history_entry SET played=1 WHERE id=?", (i,))
         self.c.pruefen()
-        self.assertEqual(self.c.fuer_gaeste()["laufend"]["titel"], "Neu")
         self.assertEqual(self.c.beobachtet, {i: T})
+        self.assertIsNone(self.c.fuer_gaeste()["laufend"])      # erst eine Minute laufen lassen
+        self.jetzt = T + 60
+        self.assertEqual(self.c.fuer_gaeste()["laufend"]["titel"], "Neu")
         zweiter = self.neu()    # Neustart: Zeit bleibt erhalten
         self.assertEqual(zweiter.beobachtet, {i: T})
 
@@ -110,7 +122,7 @@ class DatenbankTest(MitDatenbank, unittest.TestCase):
         self.assertIsNone(self.quelle.neu())
 
     def test_liest_ohne_spuren(self):
-        kuenstlich.laden(self.db, T, "A", "B", 1)
+        kuenstlich.laden(self.db, T - 90, "A", "B", 1)
         def stand():
             inhalt = {}
             for n in ("master.sqlite", "master.sqlite-wal"):
@@ -123,12 +135,12 @@ class DatenbankTest(MitDatenbank, unittest.TestCase):
         self.assertEqual((stand(), sorted(os.listdir(self.tmp.name))), (vorher, namen))
 
     def test_kein_pfad_fuer_gaeste(self):
-        kuenstlich.laden(self.db, T, "", "", 1, datei="C:\\Users\\Privat\\Lied.mp3")
+        kuenstlich.laden(self.db, T - 90, "", "", 1, datei="C:\\Users\\Privat\\Lied.mp3")
         self.c.pruefen()
         self.assertEqual(self.c.fuer_gaeste()["laufend"]["titel"], "Lied")
 
     def test_fehler_behaelt_liste(self):
-        kuenstlich.laden(self.db, T, "A", "B", 1)
+        kuenstlich.laden(self.db, T - 90, "A", "B", 1)
         self.c.pruefen()
         self.quelle.pfad += ".weg"
         self.c.pruefen()
@@ -137,75 +149,80 @@ class DatenbankTest(MitDatenbank, unittest.TestCase):
         self.assertNotIn("fehler", self.c.fuer_gaeste())
 
 
-class ServerTest(MitDatenbank, unittest.TestCase):
-    def setUp(self):
-        super().setUp()
-        kuenstlich.beispielabend(self.db, T)
-        self.c.pruefen()
-        self.server = [server.starte(self.c, "127.0.0.1", 0, h) for h in (server.GaesteHandler, server.PcHandler)]
-        for s in self.server:
-            threading.Thread(target=s.serve_forever, daemon=True).start()
-        self.gast, self.pc = [s.server_address[1] for s in self.server]
+class AnzeigeTest(unittest.TestCase):
+    def test_andere_boards_werden_in_ruhe_gelassen(self):
+        offen = []
 
-    def tearDown(self):
-        for s in self.server:
-            s.shutdown()
-            s.server_close()
-        super().tearDown()
+        class Stumm:
+            def __init__(self, name): offen.append(name)
+            def write(self, roh): pass
+            def readline(self): return b""
+            def close(self): offen.append("zu")
 
-    def ruf(self, port, methode, pfad, daten=None, **kopf):
-        v = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
-        kopf = {k.replace("_", "-"): w for k, w in kopf.items()}
-        if daten is not None:
-            kopf.setdefault("Content-Type", "application/json")
-        v.request(methode, pfad, None if daten is None else json.dumps(daten), kopf)
-        a = v.getresponse()
-        text = a.read().decode("utf-8")
-        v.close()
-        return a.status, text
+        a = anzeige.Anzeige(dict, dict, oeffne=Stumm)
+        self.assertFalse(a._sitzung("COM99"))
+        self.assertEqual((offen, a.verbunden), (["COM99", "zu"], None))
 
-    def test_gast_sieht_nur_oeffentliches(self):
-        status, text = self.ruf(self.gast, "GET", "/api/liste")
-        d = json.loads(text)
-        self.assertEqual((status, len(d["gespielt"]), set(d), set(d["laufend"])),
-                         (200, 9, {"laufend", "gespielt"}, {"zeit", "interpret", "titel"}))
-        self.assertNotIn("Geheim", text)
 
-    def test_gast_kann_nichts_steuern(self):
-        for methode in ("POST", "PUT", "DELETE"):
-            self.assertEqual(self.ruf(self.gast, methode, "/api/ausblenden", {"id": 1, "aus": True})[0], 501)
-        self.assertEqual(self.c.versteckt, set())
-        for pfad in ("/pc.html", "/../companion.py", "/..%2fcompanion.py", "/api/ausblenden"):
-            self.assertEqual(self.ruf(self.gast, "GET", pfad)[0], 404)
+class SonginfoTest(unittest.TestCase):
+    def test_aufraeumen(self):
+        for roh, soll in {
+            ("Band - Topic", "Band - Lied"): ("Band", "Lied"),
+            ("", "Lied - schnell"): ("", "Lied"),
+            ("X", "Lied - VERRY GOOD !!!"): ("X", "Lied"),
+            ("X", "Lied (Letra) - Top"): ("X", "Lied"),
+            ("X", "Lied #BACHATA 2024"): ("X", "Lied"),
+            ("X", "Lied - Bachata 2025"): ("X", "Lied"),
+            ("X", "Lied (Bachata 2024\U0001F30D) - START"): ("X", "Lied"),
+            ("A & B A & B A & B", "Lied"): ("A & B", "Lied"),
+            ("X", "Lied (Bachata Version) - slow"): ("X", "Lied (Bachata Version)"),
+            ("X", "Slow"): ("X", "Slow"), ("X", "Top (Remix)"): ("X", "Top (Remix)"), ("X", "Ay! No"): ("X", "Ay! No"),
+        }.items():
+            self.assertEqual(songinfo.aufraeumen(*roh), soll)
 
-    def test_ausblenden_und_wieder_ein(self):
-        d = json.loads(self.ruf(self.pc, "GET", "/api/liste")[1])
-        lauf, erster = d["laufend"]["id"], d["gespielt"][0]["id"]
-        for i in (lauf, erster):
-            self.assertEqual(self.ruf(self.pc, "POST", "/api/ausblenden", {"id": i, "aus": True})[0], 200)
-        g = self.c.fuer_gaeste()
-        self.assertEqual((g["laufend"], len(g["gespielt"])), (None, 8))
-        self.assertEqual(self.neu().versteckt, {lauf, erster})
-        self.ruf(self.pc, "POST", "/api/ausblenden", {"id": lauf, "aus": False})
-        self.assertIsNotNone(self.c.fuer_gaeste()["laufend"])
+    def wert(self, interpret, titel, laenge, t, name, l):
+        return songinfo.bewerte(interpret, titel, laenge, {"titel": t, "namen": [name], "laenge": l})
 
-    def test_pc_seite_weist_fremde_ab(self):
-        d = {"id": 1, "aus": True}
-        self.assertEqual(self.ruf(self.pc, "GET", "/api/liste", Host="boese.example")[0], 403)
-        self.assertEqual(self.ruf(self.pc, "POST", "/api/ausblenden", d, Origin="http://boese.example")[0], 403)
-        self.assertEqual(self.ruf(self.pc, "POST", "/api/ausblenden", d, Content_Type="text/plain")[0], 403)
-        for falsch in ({}, [], {"id": "1", "aus": True}, {"id": 1, "aus": 1}):
-            self.assertEqual(self.ruf(self.pc, "POST", "/api/ausblenden", falsch)[0], 400)
-        self.assertEqual(self.c.versteckt, set())
+    def test_nur_sichere_treffer(self):
+        self.assertGreater(self.wert("", "Limbo · Müller", 180, "Limbo", "Muller", 181), 1)
+        self.assertEqual(self.wert("Müller", "Limbo", 180, "Limbo", "Meier", 180), 0)         # anderer Interpret
+        self.assertEqual(self.wert("Müller", "Limbo", 180, "Tango", "Müller", 180), 0)        # anderer Titel
+        self.assertEqual(self.wert("Müller", "Limbo", 180, "Limbo", "Müller", 240), 0)        # andere Laenge
+        self.assertEqual(self.wert("Müller", "Limbo", 180, "Limbo (Remix)", "Müller", 190), 0)
+        self.assertGreater(self.wert("Müller", "Limbo (Remix)", 180, "Limbo (Remix)", "Müller", 181), 1)
 
-    def test_seiten(self):
-        for port in (self.gast, self.pc):
-            for pfad in ("/", "/?lang=en", "/font.woff2", "/qr.svg"):
-                v = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
-                v.request("GET", pfad)
-                a = v.getresponse()
-                self.assertEqual((a.status, len(a.read()) > 500), (200, True))
-                v.close()
+    def test_suche_im_hintergrund(self):
+        class Netz:
+            da, anfragen = False, 0
+
+            def deezer(self, text):
+                self.anfragen += 1
+                if not self.da:
+                    raise OSError("kein Internet")
+                return [{"titel": "Limbo", "namen": ["Müller"], "laenge": 240, "cover": "u"}] if "Limbo" in text else []
+
+            def apple(self, text): return []
+            def mitwirkende(self, t): return ["Müller", "Meier"]
+            def bild(self, url): return b"\xff\xd8bild"
+
+        netz = Netz()
+        with tempfile.TemporaryDirectory() as ordner:
+            s = songinfo.Songinfo(ordner, netz, lambda: T)
+            gut, fremd = e(1, T, a="Müller", t="Müller - Limbo - gut"), e(2, T, a="Q", t="Nix")
+            s.vormerken([gut, fremd])
+            self.assertFalse(s.eins())
+            self.assertEqual(s.name(gut), ("Müller", "Limbo", ""))
+            netz.da = True
+            self.assertTrue(s.eins() and s.eins())
+            interpret, titel, cover = s.name(gut)
+            self.assertEqual((interpret, titel, s.bild(cover)), ("Müller, Meier", "Limbo", b"\xff\xd8bild"))
+            self.assertEqual(s.name(fremd), ("Q", "Nix", ""))
+            vorher = netz.anfragen      # beide sind gemerkt, auch nach einem Neustart
+            s = songinfo.Songinfo(ordner, netz, lambda: T)
+            s.vormerken([gut, fremd])
+            self.assertTrue(s.eins())
+            self.assertEqual((netz.anfragen, s.name(gut)[2]), (vorher, cover))
+            self.assertIsNone(s.bild("../songs"))
 
 
 if __name__ == "__main__":

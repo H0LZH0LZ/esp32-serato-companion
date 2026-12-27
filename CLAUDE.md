@@ -4,11 +4,21 @@ Begleiter für Serato DJ Pro: Gästeliste, Anzeige für den DJ und Steuerung, mi
 
 Auftrag, Erkenntnisse und Reihenfolge stehen in [`STARTAUFTRAG.md`](STARTAUFTRAG.md). Vor der Arbeit lesen und den Stand hier nach jedem Schritt aktualisieren.
 
-## Stand (2026-12-27): Gästeliste läuft auf dem PC
-- **`laptop/`** (Python 3.12, nur Standardbibliothek): `verlauf.py` liest Seratos Datenbank, `liste.py` bildet daraus die Liste (reine Logik), `server.py` hat zwei getrennte Webserver (Gäste im WLAN nur GET, PC-Seite nur auf 127.0.0.1), `qr.py` erzeugt den QR-Code, `companion.py` startet alles, `web/` enthält die Seiten.
-- **Tests:** `python laptop/tests/test_companion.py`, künstliche Songs aus `laptop/tests/kuenstlich.py`. QR-Codes zusätzlich mit jsQR gegengelesen.
-- **Noch offen:** Zugriff vom Handy über WLAN (Firewall-Freigabe durch den Nutzer), wann genau Serato `played` setzt, Liste auf dem ESP.
+## Stand (2026-12-27): Playlist-Display gebaut, noch nicht am Board
+- **`laptop/`** (Python 3.12, nur Standardbibliothek): `verlauf.py` liest Seratos Datenbank, `liste.py` bildet daraus die Liste (reine Logik), `songinfo.py` gleicht Titel mit Deezer/Apple ab und holt Cover, `anzeige.py` schickt alles per USB ans Board, `companion.py` startet alles. Kein Webserver am PC. `qr.py` wird nur von `tools/make_assets.py` benutzt.
+- **`playlist_display/`** (T-Display-S3): `feed.*` nimmt die Liste entgegen, `screen.*` zeichnet QR-Code, Titel und Interpret (beide ohne Arduino), die `.ino` macht WLAN, Umleitung, Webserver und Tasten. Quelle der Seite für Gäste: `web/gaeste.html`.
+- **Erzeugt, nie von Hand ändern:** `webpage.h`, `qr_codes.h` (`tools/make_assets.py`), `fonts.h` (`tools/make_font.py`).
+- **Tests:** `python laptop/tests/test_companion.py`, `python tests/test_display.py` (Firmware-Code am PC; `--bilder` erneuert `docs/img/display-*.png`).
+- **Noch offen:** Test am Board und mit Handys, Bau mit PlatformIO, wann genau Serato `played` setzt.
 - **Vorhanden außerdem:** LED-Testseite `tools/ddj-s1-led-test.html` (nur mit simuliertem Controller geprüft).
+
+### Wünsche des Nutzers
+- Auf dem Display **nur** QR-Code, Titel und Interpret.
+- Der QR-Code verbindet mit dem WLAN des Boards, dort öffnet sich die Playlist.
+- **Möglichst wenig auf dem PC, möglichst viel auf dem Board:** Der PC soll Musik spielen. Neue Aufgaben gehören aufs Board, wenn es geht. Gemessen am 2026-12-27: 0,04 % eines Kerns, rund 30 ms je neuem Song.
+- Kein Ausblenden einzelner Songs. Titel mit dem Original im Internet abgleichen (eigene Kommentare entfernen), Cover zeigen.
+- Nur gespielte Songs, keine angespielten und keine vorab ausgewählten (Regel in `liste.py`).
+- **Farben von Serato** (abgelesen: `#111111`, `#222222`, `#1D1D1D`, `#444444`, Blau `#0067A9`), Schrift Raleway und Aufbau wie bei den anderen Projekten.
 
 ## Regeln nur für dieses Projekt
 - Das Repository ist **privat**. Vor einer Veröffentlichung den Nutzer fragen. Solange es privat ist, keine Projektseite veröffentlichen.

@@ -1,0 +1,262 @@
+"""Gleicht Titel aus Serato mit dem Original im Internet ab und holt das Cover.
+
+In DJ-Bibliotheken stehen im Titel oft eigene Kommentare ("- schnell"), Reste von YouTube
+("(Letra)", "- Topic") oder Titel und Interpret durcheinander. Gesucht wird bei Deezer, dann
+bei Apple (iTunes). Uebernommen wird ein Treffer nur, wenn Titel UND Interpret im Text aus
+Serato vorkommen und die Laenge passt. Sonst bleibt der aufgeraeumte eigene Titel stehen:
+lieber kein Cover als ein falsches.
+
+An die Suche gehen nur Titel und Interpret, sonst nichts.
+"""
+import hashlib
+import json
+import os
+import re
+import ssl
+import threading
+import time
+import unicodedata
+import urllib.parse
+import urllib.request
+
+COVER = 160                     # Kantenlaenge in Punkten
+MAX_COVER = 30000               # Bytes
+NOCHMAL = 7 * 24 * 3600         # nicht gefunden: nach einer Woche wieder suchen
+
+# Zusaetze, die nicht zum Song gehoeren
+_KLAMMER = re.compile(r"[(\[{][^)\]}]*\b(letra|lyrics?|video|clip|oficial|official|audio|hd|hq|4k|visuali[sz]er|"
+                      r"remasteri[sz]ado|remaster(ed)?|prod|bachata 20\d\d|salsa 20\d\d)\b[^)\]}]*[)\]}]", re.I)
+_KOMMENTAR = re.compile(r"\s+[-–—]\s+(?:(?:ver+y|sehr|super|mega|so|too|zu)\s+)?(top|gut|super|good|best|nice|slow|fast|langsam|schnell|mittel|start|ende?|intro|outro|"
+                        r"topic|neu|new|alt|old|kiz\w*|salsa|bachata|merengue)\s*$", re.I)
+_JAHR = re.compile(r"\s+[-–—|]\s+(bachata|salsa|merengue|kizomba|reggaeton)\s+20\d\d\s*$", re.I)
+_VERSION = {"remix", "version", "edit", "mix", "live", "vivo", "cover", "acoustic", "acustico", "karaoke", "instrumental",
+            "mashup", "bootleg", "sped", "slowed"}
+_FUELL = {"x", "y", "and", "und", "feat", "ft", "featuring", "the", "vs", "con", "with", "original", "mix", "extended", "club"}
+
+
+def einmal(text):
+    """'A & B A & B A & B' -> 'A & B' (defekte Tags)."""
+    m = re.fullmatch(r"(.{2,}?)(?:[\s,;/]+\1)+", text.strip(), re.S)
+    return m[1] if m else text.strip()
+
+
+def aufraeumen(interpret, titel):
+    """Offensichtliche Zusaetze weg, ohne Internet."""
+    interpret = einmal(re.sub(r"\s+-\s+Topic\b", "", interpret))
+    kurz = "".join(z for z in titel if unicodedata.category(z) not in ("So", "Cs", "Co", "Cn") and z not in "\ufe0f\u200d")
+    kurz = _KLAMMER.sub(" ", kurz)
+    kurz = re.sub(r"(\s*#\w+)+(\s+20\d\d)?\s*$", "", kurz)
+    while True:
+        neu = _JAHR.sub("", _KOMMENTAR.sub("", kurz.rstrip(" .!?~*") if re.search(r"\s[!?*~.]+$", kurz) else kurz))
+        if neu == kurz:
+            break
+        kurz = neu
+    kurz = re.sub(r"\(\s*\)|\[\s*\]", "", kurz)
+    kurz = re.sub(r"\s+", " ", kurz).strip(" -–—|·")
+    if interpret:
+        kurz = re.sub(r"^" + re.escape(interpret) + r"\s+[-–—]\s+", "", kurz, flags=re.I) or kurz
+    return interpret, kurz or titel.strip()
+
+
+def woerter(text):
+    text = unicodedata.normalize("NFKD", text.casefold().replace("ß", "ss"))
+    return re.findall(r"\w+", "".join(z for z in text if not unicodedata.combining(z)).replace("_", " ").replace("'", ""))
+
+
+def _kern(titel):
+    """Titel ohne Klammern und Gastangaben: das muss in Serato wiederzufinden sein."""
+    return re.sub(r"\s*[(\[].*?[)\]]|\s+(feat|ft)\.?\s.*$|\s+[-–—]\s+.*$", "", titel, flags=re.I).strip() or titel
+
+
+def bewerte(interpret, titel, laenge, treffer):
+    """0 = passt nicht, sonst je hoeher desto besser. laenge in Sekunden, 0 = unbekannt."""
+    lokal = woerter(interpret + " " + titel)
+    menge = set(lokal)
+    verdichtet = "".join(lokal)
+    drin = lambda t: bool(t) and (set(woerter(t)) - _FUELL <= menge or "".join(woerter(t)) in verdichtet) and bool(woerter(t))
+    if not drin(_kern(treffer["titel"])):
+        return 0
+    namen = [n for n in treffer["namen"] if n]
+    if not any(drin(n) for n in namen):
+        return 0
+    fremd = set(woerter(treffer["titel"]))
+    abstand = abs(laenge - treffer["laenge"]) if laenge and treffer["laenge"] else 15
+    # Remix, Live- oder Bachata-Fassung: nur bei gleicher Angabe oder gleicher Laenge
+    andere_fassung = bool((menge ^ fremd) & _VERSION)
+    if abstand > (4 if andere_fassung else 25):
+        return 0
+    eigen = [w for w in woerter(titel) if w not in _FUELL]
+    bekannt = fremd | {w for n in namen for w in woerter(n)}
+    deckung = sum(w in bekannt for w in eigen) / len(eigen) if eigen else 1
+    if deckung < 0.5:
+        return 0
+    return deckung + 1 / (1 + abstand / 5) + (0.2 if not (fremd - menge) else 0)
+
+
+def anfragen(interpret, titel):
+    """Suchtexte, vom genauen zum groben."""
+    teile = [t for t in re.split(r"\s+[-–—|·]\s+", titel) if t]
+    einfach = lambda t: re.sub(r"\s+", " ", re.sub(r"[()\[\]{}\"“”]|\s+x\s+|\s*[,&·/|]\s*|\s+[-–—]\s+", " ", t, flags=re.I)).strip()
+    liste = [einfach(f"{interpret} {titel}")]
+    if interpret and len(teile) > 1:
+        liste += [einfach(titel)] + [einfach(f"{interpret} {t}") for t in teile[:2]]
+    if interpret:
+        liste.append(einfach(f"{interpret} {_kern(titel)}"))
+    elif len(teile) > 2:
+        liste.append(einfach(" ".join(teile[:2])))
+    return list(dict.fromkeys(a for a in liste if a))[:4]
+
+
+class Netz:
+    """Die beiden Suchdienste. Zertifikate werden geprueft (Voreinstellung von Python)."""
+
+    def __init__(self):
+        self.tls = ssl.create_default_context()
+        self.zuletzt = {}
+
+    def _hole(self, url, pause, grenze=2_000_000):
+        ort = urllib.parse.urlsplit(url).hostname
+        time.sleep(max(0, self.zuletzt.get(ort, 0) + pause - time.monotonic()))
+        self.zuletzt[ort] = time.monotonic()
+        a = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (playlist display)"})
+        with urllib.request.urlopen(a, timeout=10, context=self.tls) as r:
+            return r.read(grenze + 1)
+
+    def deezer(self, text):
+        d = json.loads(self._hole("https://api.deezer.com/search?limit=15&q=" + urllib.parse.quote(text), 0.15))
+        if "error" in d:
+            raise OSError("Deezer: " + str(d["error"].get("message")))
+        for t in d.get("data", []):
+            md5 = t["album"].get("md5_image") or t.get("md5_image")
+            yield {"titel": t["title"], "namen": [t["artist"]["name"]], "laenge": t["duration"], "id": t["id"],
+                   "cover": f"https://cdn-images.dzcdn.net/images/cover/{md5}/{COVER}x{COVER}-000000-80-0-0.jpg" if md5 else ""}
+
+    def mitwirkende(self, treffer):
+        """Alle Interpreten eines Deezer-Treffers."""
+        d = json.loads(self._hole(f"https://api.deezer.com/track/{int(treffer['id'])}", 0.15))
+        return [c["name"] for c in d.get("contributors", [])] or treffer["namen"]
+
+    def apple(self, text):
+        d = json.loads(self._hole("https://itunes.apple.com/search?media=music&entity=song&country=DE&limit=15&term="
+                                  + urllib.parse.quote(text), 3.1))     # Apple erlaubt etwa 20 Anfragen je Minute
+        for t in d.get("results", []):
+            if t.get("trackName"):
+                yield {"titel": t["trackName"], "namen": [t["artistName"], *re.split(r"\s*(?:,|&)\s*", t["artistName"])],
+                       "anzeige": t["artistName"], "laenge": t.get("trackTimeMillis", 0) / 1000,
+                       "cover": t.get("artworkUrl100", "").replace("100x100bb", f"{COVER}x{COVER}bb")}
+
+    def bild(self, url):
+        roh = self._hole(url, 0, MAX_COVER)
+        return roh if roh[:2] == b"\xff\xd8" and len(roh) <= MAX_COVER else None
+
+
+def suche(netz, interpret, titel, laenge):
+    """Bester Treffer als {titel, interpret, cover} oder None."""
+    for dienst in (netz.deezer, netz.apple):
+        beste, wert = None, 0
+        for text in anfragen(interpret, titel):
+            for t in dienst(text):
+                w = bewerte(interpret, titel, laenge, t)
+                if w > wert:
+                    beste, wert = t, w
+            if wert > 1.5:
+                break
+        if beste:
+            namen = beste.get("anzeige") or ", ".join(netz.mitwirkende(beste))
+            return {"titel": beste["titel"], "interpret": namen, "cover": beste["cover"]}
+    return None
+
+
+class Songinfo:
+    """Merkt sich alle Ergebnisse in privat/ und sucht im Hintergrund."""
+
+    def __init__(self, ordner, netz=None, uhr=time.time):
+        self.ordner, self.netz, self.uhr = ordner, netz, uhr
+        self.datei = os.path.join(ordner, "songs.json")
+        self.schloss = threading.Lock()
+        self.offen = {}         # Schluessel -> Eintrag, neueste zuletzt
+        self.wecker = threading.Event()
+        try:
+            with open(self.datei, encoding="utf-8") as f:
+                self.bekannt = json.load(f)
+        except (OSError, ValueError):
+            self.bekannt = {}
+
+    @staticmethod
+    def _schluessel(e):
+        return f"{e.interpret}\t{e.titel}\t{e.laenge}"
+
+    def name(self, e):
+        """(Interpret, Titel, Cover-Kennung) sofort, notfalls nur aufgeraeumt."""
+        d = self.bekannt.get(self._schluessel(e))
+        if d and d["titel"]:
+            return d["interpret"], d["titel"], d["cover"]
+        return (*aufraeumen(e.interpret, e.titel), "")
+
+    def vormerken(self, eintraege):
+        with self.schloss:
+            for e in eintraege:
+                k = self._schluessel(e)
+                d = self.bekannt.get(k)
+                if d is None or not d["titel"] and self.uhr() - d["zeit"] > NOCHMAL:
+                    self.offen[k] = e
+        if self.offen:
+            self.wecker.set()
+
+    def starten(self):
+        if self.netz:
+            threading.Thread(target=self._lauf, daemon=True).start()
+
+    def _lauf(self):
+        while True:
+            self.wecker.wait()
+            self.wecker.clear()
+            while self.offen:
+                if not self.eins():
+                    time.sleep(30)      # kein Internet: spaeter weiter
+
+    def eins(self):
+        """Den neuesten offenen Song suchen. False: Internet nicht erreichbar."""
+        with self.schloss:
+            if not self.offen:
+                return True
+            k, e = list(self.offen.items())[-1]
+        try:
+            r = suche(self.netz, *aufraeumen(e.interpret, e.titel), e.laenge)
+            cover = self._cover(r["cover"]) if r and r["cover"] else ""
+        except OSError:                 # auch Zeitueberschreitung und HTTP-Fehler
+            return False
+        except Exception:               # unerwartete Antwort: als nicht gefunden merken
+            r, cover = None, ""
+        with self.schloss:
+            self.offen.pop(k, None)
+            self.bekannt[k] = {"titel": r["titel"] if r else "", "interpret": r["interpret"] if r else "",
+                               "cover": cover, "zeit": int(self.uhr())}
+            os.makedirs(self.ordner, exist_ok=True)
+            with open(self.datei + ".neu", "w", encoding="utf-8") as f:
+                json.dump(self.bekannt, f, ensure_ascii=False)
+            os.replace(self.datei + ".neu", self.datei)
+        return True
+
+    def _cover(self, url):
+        roh = self.netz.bild(url)
+        if not roh:
+            return ""
+        kennung = hashlib.sha256(roh).hexdigest()[:8]
+        os.makedirs(os.path.join(self.ordner, "cover"), exist_ok=True)
+        with open(self._pfad(kennung), "wb") as f:
+            f.write(roh)
+        return kennung
+
+    def _pfad(self, kennung):
+        return os.path.join(self.ordner, "cover", kennung + ".jpg")
+
+    def bild(self, kennung):
+        """JPEG oder None. Nur echte Kennungen, nie ein Pfad."""
+        if not re.fullmatch(r"[0-9a-f]{8}", kennung):
+            return None
+        try:
+            with open(self._pfad(kennung), "rb") as f:
+                return f.read()
+        except OSError:
+            return None

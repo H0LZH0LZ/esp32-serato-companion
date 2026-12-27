@@ -1,0 +1,163 @@
+// Playlist-Display fuer das LILYGO T-Display-S3: QR-Code, Titel und Interpret.
+//
+//   Der QR-Code verbindet mit dem offenen WLAN des Boards, dort oeffnet sich die Playlist.
+//   Die Songs schickt das Programm am PC per USB (laptop/companion.py, feed.h).
+//   Gaeste koennen nur lesen: Der Webserver kennt keine einzige Adresse, die etwas aendert.
+//
+// BOOT kurz: QR-Code mit der Adresse statt mit dem WLAN, fuer Handys, die die Seite nicht selbst oeffnen
+// KEY  kurz: Sprache des Displays, Deutsch oder Englisch
+#include <DNSServer.h>
+#include <Preferences.h>
+#include <WebServer.h>
+#include <WiFi.h>
+#include <esp_wifi.h>
+#include <deque>
+#include <memory>
+#include "button.h"
+#include "config.h"
+#include "feed.h"
+#include "lgfx_config.h"
+#include "screen.h"
+#include "webpage.h"
+
+static LGFX              lcd;
+static Button            bootButton(board::BTN_BOOT), keyButton(board::BTN_KEY);
+static uint16_t*         picture = nullptr;
+static sc::Feed          feed;                   // nur loop()
+static SemaphoreHandle_t mutex;
+static std::string       page = sc::Playlist().json(false);   // Antwort fuer die Webseite, unter mutex
+struct Cover { std::string id; std::shared_ptr<const std::string> jpeg; };
+static std::deque<Cover> covers;                 // aeltestes zuerst, unter mutex; grosse Bloecke liegen im PSRAM
+static WebServer         server(80);
+static DNSServer         dns;
+
+static void sendList() {
+  xSemaphoreTake(mutex, portMAX_DELAY);
+  const std::string copy = page;
+  xSemaphoreGive(mutex);
+  server.sendHeader("Cache-Control", "no-store");
+  server.send_P(200, "application/json", copy.data(), copy.size());
+}
+
+static void sendPage() {
+  server.sendHeader("Content-Encoding", "gzip");
+  server.sendHeader("Cache-Control", "no-cache");
+  server.send_P(200, "text/html; charset=utf-8", reinterpret_cast<const char*>(PAGE_GZ), PAGE_GZ_LEN);
+}
+
+static void sendFont() {
+  server.sendHeader("Cache-Control", "max-age=86400");
+  server.send_P(200, "font/woff2", reinterpret_cast<const char*>(FONT_WOFF2), FONT_WOFF2_LEN);
+}
+
+static void sendCover(const std::string& id) {
+  std::shared_ptr<const std::string> jpeg;
+  xSemaphoreTake(mutex, portMAX_DELAY);
+  for (const Cover& c : covers) if (c.id == id) jpeg = c.jpeg;
+  xSemaphoreGive(mutex);
+  if (!jpeg) { server.send(404, "text/plain", ""); return; }
+  server.sendHeader("Cache-Control", "max-age=86400");
+  server.send_P(200, "image/jpeg", jpeg->data(), jpeg->size());
+}
+
+static void keepCover(const std::string& id, std::string& jpeg) {
+  auto data = std::make_shared<std::string>();
+  data->swap(jpeg);
+  xSemaphoreTake(mutex, portMAX_DELAY);
+  covers.push_back({id, data});
+  if (covers.size() > COVERS) covers.pop_front();
+  xSemaphoreGive(mutex);
+}
+
+// Handys fragen nach dem Verbinden eine bekannte Adresse ab. Die Umleitung laesst sie die Seite oeffnen.
+static void redirect() {
+  server.sendHeader("Location", "http://" AP_ADDRESS "/");
+  server.sendHeader("Cache-Control", "no-store");
+  server.send(302, "text/plain", "");
+}
+
+// Eigener Kern: Auch viele Gaeste bremsen Display und USB nicht
+static void networkTask(void*) {
+  WiFi.mode(WIFI_AP);
+  WiFi.softAP(AP_NAME, nullptr, 1, 0, AP_GUESTS);
+  esp_wifi_set_inactive_time(WIFI_IF_AP, 60);    // Plaetze von Gaesten, die weg sind, schnell freigeben
+  dns.start(53, "*", WiFi.softAPIP());
+  server.on("/", HTTP_GET, [] { if (server.hostHeader() == AP_ADDRESS) sendPage(); else redirect(); });
+  server.on("/api/liste", HTTP_GET, sendList);
+  server.on("/font.woff2", HTTP_GET, sendFont);
+  server.onNotFound([] {
+    const String path = server.uri();
+    if (path.startsWith("/cover/") && path.endsWith(".jpg")) sendCover(path.substring(7, path.length() - 4).c_str());
+    else redirect();
+  });
+  server.begin();
+  for (;;) {
+    dns.processNextRequest();
+    server.handleClient();
+    vTaskDelay(1);
+  }
+}
+
+void setup() {
+  Serial.setRxBufferSize(4096);
+  Serial.begin(115200);
+  Serial.setTxTimeoutMs(50);                     // ohne PC nicht aufs Senden warten
+  pinMode(board::LCD_POWER, OUTPUT);
+  digitalWrite(board::LCD_POWER, HIGH);
+  mutex = xSemaphoreCreateMutex();
+  bootButton.begin();
+  keyButton.begin();
+  lcd.init();
+  lcd.setRotation(1);
+  lcd.fillScreen(TFT_BLACK);
+  picture = static_cast<uint16_t*>(heap_caps_calloc(sc::W * sc::H, 2, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+  if (!picture) picture = static_cast<uint16_t*>(ps_calloc(sc::W * sc::H, 2));
+  xTaskCreatePinnedToCore(networkTask, "network", 8192, nullptr, 1, nullptr, 0);
+}
+
+void loop() {
+  static sc::View view;
+  static bool first = true, wasLive = false;
+  const uint32_t now = millis();
+  bool redraw = first;
+
+  if (first) {
+    Preferences p;
+    p.begin("playlist");
+    view.english = p.getBool("en", false);
+    p.end();
+  }
+  for (int n = 0; n < 4096 && Serial.available(); n++) {
+    const std::string answer = feed.push(uint8_t(Serial.read()), millis());
+    std::string id, jpeg;
+    if (feed.takeCover(id, jpeg)) keepCover(id, jpeg);
+    if (!answer.empty()) Serial.write(reinterpret_cast<const uint8_t*>(answer.data()), answer.size());
+  }
+  const bool live = feed.live(millis(), PC_LOST_MS);
+  if (feed.changed() || live != wasLive) {
+    wasLive = live;
+    const std::string json = feed.list().json(live);
+    xSemaphoreTake(mutex, portMAX_DELAY);
+    page = json;
+    xSemaphoreGive(mutex);
+    view.title  = live ? feed.list().title : "";
+    view.artist = live ? feed.list().artist : "";
+    redraw = true;
+  }
+  if (bootButton.poll(now) == ButtonEvent::Short) { view.address = !view.address; redraw = true; }
+  if (keyButton.poll(now) == ButtonEvent::Short) {
+    view.english = !view.english;
+    Preferences p;
+    p.begin("playlist");
+    p.putBool("en", view.english);
+    p.end();
+    redraw = true;
+  }
+  if (redraw && picture) {
+    sc::draw(picture, view);
+    lcd.pushImage(0, 0, sc::W, sc::H, reinterpret_cast<const lgfx::rgb565_t*>(picture));
+    if (first) lcd.setBrightness(BRIGHTNESS);
+  }
+  first = false;
+  delay(2);
+}

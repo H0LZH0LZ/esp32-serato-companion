@@ -72,8 +72,12 @@ class Verlauf:
             return b""
 
     def _kennung(self):
-        # Der Zeitstempel der Dateien hinkt unter Windows nach, darum der Inhalt.
-        return zlib.crc32(self._wal()), _bytes(self.pfad, 100)
+        # Zeitstempel der Dateien hinken unter Windows nach. SQLite zaehlt aber jede Aenderung
+        # in den ersten 48 Byte der -shm-Datei mit: das Nachsehen kostet so fast nichts.
+        try:
+            return _bytes(self.pfad + "-shm", 48), _bytes(self.pfad, 100)
+        except OSError:
+            return zlib.crc32(self._wal()), _bytes(self.pfad, 100)
 
     def neu(self):
         """Liste der Eintraege, oder None, wenn sich nichts geaendert hat."""
@@ -103,12 +107,12 @@ class Verlauf:
         c = sqlite3.connect(kopie)
         try:
             zeilen = c.execute(
-                "SELECT id, played, start_time, end_time, artist, name, file_name, length_sec "
+                "SELECT id, played, start_time, end_time, artist, name, file_name, length_ms "
                 "FROM history_entry ORDER BY id DESC LIMIT ?", (MAX_EINTRAEGE,)).fetchall()
         finally:
             c.close()
         return [Eintrag(i, bool(g), s or 0, max(e or 0, 0), (a or "").strip(),
-                        (n or "").strip() or _dateiname(d), l or 0)
+                        (n or "").strip() or _dateiname(d), (l or 0) // 1000)
                 for i, g, s, e, a, n, d, l in reversed(zeilen)]
 
 

@@ -1,0 +1,26 @@
+// Feste Vorgaben
+#pragma once
+#include <stdint.h>
+
+#define FIRMWARE_VERSION "0.1.0"
+// Grundversion, die letzte Stelle zaehlt der Bau selbst hoch: tools/version.py
+#ifdef BUILD_VERSION
+#define VERSION_TEXT_(x) #x
+#define VERSION_TEXT(x) VERSION_TEXT_(x)
+#undef FIRMWARE_VERSION
+#define FIRMWARE_VERSION VERSION_TEXT(BUILD_VERSION)
+#endif
+
+// Name des WLANs fuer die Gaeste, ohne Passwort. Nach einer Aenderung tools/make_assets.py
+// laufen lassen, der Name steckt im QR-Code.
+#define AP_NAME "Playlist"
+#define AP_ADDRESS "192.168.4.1"
+static constexpr int AP_GUESTS = 10;             // mehr kann der ESP32-S3 nicht gleichzeitig
+
+static constexpr size_t   COVERS = 130;          // Cover im Speicher, wie PLATZ in laptop/anzeige.py
+static constexpr uint32_t PC_LOST_MS = 15000;    // so lange kein Lebenszeichen: PC gilt als weg
+static constexpr uint8_t  BRIGHTNESS = 200;
+
+// Tasten, Zeiten in ms
+static constexpr uint32_t BTN_DEBOUNCE_MS = 30;
+static constexpr uint32_t BTN_LONG_MS     = 700;
