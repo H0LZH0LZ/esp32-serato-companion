@@ -260,10 +260,15 @@ class TrackendeTest(unittest.TestCase):
         an = {}
         for status, nummer, wert in self.st.licht:
             an[status, nummer] = wert
-        self.assertEqual(sum(an.values()), 0)           # nichts bleibt haengen
+        # nichts bleibt haengen; PLAY und CUE auf dem Deck mit Song schaltet Serato selbst
+        self.assertEqual({k for k, w in an.items() if w}, {(0x90, 0x0B), (0x90, 0x0C)})
         self.assertEqual(self.st.log[-2:], [(0, 5), (1, 0)])
         n = len(self.st.licht)
-        self.spiele(90, 120)
+        self.st.log.clear()
+        self.spiele(90, 95)                             # Serato meldet nur neue Zehntel: das Programm fuehrt nach
+        self.assertIn((0, 5), self.st.log)
+        self.spiele(95, 120)
+        self.assertEqual(self.st.log[-1], (0, 6 if (0, 6) in self.st.log else 5))
         self.assertEqual(len(self.st.licht), n)
 
     def test_lauflicht_wie_im_original(self):
@@ -314,6 +319,9 @@ class TrackendeTest(unittest.TestCase):
             folge = [cues(weg + 0.02 + k * 1.4 / 9) for k in range(9)]
             self.assertEqual([f for k, f in enumerate(folge) if not k or f != folge[k - 1]],
                              [[3], [2, 3, 4], [2, 4], [1, 2, 4, 5], [1, 5], []])
+        gesendet = []
+        lauflicht.StandbyTastenAn().loslassen(lambda *x: gesendet.append(x), [True, False])
+        self.assertEqual(gesendet, [(0x91, 0x0B, 0), (0x91, 0x0C, 0)])      # Deck 1 hat einen Song: Serato schaltet selbst
         gesendet = []
         l.halten(lambda *x: gesendet.append(x))
         self.assertEqual(set(gesendet), {(s, n, 0) for s in (0x90, 0x91) for n in (0x0B, 0x0C)})

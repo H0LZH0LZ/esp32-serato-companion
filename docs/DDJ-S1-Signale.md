@@ -90,6 +90,7 @@ Zur Nadelsuche:
 - Werte über 30 bewirken nichts. Darum blieb der Streifen in den ersten Versuchen still.
 - Diese Versuche liefen zum Teil mit leerem Deck. Gefunden wurde der Befehl mit geladenem, pausiertem Song.
 - **Blinken neben laufendem Serato geht:** links und rechts gleichmäßig, während beide Songs spielen. Beim Springen mit der Nadelsuche stockt es kurz, weil Serato die neue Position dazwischen schickt. Nach dem Ende des Blinkens zeigt der Streifen wieder die richtige Position.
+- **Serato schickt die Position nur, wenn sich die Anzeige um ein Zehntel ändert.** Wer den Streifen auf 0 setzt, muss ihn selbst wieder richtig stellen, sonst bleibt er je nach Song 20 bis 30 Sekunden dunkel (vom Nutzer bemerkt).
 - Von selbst blinkt der Streifen am Trackende nicht, er leuchtet durchgehend.
 - Die Lichter der Mitte liegen auf den Kanälen 3 bis 5.
 - Tasten ohne LED (laut Bild des Geräts): BACK, LOAD PREPARE, TAP, LOOP SELECT, LOOP AUTO, TEMPO RANGE, SHIFT.

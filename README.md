@@ -58,9 +58,16 @@ Zum Aufspielen neuer Firmware das Programm am PC beenden, sonst ist der Anschlus
 - **Serato minimiert oder verdeckt:** Die Warnung kommt trotzdem, der Streifen blinkt dann in eigenem Takt. Ein verdecktes Fenster liest das Programm unsichtbar ab. Bei minimiertem Serato zählt es von der letzten Position weiter und hört den Controller mit.
 - **Kurzes Aufblenden:** Ist die Position bei minimiertem Serato unbekannt oder nach Hot Cues und Loops unsicher, erscheint Serato für etwa eine Viertel- bis eine Sekunde. Das passiert nur, wenn drei Sekunden lang niemand Maus, Tastatur oder Touch benutzt hat.
 - **Wird der PC gerade benutzt,** bittet der Streifen um einen Blick: drei langsame Blinker alle 20 Sekunden, oder langsames Blinken am geschätzten Ende. Serato einmal kurz öffnen genügt.
+- **Jogwheels:** Ihre Ringe blitzen mit, abschalten mit `--ohne-ring`. Am Gerät noch nicht geprüft.
 - Ist der Rahmen nicht lesbar oder die Warnung in Serato ausgeschaltet, blinkt der Streifen in eigenem Takt nach der Positionsmarke.
 - Ausschalten: `laptop/start.bat --warnung 0`
 - **Stand:** mit sichtbarem Serato am DDJ-S1 vom Nutzer bestätigt, links und rechts. Minimiert nur in Tests geprüft.
+
+## Standby-Licht (Pioneer DDJ-S1)
+- Läuft 3 Minuten lang kein Song und berührt niemand den Controller, startet ein ruhiges Licht: Ein Punkt wandert durch die Nadelsuche hin und her, die Hot Cues wandern mit, die Jogwheels zeigen vier stehende Bögen, PLAY und CUE leuchten.
+- Es endet, sobald jemand den Controller berührt oder ein Song läuft.
+- Andere Wartezeit: `laptop/start.bat --pause 5` (Minuten), ausschalten mit `--pause 0`
+- **Stand:** Aussehen am DDJ-S1 vom Nutzer ausgewählt. Der automatische Start ist nur in Tests geprüft.
 
 ## Grenzen
 - Höchstens zehn Handys gleichzeitig im WLAN des Boards. Wer eine Minute weg ist, macht den Platz frei.

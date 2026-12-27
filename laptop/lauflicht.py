@@ -71,7 +71,7 @@ class Lauflicht:
     def halten(self, sende, dauer=0.008):
         time.sleep(dauer)
 
-    def loslassen(self, sende):
+    def loslassen(self, sende, geladen=(False, False)):
         pass
 
 
@@ -112,10 +112,11 @@ class Standby(Lauflicht):
             for s, n in self.PLAY_CUE:
                 sende(s, n, self.TASTEN)
 
-    def loslassen(self, sende):
-        """Am Ende aus: Bei einem geladenen Song schaltet Serato die Tasten selbst wieder."""
+    def loslassen(self, sende, geladen=(False, False)):
+        """Am Ende aus, aber nur ohne Song: Sonst schaltet Serato sie selbst, und PLAY bliebe nach dem Start dunkel."""
         for s, n in self.PLAY_CUE:
-            sende(s, n, 0)
+            if not geladen[s & 1]:
+                sende(s, n, 0)
 
     def bild(self, t):
         an = dict.fromkeys(PLAN, 0)
@@ -131,14 +132,14 @@ class Standby(Lauflicht):
 
 
 class StandbyPunktWeich(Standby):
-    """Favorit des Nutzers: Die Hot Cues wandern mit dem Punkt, links = 1, rechts = 5, beim Wechsel leuchten kurz beide."""
+    """Die Hot Cues wandern mit dem Punkt, links = 1, rechts = 5, beim Wechsel leuchten kurz beide."""
 
     def cues(self, schritt, ort):
         return [n for n in range(1, 6) if abs(ort / 9 * 4 + 1 - n) < 0.7]
 
 
 class StandbyTastenAn(StandbyPunktWeich):
-    """PLAY und CUE leuchten durchgehend: Eine kurze Luecke faellt weniger auf als ein Blitz im Dunkeln."""
+    """Vom Nutzer gewaehlt. PLAY und CUE leuchten durchgehend: Eine kurze Luecke faellt weniger auf als ein Blitz im Dunkeln."""
     TASTEN = 127
 
 

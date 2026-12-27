@@ -22,7 +22,7 @@ import threading
 import time
 from dataclasses import dataclass
 
-from lauflicht import RING_GANZ, Lauflicht, Pause, StandbyPunktWeich
+from lauflicht import RING_GANZ, Lauflicht, Pause, StandbyTastenAn
 
 HELL = rb"[\xd2-\xff]{3}."                      # ein (fast) weisser Bildpunkt, BGRX
 LAUF = re.compile(rb"(?:" + HELL + rb"){5,30}", re.S)
@@ -444,7 +444,7 @@ class Warnung:
     TAKT = 0.35
 
     def __init__(self, songs, sekunden=20, fenster=None, streifen=None, controller=None, pause=0, ring=True, original=False):
-        self.art = Lauflicht if original else StandbyPunktWeich
+        self.art = Lauflicht if original else StandbyTastenAn
         self.ring, self.ring_an = ring, [False, False]
         self.pause, self.licht, self.licht_ab = Pause(pause), None, 0
         self.songs, self.fenster, self.streifen, self.controller = songs, fenster, streifen, controller
@@ -455,6 +455,7 @@ class Warnung:
         self.zuletzt = None                             # Ergebnis des letzten Aufblendens, fuer die Fehlersuche
         self.hinweis_ab, self.teller = [None, None], [None, None]
         self.weiss_um, self.lange = [None, None], [0, 0]
+        self.nachziehen = [0, 0]                        # bis wann der Streifen nach dem Standby-Licht nachgefuehrt wird
         self.sichtbar_ab = 0
         self.marke_ab = self.blick_ab = self.malen_ab = 0
         self.stand = ""
@@ -496,6 +497,9 @@ class Warnung:
             self._aufblenden(t)
             for i, ort in enumerate(self._positionen(t, self.lange)):
                 self._bewerte(t, i, ort)
+                d = self.decks[i]
+                if t < self.nachziehen[i] and d.rest is not None and d.rest > self.sekunden + 5 and not self.licht:
+                    self.streifen.setze(i, d.stufe())   # Serato schickt erst beim naechsten Zehntel wieder etwas
         nah = False
         for i, d in enumerate(self.decks):
             z = self.schaetzer[i]
@@ -562,9 +566,10 @@ class Warnung:
             for (s, n), w in self.licht.jetzt.items():
                 if w:
                     self.streifen.sende(s, n, 0)
-            self.licht.loslassen(self.streifen.sende)
+            self.licht.loslassen(self.streifen.sende, [bool(l) for l in self.lange])
             for i, d in enumerate(self.decks):
                 self.streifen.setze(i, d.stufe())
+            self.nachziehen = [t + 60, t + 60]
             self.licht = None
 
     def _setze(self, i, stufe):
