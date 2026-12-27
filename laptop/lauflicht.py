@@ -156,8 +156,8 @@ class StandbyTastenAn(StandbyPunktWeich):
             an[taste] = an[0x90, 0x2C]
         return an
 
-    # AREA MOVE in der Mitte (mit SHIFT: REC) blinkt mit Hot Cue 3 und C.F. REV: Man sieht sofort, dass Standby ist
-    MIT_DREI = ((0x94, 0x43),)
+    # REC MODE beider Decks und AREA MOVE in der Mitte blinken mit Hot Cue 3 und C.F. REV: Man sieht sofort, dass Standby ist
+    MIT_DREI = ((0x90, 0x2F), (0x91, 0x2F), (0x94, 0x43))
 
     def aenderungen(self, t):
         neu = super().aenderungen(t)
