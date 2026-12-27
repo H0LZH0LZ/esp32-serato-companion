@@ -104,6 +104,7 @@ Das neue Projekt bleibt trotzdem **eigenständig**: Übernommener Code wird hine
 - Die Webseiten in Chromium prüfen: Handy und Desktop, hell und dunkel, beide Sprachen, keine JavaScript-Fehler.
 
 ### Zusammenarbeit
+- **Nach jedem Commit gleich nach GitHub pushen**, ohne nachzufragen (Wunsch des Nutzers vom 2026-12-27). Vorher prüfen, dass keine persönlichen Serato-Daten dabei sind.
 - Antworte auf Deutsch und eher knapp.
 - Kleine Schritte: nach jedem lauffähigen Stand committen und mir ein Bild oder die Demo zeigen.
 - Ich teste selbst am Board. Schreibe **nie** „am Gerät getestet“, bevor ich es bestätigt habe.
