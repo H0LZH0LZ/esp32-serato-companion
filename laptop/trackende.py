@@ -535,6 +535,8 @@ class Warnung:
         nah = False
         for i, d in enumerate(self.decks):
             z = self.schaetzer[i]
+            if self.licht:                      # das Standby-Licht gehoert allen Lichtern, bis ein Song laeuft
+                continue
             if d.rest is None and self.lange[i] and z.position(t) is None and z.laeuft:
                 nah = self._hinweis(t, i) or nah
                 continue
@@ -556,7 +558,7 @@ class Warnung:
                 continue
             self._setze(i, STUFEN if an else 0)
             self._ring(i, an)
-        self._pausenlicht(t, nah)
+        self._pausenlicht(t)
         return nah
 
     def _hinweis(self, t, i):
@@ -586,9 +588,10 @@ class Warnung:
             vorlauf = 0 if t - z.bild_um < 4 else VORSICHT      # gerade erst abgelesen: genau
             self.eigen[i] = z.laeuft and 0 < d.rest <= self.sekunden + vorlauf
 
-    def _pausenlicht(self, t, nah):
-        spielt = nah or any(l and z.laeuft and (z.position(t) is None or z.position(t) < l)
-                            for l, z in zip(self.lange, self.schaetzer))
+    def _pausenlicht(self, t):
+        # Nur laufende Songs zaehlen: Ein durchgelaufener oder kurz vor dem Ende angehaltener Song liegt oft noch auf dem Deck
+        spielt = any(l and z.laeuft and (z.position(t) is None or z.position(t) < l)
+                     for l, z in zip(self.lange, self.schaetzer))
         if self.pause.zeigen(t, spielt, self.controller.beruehrt):
             if not self.licht:
                 self.licht, self.licht_ab = self.art(), t

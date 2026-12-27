@@ -305,6 +305,22 @@ class TrackendeTest(unittest.TestCase):
             folge.append(c.cf_rev)
         self.assertEqual(folge, [True, True, False])    # der Schalter hat Vorrang, bis er zurueckgelegt wird
 
+    def test_standby_trotz_song_am_ende(self):
+        for ende in (190, 199.9):                       # kurz vor Schluss angehalten, durchgelaufen
+            with self.subTest(ende=ende):
+                self.setUp()
+                self.w = t.Warnung(lambda: [(1, 200, True), None], 20, self.s, self.st, self.c, pause=3)
+                self.spiele(150, ende)
+                self.dreht = 0
+                start = self.zeit
+                while self.zeit < start + 185:
+                    self.w.schritt(self.zeit)
+                    self.zeit += 0.5
+                self.assertIsNotNone(self.w.licht)
+                self.st.log.clear()
+                self.w.schritt(self.zeit)
+                self.assertEqual(self.st.log, [])       # die Warnung funkt nicht dazwischen
+
     def test_beruehrung_beendet_standby(self):
         def weckt(*signale):
             c = t.Controller()
