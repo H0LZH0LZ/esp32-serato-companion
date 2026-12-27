@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DDJ-S1 LED-Test</title>
+<style>
+:root{color-scheme:light dark;--b:light-dark(#f4f5f7,#14161a);--k:light-dark(#fff,#1f2228);--t:light-dark(#1b1d21,#eceef2);--l:light-dark(#c9ccd3,#3b3f48);--a:light-dark(#0b5cad,#7ab8ff);--at:light-dark(#fff,#0c1722)}
+body{margin:0;background:var(--b);color:var(--t);font:17px/1.5 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:20px 16px 60px}
+h1{font-size:1.5rem;margin:0 0 12px}h2{font-size:1.1rem;margin:0 0 8px}
+section{background:var(--k);border:1px solid var(--l);border-radius:12px;padding:16px;margin:0 0 14px}
+p{margin:0 0 10px}[hidden]{display:none!important}
+button,select{font:inherit;min-height:48px;padding:8px 18px;border-radius:10px;border:1px solid var(--l);background:var(--k);color:var(--t);max-width:100%}
+button.p{background:var(--a);color:var(--at);border-color:var(--a);font-weight:600}
+button:disabled{opacity:.45}.r{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+input[type=range]{width:100%;height:44px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospace,monospace;margin:0 0 10px;user-select:all}
+</style></head><body><main>
+<h1>DDJ-S1: LED-Test</h1>
+<section><h2>1. Verbinden</h2>
+<p>Serato und andere DJ-Programme schließen, Lautsprecher leise drehen, DDJ-S1 einschalten und per USB anschließen.</p>
+<div class="r"><button class="p" id="con">Verbinden</button><select id="out" aria-label="MIDI-Ausgang" hidden></select></div>
+<p id="st" role="status"></p></section>
+<section id="s2" hidden><h2>2. Anzeige suchen</h2>
+<p>Achte nur auf die Positionsanzeige am Nadelsuch-Streifen. Andere Lichter sind egal.</p>
+<div class="r"><button class="p" id="left">Linkes Deck suchen</button><button id="right">Rechtes Deck suchen</button></div>
+<div id="ask" hidden><p id="q" role="status"></p>
+<div class="r"><button id="yes" class="p">Ja, leuchtet</button><button id="no">Nein</button><button id="again">Noch mal senden</button></div></div></section>
+<section id="s3" hidden><h2>3. Gefunden?</h2><p id="found"></p>
+<div class="r"><button class="p" id="blink">Blinken starten</button><button id="ok">Ja, sie blinkt</button><button id="bad">Nein, neu suchen</button></div>
+<label>Wert: <b id="vn">0</b><input type="range" id="val" min="0" max="127" value="0"></label>
+<p>Schieb den Regler langsam durch: Wandert die Anzeige mit?</p></section>
+<section id="s4" hidden><h2>4. Ergebnis</h2><p>Zusätzlich hilfreich: Berühre jetzt den Nadelsuch-Streifen beider Decks. Schick den Text danach in den Chat.</p>
+<pre id="res"></pre><div class="r"><button class="p" id="copy">Text kopieren</button></div></section>
+</main><script>
+const $=i=>document.getElementById(i);let midi,out,side='',cand=[],half=[],lit=[],level=0,busy=false,timer=0,cur=null,step=0,seen=new Map(),notes=[];
+const LEVELS=[127,64,10,1];
+const hex=b=>b.toString(16).toUpperCase().padStart(2,'0');
+const all=()=>{const a=[];for(let c=0;c<16;c++){for(let n=0;n<128;n++)a.push([0x90|c,n]);for(let n=0;n<120;n++)a.push([0xB0|c,n])}return a};
+const name=c=>`${c[0]>>4==9?'Note':'CC'} ${c[1]}, Kanal ${(c[0]&15)+1} (${hex(c[0])} ${hex(c[1])})`;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+// in kleinen Paketen senden, damit das Gerät mitkommt
+async function send(list,v){for(let i=0;i<list.length;i+=32){for(const c of list.slice(i,i+32))out.send([c[0],c[1],v]);await wait(12)}}
+function lock(b){busy=b;for(const i of['yes','no','again','left','right','out'])$(i).disabled=b}
+function stopBlink(){clearInterval(timer);timer=0;$('blink').textContent='Blinken starten'}
+function report(){$('res').textContent=[`Gerät: ${out?out.name:'-'}`,...notes,'Empfangen: '+([...seen].map(([k,v])=>`${k} Wert ${v[0]}-${v[1]}`).join('; ')||'nichts')].join('\n')}
+function ports(){const s=$('out'),old=out&&out.id;const l=[...midi.outputs.values()];s.replaceChildren(...l.map(o=>new Option(o.name,o.id)));
+ out=l.find(o=>o.id===old)||l.find(o=>/ddj|pioneer/i.test(o.name))||l[0]||null;s.hidden=l.length<2;if(out)s.value=out.id;$('s2').hidden=!out;
+ $('st').textContent=out?`Verbunden mit: ${out.name}`+(/ddj|pioneer/i.test(out.name)?'':'. Das sieht nicht nach dem DDJ-S1 aus, bitte prüfen.'):'Kein MIDI-Gerät gefunden. Kabel, Strom und unter Windows den Pioneer-Treiber prüfen.';
+ for(const i of midi.inputs.values())i.onmidimessage=e=>{const d=e.data;if(d.length<3||d[0]>=0xF0)return;const k=hex(d[0])+' '+hex(d[1]),v=seen.get(k);
+  if(v){v[0]=Math.min(v[0],d[2]);v[1]=Math.max(v[1],d[2])}else if(seen.size<60)seen.set(k,[d[2],d[2]]);report()};report()}
+$('con').onclick=async()=>{if(!navigator.requestMIDIAccess){$('st').textContent='Dieser Browser kann kein MIDI. Bitte Chrome oder Edge am Computer nehmen.';return}
+ try{midi=await navigator.requestMIDIAccess();midi.onstatechange=ports;ports()}catch(e){$('st').textContent='MIDI-Zugriff nicht möglich: '+e.message+'. Serato schließen und die Nachfrage im Browser erlauben.'}};
+$('out').onchange=()=>{out=midi.outputs.get($('out').value);ports()};
+async function show(list){lock(true);$('q').textContent='Sende …';try{await send(lit,0);lit=list;await wait(120);await send(list,LEVELS[level]);
+ $('q').textContent=(step?`Schritt ${step}: `:`Alle Befehle mit Wert ${LEVELS[level]}: `)+`Leuchtet die Positionsanzeige am ${side} Deck?`}
+ catch(e){$('q').textContent='Senden fehlgeschlagen: '+e.message}lock(false)}
+async function clear(){lock(true);$('q').textContent='Schalte aus …';try{await send(lit,0)}catch{}lit=[];$('ask').hidden=true;lock(false)}
+async function start(s){if(busy)return;stopBlink();side=s;level=0;step=0;cand=all();half=cand;$('ask').hidden=false;$('s3').hidden=true;await show(half)}
+$('left').onclick=()=>start('linken');$('right').onclick=()=>start('rechten');
+async function next(){if(cand.length===1){cur=cand[0];await clear();$('s3').hidden=false;$('val').value=0;$('vn').textContent=0;
+  $('found').textContent=`Kandidat am ${side} Deck: ${name(cur)}. Starte das Blinken und prüfe, ob die Anzeige mitmacht.`;return}
+ step++;half=cand.slice(0,Math.ceil(cand.length/2));await show(half)}
+$('yes').onclick=()=>{if(busy)return;cand=half;return next()};
+$('no').onclick=async()=>{if(busy)return;if(step===0){if(++level<LEVELS.length)return show(cand);
+  await clear();notes.push(`${side} Deck: keine Reaktion auf Note und CC mit ${LEVELS.join(', ')}`);$('s4').hidden=false;report();return}
+ const h=new Set(half);cand=cand.filter(c=>!h.has(c));return next()};
+$('again').onclick=()=>{if(!busy)return show(half)};
+$('blink').onclick=()=>{if(timer){stopBlink();out.send([...cur,0]);return}let on=false;$('blink').textContent='Blinken stoppen';timer=setInterval(()=>{on=!on;out.send([...cur,on?LEVELS[level]:0])},350)};
+$('val').oninput=()=>{stopBlink();$('vn').textContent=$('val').value;out.send([...cur,+$('val').value])};
+$('ok').onclick=()=>{const t=`${side} Deck: ${name(cur)}, Wert ${LEVELS[level]}, blinkt`;if(!notes.includes(t))notes.push(t);$('s4').hidden=false;report()};
+$('bad').onclick=()=>{out.send([...cur,0]);return start(side)};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('res').textContent);$('copy').textContent='Kopiert'}catch{getSelection().selectAllChildren($('res'));$('copy').textContent='Markiert, bitte kopieren'}};
+</script></body></html>

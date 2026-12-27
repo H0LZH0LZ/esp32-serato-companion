@@ -1,0 +1,14 @@
+# Persönliche Serato-Daten nie einchecken (Titel, Pfade, Benutzername)
+_Serato_/
+*.session
+database V2
+privat/
+
+# Schlüssel und Zugangsdaten
+.env
+*.key
+
+node_modules/
+.pio/
+build/
+__pycache__/
