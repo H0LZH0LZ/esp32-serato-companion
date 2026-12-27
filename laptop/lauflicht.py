@@ -143,8 +143,16 @@ class StandbyPunktWeich(Standby):
 
 
 class StandbyTastenAn(StandbyPunktWeich):
-    """Vom Nutzer gewaehlt. PLAY und CUE leuchten durchgehend: Eine kurze Luecke faellt weniger auf als ein Blitz im Dunkeln."""
+    """Vom Nutzer gewaehlt. PLAY und CUE leuchten durchgehend: Eine kurze Luecke faellt weniger auf als ein Blitz im Dunkeln.
+    Die Pfeile am Tempo-Fader zeigen die Laufrichtung: unten, waehrend der Punkt nach rechts und die Hot Cues nach unten laufen."""
     TASTEN = 127
+
+    def bild(self, t):
+        an = super().bild(t)
+        hin = (self.genau - 0.5) % 18 < 9
+        for d in (0, 1):
+            an[0x90 | d, 0x1C], an[0x90 | d, 0x1D] = 127 * (not hin), 127 * hin      # oben, unten
+        return an
 
 
 class StandbyWelle(Lauflicht):

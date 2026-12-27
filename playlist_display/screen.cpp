@@ -169,7 +169,8 @@ void drawTime(Canvas& c, const View& v, int x, int w) {
 // Titel und Interpret untereinander, mit weissem Balken links, in der Hoehe zwischen 0 und bottom mittig
 Motion pair(Canvas& c, const Block& title, const Block& artist, int x, int w, int bottom, int bar, uint32_t age) {
   const int gap = title.lines.empty() || artist.lines.empty() ? 0 : 6, high = title.height() + gap + artist.height();
-  int y = (bottom - high) / 2;
+  // In der Textansicht steht der Titel immer auf derselben Hoehe, egal wie gross der Interpret geschrieben ist
+  int y = (bottom - (bar == 4 && gap ? title.height() + gap + FONT_L.height : high)) / 2;
   c.fill(x - bar * 3, y, bar, high, look.fore);
   const int longest = std::max(roundOf(c, title), roundOf(c, artist));
   y = put(c, title, x, y, w, look.fore, age, longest) + gap;
@@ -189,7 +190,7 @@ Motion draw(uint16_t* picture, const View& v) {
   if (v.mode == View::TEXT) {                                  // nur der laufende Song, auch von weitem lesbar
     if (none) { drawSilence(c); return Motion::None; }
     const int x = 18, w = W - x - 12;
-    if (v.length) drawTime(c, v, 6, W - 18);
+    if (v.length) drawTime(c, v, x, w);
     return pair(c, fit(c, v.title, w, {{&FONT_XL, 1}}), fit(c, v.artist, w, {{&FONT_L, 1}, {&FONT_M, 1}}), x, w, v.length ? H - 42 : H, 4, age);
   }
 

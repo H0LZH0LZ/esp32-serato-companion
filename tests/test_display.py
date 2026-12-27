@@ -405,6 +405,15 @@ class BildTest(unittest.TestCase):
         self.assertEqual(bild("A", "B"), bild("A", "B", "stelle", "1000", "200000"))      # nur in der Textansicht
         self.assertEqual(bild("", "", "song"), bild("", "", "song", "stelle", "1", "2"))   # ohne Song kein Balken
 
+    def test_textansicht_auf_einer_kante(self):
+        links = lambda px, von, bis: min(x for y in range(von, bis) for x in range(14, W) if px[y * W + x] >> 11 > 20)
+        # E und 5 haben links einen geraden Strich ohne Abstand
+        px = bild("EEE", "EEE", "song", "stelle", "115000", "230000")
+        titel, wer, balken = links(px, 25, 70), links(px, 80, 100), links(px, 134, 139)
+        self.assertLessEqual(max(titel, wer, balken) - min(titel, wer, balken), 4)      # nur der Weissraum der Buchstaben
+        oben = lambda wer: next(y for y in range(H) if any(p >> 11 > 20 for p in bild("EEE", wer, "song", "stelle", "1", "230000")[y * W + 18:y * W + 60]))
+        self.assertEqual(oben("Kurz"), oben("Ein deutlich laengerer Interpret & Co"))
+
     def test_stelle_ueber_usb(self):
         port = Port()
         v = anzeige.Verbindung(port)
