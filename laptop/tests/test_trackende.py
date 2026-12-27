@@ -289,7 +289,7 @@ class TrackendeTest(unittest.TestCase):
 
     def test_standby_ist_ruhig(self):
         import lauflicht
-        for art in (lauflicht.Standby, lauflicht.StandbyInnen, lauflicht.StandbyWelle):
+        for art in (lauflicht.Standby, lauflicht.StandbyWelle):
             with self.subTest(art=art.__name__):
                 l, zuletzt, wechsel, ringe = art(), {}, 0, set()
                 l.aenderungen(0)                        # erstes Bild: alles wird einmal gesetzt
@@ -305,8 +305,8 @@ class TrackendeTest(unittest.TestCase):
         l = lauflicht.Standby()
         streifen = lambda t: (l.bild(t)[0xB0, 0x0A], l.bild(t)[0xB1, 0x0A])
         cues = lambda t: [i + 1 for i in range(5) if l.bild(t)[0x90, 0x2A + i]]
-        self.assertEqual([streifen(t) for t in (0, 1.2, 3, 5.6, 7.5)], [(0, 0), (16, 5), (11, 10), (5, 16), (0, 0)])
-        self.assertEqual([cues(t) for t in (0, 0.6, 1.4, 2.4, 5.0, 5.8, 7.0)], [[], [3], [2, 3, 4], [1, 2, 3, 4, 5], [1, 2, 4, 5], [1, 5], []])
+        self.assertEqual([streifen(t) for t in (0, 1.3, 3, 5.7, 7.5)], [(0, 0), (16, 5), (11, 10), (16, 5), (0, 0)])
+        self.assertEqual([cues(t) for t in (0, 0.6, 1.4, 3.0, 5.2, 6.4, 7.5)], [[], [3], [2, 3, 4], [1, 2, 3, 4, 5], [2, 3, 4], [3], []])
 
     def test_durchgelaufener_song_ohne_marke(self):
         """Am Ende verschwindet die Marke: keine Hinweis-Blinker, keine falsche Meldung."""

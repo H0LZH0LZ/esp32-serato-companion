@@ -11,6 +11,7 @@
   python tools/assistent.py streifen   Muster der Nadelsuche
   python tools/assistent.py streifenmitte  Werte um die Mitte
   python tools/assistent.py helligkeit Bestimmt der Wert die Helligkeit der Tasten?
+  python tools/assistent.py streifensuche  restliche Werte der Nadelsuche durchsehen
   python tools/assistent.py entwuerfe  Entwuerfe fuer das Standby-Licht vergleichen
   python tools/assistent.py standby    eigenes Standby-Licht ansehen
   python tools/assistent.py lauflicht  Lauflicht ansehen, Tempo waehlen
@@ -546,10 +547,51 @@ class Fenster:
             self.w.after(300, self.teil_helligkeit, i + 1)
         self.knoepfe(*[(a, lambda a=a: antwort(a)) for a in ("Ja, unterschiedlich hell", "Alle gleich hell", "Einige bleiben dunkel")])
 
+    # --- Hat der Streifen noch unbekannte Muster?
+    def teil_streifensuche(self, von=31):
+        self.kopf.set("Streifen der Nadelsuche: die restlichen Werte")
+        self.text.set("Schau nur auf den roten Streifen LINKS.\nKlick sofort, sobald dort etwas leuchtet.")
+        lauf, stelle = object(), [von]
+        self.lauf = lauf
+
+        def weiter():
+            if self.lauf is not lauf or not self.an:
+                return
+            if stelle[0] > 127:
+                return ende()
+            self.info.set(f"Wert {stelle[0]} von 127")
+            self.g.sende(0xB0, 0x0A, stelle[0])
+            stelle[0] += 1
+            self.w.after(350, weiter)
+
+        def leuchtet():
+            self.lauf = None
+            w = max(von, stelle[0] - 3)                 # die Reaktion dauert etwas: langsam noch einmal ab hier
+            print("Streifen leuchtet um Wert", stelle[0] - 1, flush=True)
+            einzeln(w, w + 14)
+
+        def einzeln(w, bis):
+            if w > min(bis, 127):
+                return self.teil_streifensuche(w) if w <= 127 else ende()
+            self.g.sende(0xB0, 0x0A, 0)
+            self.w.after(150, lambda: self.g.sende(0xB0, 0x0A, w))
+            self.text.set("Wie leuchtet der Streifen bei diesem Wert?")
+            self.info.set(f"Wert {w}")
+            self.knoepfe(*[(a, lambda a=a: (print("Streifen Wert", w, a, flush=True), einzeln(w + 1, bis)))
+                           for a in ("Dunkel", "Aus der Mitte, schmal", "Aus der Mitte, breit", "Ganz voll", "Anders")])
+
+        def ende():
+            self.lauf = None
+            self.g.sende(0xB0, 0x0A, 0)
+            print("Streifensuche zu Ende", flush=True)
+            self.weiter_teil()
+        self.knoepfe(("Jetzt leuchtet etwas!", leuchtet), ("Überspringen", ende))
+        weiter()
+
     # --- Entwuerfe fuer das Standby-Licht vergleichen
     def teil_entwuerfe(self, i=0):
-        arten = [("A: Vom Mixer nach außen, Hot Cues ab 3", lauflicht.Standby), ("B: Von außen zum Mixer hin", lauflicht.StandbyInnen),
-                 ("C: Welle wie beim Einschalten, mit Pausen", lauflicht.StandbyWelle)]
+        arten = [("A: Aus der Mitte heraus und wieder zurück", lauflicht.Standby),
+                 ("B: Welle wie beim Einschalten, mit Pausen", lauflicht.StandbyWelle)]
         name, art = arten[i]
         self.kopf.set("Standby-Licht: Welcher Entwurf gefällt dir?")
         self.text.set(name)
