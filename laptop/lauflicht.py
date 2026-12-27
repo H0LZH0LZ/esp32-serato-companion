@@ -70,15 +70,15 @@ class Lauflicht:
 class Standby(Lauflicht):
     """Ruhiges Licht fuer Pausen, vom Nutzer so gewuenscht.
 
-    Streifen: ein Punkt wandert von links nach rechts und zurueck. Kehrt er am Rand um,
-    aendern sich die Hot Cues um eine Stufe: alle aus, 3, mit 2 und 4, alle fuenf, und wieder zurueck. Jogwheels:
+    Streifen: ein Punkt wandert von links nach rechts und zurueck. Die Hot Cues
+    aendern sich im Takt des Punkts um je eine Stufe: alle aus, 3, mit 2 und 4, alle fuenf, und wieder zurueck. Jogwheels:
     vier stehende Boegen. Nicht erlaubt sind Bilder, die nach einem laufenden Song aussehen: beide Streifen
     von links gefuellt und die wandernde Luecke im Ring (1 bis 48). Das Geraet kennt nur an und aus.
     """
 
     PUNKT = 2.8                             # Sekunden fuer einmal hin und zurueck, langsamer wirkt es ruckelig
     SPIEGELN = False                        # rechts entgegengesetzt
-    WEGE = 1                                # so viele Wege des Punkts bis zur naechsten Stufe der Hot Cues
+    JE_STUFE = 6                            # Schritte des Punkts je Stufe: nach zwei Runden des Punkts passt alles wieder
 
     def __init__(self, tempo=1.0):
         super().__init__(tempo)
@@ -88,7 +88,7 @@ class Standby(Lauflicht):
         schritt = int(t * self.tempo / self.PUNKT * 18)
         k = schritt % 18                                            # 21 bis 30 und zurueck, die Enden nur einmal
         ort = min(k, 18 - k)
-        stufe = (-1, 0, 1, 2, 1, 0)[schritt // 9 // self.WEGE % 6]  # -1 = alle aus; wechselt nur an der Umkehr des Punkts
+        stufe = (-1, 0, 1, 2, 1, 0)[schritt // self.JE_STUFE % 6]   # -1 = alle aus; wechselt immer zusammen mit dem Punkt
         for i, paar in enumerate(((0x2C,), (0x2B, 0x2D), (0x2A, 0x2E))):
             for d in (0, 1):
                 for n in paar:
@@ -100,8 +100,8 @@ class Standby(Lauflicht):
 
 
 class StandbyRuhig(Standby):
-    """Hot Cues wechseln nur jedes zweite Mal, immer am linken Rand."""
-    WEGE = 2
+    """Hot Cues wechseln nur, wenn der Punkt am Rand umkehrt."""
+    JE_STUFE = 9
 
 
 class StandbyWelle(Lauflicht):

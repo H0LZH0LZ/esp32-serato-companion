@@ -590,8 +590,8 @@ class Fenster:
 
     # --- Entwuerfe fuer das Standby-Licht vergleichen
     def teil_entwuerfe(self, i=0):
-        arten = [("A: Hot Cues wechseln bei jeder Umkehr des Punkts", lauflicht.Standby),
-                 ("B: Hot Cues wechseln nur jedes zweite Mal", lauflicht.StandbyRuhig)]
+        arten = [("A: Hot Cues schneller, Durchgang 5,6 Sekunden", lauflicht.Standby),
+                 ("B: wie eben, Durchgang 8,4 Sekunden", lauflicht.StandbyRuhig)]
         name, art = arten[i]
         self.kopf.set("Standby-Licht: Welcher Entwurf gefällt dir?")
         self.text.set(name)
