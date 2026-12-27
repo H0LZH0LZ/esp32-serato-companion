@@ -298,14 +298,13 @@ class TrackendeTest(unittest.TestCase):
         an = lambda x, gearbeitet=None, rev=False: t.lebenszeichen(x, x if gearbeitet is None else gearbeitet, rev)
         import lauflicht
         l = lauflicht.StandbyTastenAn()
-        for x in range(0, 9000, 7):                     # im Standby genau mit Hot Cue 3, sonst jedes zweite Mal
+        for x in range(0, 12000, 7):                    # im Standby genau mit Hot Cue 3
             z = x / 1000 + 1e-6
             drei = l.bild(z)[0x90, 0x2C] > 0
             self.assertEqual(t.lebenszeichen(50 + z, 50 + z, False, 50, True), drei, x)
-            self.assertEqual(t.lebenszeichen(50 + z, 50 + z, False, 50), drei and z % 2.8 < 1.4, x)
-        for x in range(0, 46):                          # Beginn des Standby: beide erst dunkel, dann gemeinsam an
-            self.assertFalse(t.lebenszeichen(50 + x / 100, 50, False, 50) or l.bild(x / 100)[0x90, 0x2C], x)
-        self.assertTrue(t.lebenszeichen(50.6, 50, False, 50) and l.bild(0.6)[0x90, 0x2C])
+        for x in range(0, 100):                          # Beginn des Standby: beide erst dunkel, dann gemeinsam an
+            self.assertFalse(t.lebenszeichen(50 + x / 100, 50, False, 50, True) or l.bild(x / 100)[0x90, 0x2C], x)
+        self.assertTrue(t.lebenszeichen(51.2, 50, False, 50, True) and l.bild(1.2)[0x90, 0x2C])
         wechsel = [an(x / 100) for x in range(1400)]
         self.assertEqual(sum(a != b for a, b in zip(wechsel, wechsel[1:])), 10)     # normaler Betrieb: 5 Mal in 14 s
         self.assertFalse(an(100, gearbeitet=93))        # Programm haengt: kein Zeichen
@@ -329,10 +328,10 @@ class TrackendeTest(unittest.TestCase):
     def test_pfeile_zeigen_die_richtung(self):
         import lauflicht
         l = lauflicht.StandbyTastenAn()
-        for x in range(0, 8400, 10):
-            b, spaeter = l.bild(x / 1000), l.bild(x / 1000 + 0.35)
+        for x in range(0, 16800, 10):
+            b, spaeter = l.bild(x / 1000), l.bild(x / 1000 + 0.7)
             self.assertNotEqual(b[0x90, 0x1C], b[0x90, 0x1D])       # immer genau einer
-            self.assertEqual({b[0x90, 0x2F], b[0x91, 0x2F], b[0x94, 0x43]}, {b[0x90, 0x2C]})      # REC MODE und AREA MOVE mit Hot Cue 3
+            self.assertEqual({b[0x90, 0x2F], b[0x91, 0x2F]}, {b[0x90, 0x2C]})      # REC MODE mit Hot Cue 3
             if b[0x90, 0x1D] == spaeter[0x90, 0x1D]:
                 runter = b[0x90, 0x1D] > 0
                 self.assertEqual(spaeter[0xB0, 0x0A] > b[0xB0, 0x0A], runter, x)
@@ -342,7 +341,7 @@ class TrackendeTest(unittest.TestCase):
         l = lauflicht.StandbyTastenAn()
         bild = lambda x: tuple(n + 1 for n in range(5) if l.bild(x / 1000)[0x90, 0x2A + n])
         folge = []                                      # [Tasten, Dauer in ms]
-        for x in range(28000, 30800):
+        for x in range(28000, 33600):
             if folge and folge[-1][0] == bild(x):
                 folge[-1][1] += 1
             else:
@@ -354,7 +353,7 @@ class TrackendeTest(unittest.TestCase):
     def test_standby_laesst_andere_lichter_in_ruhe(self):
         # Serato meldet Loops, SYNC, VINYL, Effekte ... danach nicht neu, also duerfen sie gar nicht erst ausgehen
         erlaubt = {(0x90 | d, n) for d in (0, 1) for n in (0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x0B, 0x0C, 0x1C, 0x1D, 0x2F)} \
-            | {(0xB0 | d, n) for d in (0, 1) for n in (0x0A, 0x39)} | {(0x94, 0x43)}
+            | {(0xB0 | d, n) for d in (0, 1) for n in (0x0A, 0x39)}
         w = t.Warnung(lambda: [(1, 200, True), None], 20, self.s, self.st, self.c, pause=3, cues=lambda i: {1, 4})
         w.pause.sofort = 100
         for x in range(100, 130):

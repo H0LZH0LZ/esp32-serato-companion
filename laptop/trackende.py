@@ -192,11 +192,11 @@ def ringwert(ort):
 
 def lebenszeichen(t, gearbeitet, cf_rev, ab=0.0, standby=False):
     """Licht von C.F. REV: an und aus, solange das Programm arbeitet. gearbeitet = letzter gelungener Durchgang.
-    Im Standby bei jedem Aufleuchten von Hot Cue 3 (je Weg des Punkts 3,425 bis 6,575 von 9 Schritten), sonst im selben
-    Raster nur jedes zweite Mal: So springt beim Aufwecken nichts. ab = Beginn des letzten Standby-Lichts, danach ist es erst dunkel."""
+    Im Standby bei jedem Aufleuchten von Hot Cue 3 (je Weg des Punkts 3,425 bis 6,575 von 9 Schritten), sonst alle
+    2,8 Sekunden. ab = Beginn des letzten Standby-Lichts, danach ist es erst dunkel."""
     if cf_rev:
         return True                             # Crossfader ist umgedreht: durchgehend an, wie von Serato
-    return t - gearbeitet < 6 and 3.425 <= (t - ab) / StandbyTastenAn.PUNKT * 18 % (9 if standby else 18) < 6.575
+    return t - gearbeitet < 6 and 3.425 <= ((t - ab) / StandbyTastenAn.PUNKT * 18 % 9 if standby else (t - ab) / 2.8 * 18 % 18) < 6.575
 
 
 class Schaetzer:
