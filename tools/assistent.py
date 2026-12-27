@@ -13,6 +13,7 @@
   python tools/assistent.py helligkeit Bestimmt der Wert die Helligkeit der Tasten?
   python tools/assistent.py streifensuche  restliche Werte der Nadelsuche durchsehen
   python tools/assistent.py entwuerfe  Entwuerfe fuer das Standby-Licht vergleichen
+  python tools/assistent.py vinyl      Schaltet das Licht der VINYL-Taste auch den Modus?
   python tools/assistent.py standby    eigenes Standby-Licht ansehen
   python tools/assistent.py lauflicht  Lauflicht ansehen, Tempo waehlen
   python tools/assistent.py anzeigen   Pegel, Tempo-Pfeile, Ring am Jogwheel suchen
@@ -587,6 +588,35 @@ class Fenster:
             self.weiter_teil()
         self.knoepfe(("Jetzt leuchtet etwas!", leuchtet), ("Überspringen", ende))
         weiter()
+
+    # --- VINYL: nur das Licht oder auch der Modus?
+    def teil_vinyl(self, i=0):
+        halten = "Leg die Hand kurz OBEN auf den linken Teller.\nWas macht der Song?"
+        antworten = ("Er hält an", "Er läuft weiter", "Weiß nicht")
+        schritte = [
+            ("Bitte LINKS einen Song laufen lassen.\nLeuchtet die Taste VINYL links? Sonst einmal drücken.", ("Sie leuchtet jetzt", "Geht nicht"), None),
+            (halten, antworten, None),
+            ("Ich habe das Licht gerade ausgeschaltet.\nWie sieht VINYL links aus?", ("Dunkel", "Leuchtet noch"), 0),
+            (halten, antworten, None),
+            ("Drück VINYL links genau EINMAL.\nWie sieht die Taste jetzt aus?", ("Sie leuchtet", "Sie ist dunkel"), None),
+            (halten, antworten, None)]
+        if i == len(schritte):
+            print("VINYL-Test zu Ende", flush=True)
+            return self.weiter_teil()
+        text, wahl, licht = schritte[i]
+        for _ in self.g.lesen():
+            pass
+        if licht is not None:
+            self.g.sende(0x90, 0x35, licht)
+        self.kopf.set("Taste VINYL: nur das Licht oder auch die Funktion?")
+        self.text.set(text)
+        self.info.set(f"Schritt {i + 1} von {len(schritte)}")
+
+        def antwort(a):
+            signale = sorted({f"{x:02X} {n:02X}" for _, x, n, _ in self.g.lesen()})
+            print(f"VINYL Schritt {i + 1}: {a} | Signale: {', '.join(signale) or 'keine'}", flush=True)
+            self.teil_vinyl(i + 1)
+        self.knoepfe(*[(a, lambda a=a: antwort(a)) for a in wahl])
 
     # --- Entwuerfe fuer das Standby-Licht vergleichen
     def teil_entwuerfe(self, i=0):
