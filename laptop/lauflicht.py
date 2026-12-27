@@ -71,7 +71,7 @@ class Standby(Lauflicht):
     """Ruhiges Licht fuer Pausen, vom Nutzer so gewuenscht.
 
     Streifen: ein Punkt wandert von links nach rechts und zurueck. Kehrt er am Rand um,
-    aendern sich die Hot Cues um eine Stufe: 3, dann mit 2 und 4, dann alle, und wieder zurueck. Jogwheels:
+    aendern sich die Hot Cues um eine Stufe: alle aus, 3, mit 2 und 4, alle fuenf, und wieder zurueck. Jogwheels:
     vier stehende Boegen. Nicht erlaubt sind Bilder, die nach einem laufenden Song aussehen: beide Streifen
     von links gefuellt und die wandernde Luecke im Ring (1 bis 48). Das Geraet kennt nur an und aus.
     """
@@ -88,7 +88,7 @@ class Standby(Lauflicht):
         schritt = int(t * self.tempo / self.PUNKT * 18)
         k = schritt % 18                                            # 21 bis 30 und zurueck, die Enden nur einmal
         ort = min(k, 18 - k)
-        stufe = (0, 1, 2, 1)[schritt // 9 // self.WEGE % 4]         # wechselt nur, wenn der Punkt am Rand umkehrt
+        stufe = (-1, 0, 1, 2, 1, 0)[schritt // 9 // self.WEGE % 6]  # -1 = alle aus; wechselt nur an der Umkehr des Punkts
         for i, paar in enumerate(((0x2C,), (0x2B, 0x2D), (0x2A, 0x2E))):
             for d in (0, 1):
                 for n in paar:

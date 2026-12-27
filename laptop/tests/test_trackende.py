@@ -306,9 +306,9 @@ class TrackendeTest(unittest.TestCase):
         punkt = [l.bild(x / 1000)[0xB0, 0x0A] for x in range(5, 2800, 156)]
         cues = lambda t: [i + 1 for i in range(5) if l.bild(t)[0x90, 0x2A + i]]
         self.assertEqual(punkt, [*range(21, 31), *range(29, 21, -1)])       # hin und her, ohne Stocken an den Enden
-        self.assertEqual([cues(0.7 + k * 1.4) for k in range(5)], [[3], [2, 3, 4], [1, 2, 3, 4, 5], [2, 3, 4], [3]])
+        self.assertEqual([cues(0.7 + k * 1.4) for k in range(7)], [[], [3], [2, 3, 4], [1, 2, 3, 4, 5], [2, 3, 4], [3], []])
         vorher = None
-        for x in range(0, 11200, 10):                   # Wechsel nur, wenn der Punkt am Rand steht
+        for x in range(0, 16800, 10):                   # Wechsel nur, wenn der Punkt am Rand steht
             jetzt = cues(x / 1000)
             if vorher not in (None, jetzt):
                 self.assertIn(l.bild(x / 1000)[0xB0, 0x0A], (21, 30))
