@@ -189,9 +189,9 @@ class HoerenTest(unittest.TestCase):
 
     def test_serato_markiert_nichts(self):
         a = e(1, T, gespielt=False)
-        self.spiele(50, (1, True, True), (None, False, True))
+        self.spiele(8, (1, True, True), (None, False, True))
         self.assertEqual(self.sicht(a), (None, []))
-        self.spiele(15, (1, True, True), (None, False, True))
+        self.spiele(57, (1, True, True), (None, False, True))
         self.assertEqual(self.sicht(a), (1, []))
         self.spiele(300, (1, False, True), (None, False, True))     # angehalten
         self.assertEqual(self.sicht(a), (None, [1]))
@@ -203,10 +203,32 @@ class HoerenTest(unittest.TestCase):
         self.assertEqual(self.sicht(a, b), (1, []))
         self.spiele(5, (1, True, False), (2, True, True))           # Fader hinueber, links laeuft stumm weiter
         self.assertEqual(self.sicht(a, b), (1, []))
-        self.spiele(60, (1, True, False), (2, True, True))
+        self.spiele(7, (1, True, False), (2, True, True))
         self.assertEqual(self.sicht(a, b), (2, [1]))
+        self.assertFalse(self.h.stand()[2].mitten)
         zeit = liste.bilde([a, b], {}, lambda x: (x.interpret, x.titel, ""), self.jetzt, self.h.stand())[0].zeit
         self.assertAlmostEqual(zeit, T + 301, delta=2)              # ab dem Moment, in dem er zu hoeren war
+
+    def test_song_laeuft_ganz_nebenher(self):
+        a, b, c = e(1, T), e(2, T + 60), e(3, T + 400, gespielt=False)
+        self.spiele(100, (1, True, True), (None, False, True))
+        self.spiele(200, (1, True, True), (2, True, True))
+        self.spiele(100, (1, True, True), (2, False, True))
+        self.assertEqual(self.sicht(a, b), (1, [2]))                # der aeltere laeuft weiter
+        self.spiele(20, (1, False, True), (3, True, True))
+        self.assertEqual(self.sicht(a, b, c), (3, [2, 1]))
+        alt = liste.bilde([a, b, c], {}, lambda x: (x.interpret, x.titel, ""), self.jetzt, self.h.stand())[1]
+        self.assertAlmostEqual(alt[0].zeit, T + 101, delta=2)
+
+    def test_kurz_allein_angespielt(self):
+        a, b = e(1, T, gespielt=False), e(2, T + 60, gespielt=False)
+        self.spiele(100, (1, True, True), (None, False, True))
+        self.spiele(15, (1, False, True), (2, True, True))
+        self.assertEqual(self.sicht(a, b), (2, [1]))                # sonst laeuft nichts: gleich zeigen
+        self.spiele(30, (1, False, True), (2, False, True))
+        self.assertEqual(self.sicht(a, b), (1, []))                 # doch nur angespielt: verschwindet wieder
+        self.spiele(60, (1, False, True), (2, False, True))
+        self.assertEqual(self.sicht(a, b), (None, [1]))
 
     def test_langer_uebergang(self):
         a, b = e(1, T), e(2, T + 60)
@@ -237,6 +259,12 @@ class HoerenTest(unittest.TestCase):
         self.assertEqual(self.sicht(a), (None, [1]))
         self.spiele(3, (1, True, True), (None, False, True))        # derselbe Song laeuft noch
         self.assertEqual(self.sicht(a), (1, []))
+
+    def test_programm_startet_mitten_im_song(self):
+        a = e(1, T - 90)                                            # laut Serato schon 90 s auf dem Deck
+        self.spiele(80, (1, True, True), (None, False, True))
+        zeit = liste.bilde([a], {}, lambda x: (x.interpret, x.titel, ""), self.jetzt, self.h.stand())[0].zeit
+        self.assertEqual(zeit, T - 90)
 
     def test_wiederholung_zeigt_neueste_zeit(self):
         lauf, alt = liste.bilde([e(1, T, ende=T + 200, t="X"), e(2, T + 3000, ende=T + 3240, t="X")], {},

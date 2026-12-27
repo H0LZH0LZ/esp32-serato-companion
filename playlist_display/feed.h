@@ -11,6 +11,7 @@ struct Playlist {
   std::string title, artist;                     // laufender Song, leer = keiner
   std::string now = "null", played = "[]";       // fertiges JSON fuer die Webseite
   std::string json(bool live) const;
+  std::string cover() const;                     // Kennung des Covers zum laufenden Song oder ""
 };
 
 class Feed {

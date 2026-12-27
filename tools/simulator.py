@@ -42,7 +42,7 @@ def uebersetze(ordner):
     if not cxx:
         sys.exit("Kein C++-Compiler gefunden (g++, zum Beispiel aus Dev-Cpp).")
     ziel = os.path.join(ordner, "board.exe")
-    quellen = [os.path.join(HIER, "simulator.cpp")] + [os.path.join(ROOT, "playlist_display", f) for f in ("feed.cpp", "screen.cpp", "canvas.cpp")]
+    quellen = [os.path.join(HIER, "simulator.cpp")] + [os.path.join(ROOT, "playlist_display", f) for f in ("feed.cpp", "screen.cpp", "canvas.cpp", "cover.cpp", "tjpgd.c")]
     subprocess.run([cxx, "-std=c++11", "-O1", "-static", *quellen, "-o", ziel], check=True,
                    env=dict(os.environ, PATH=os.path.dirname(cxx) + os.pathsep + os.environ["PATH"]))
     return ziel

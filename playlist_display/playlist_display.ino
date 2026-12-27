@@ -7,6 +7,7 @@
 // BOOT kurz: wechselt zwischen QR-Code und laufendem Song in gross
 // KEY  kurz: Sprache des Displays, Deutsch oder Englisch
 #include <DNSServer.h>
+#include <ESPmDNS.h>
 #include <Preferences.h>
 #include <WebServer.h>
 #include <WiFi.h>
@@ -72,6 +73,23 @@ static void keepCover(const std::string& id, const std::string& jpeg) {
   xSemaphoreGive(mutex);
 }
 
+// Cover des laufenden Songs fuer das Display, nullptr ohne Cover
+static const uint16_t* currentCover(const std::string& id) {
+  static uint16_t* pixels = static_cast<uint16_t*>(ps_malloc(sc::COVER_SIZE * sc::COVER_SIZE * 2));
+  static std::string shown;
+  if (id.empty() || !pixels) return nullptr;
+  if (id == shown) return pixels;
+  std::shared_ptr<uint8_t> jpeg;
+  size_t size = 0;
+  xSemaphoreTake(mutex, portMAX_DELAY);
+  for (const Cover& c : covers) if (c.id == id) { jpeg = c.jpeg; size = c.size; }
+  xSemaphoreGive(mutex);
+  shown.clear();
+  if (!jpeg || !sc::decodeCover(jpeg.get(), size, pixels)) return nullptr;
+  shown = id;
+  return pixels;
+}
+
 // Handys fragen nach dem Verbinden eine bekannte Adresse ab. Die Umleitung laesst sie die Seite oeffnen.
 static void redirect() {
   server.sendHeader("Location", "http://" AP_ADDRESS "/");
@@ -84,8 +102,12 @@ static void networkTask(void*) {
   WiFi.mode(WIFI_AP);
   WiFi.softAP(AP_NAME, nullptr, 1, 0, AP_GUESTS);
   esp_wifi_set_inactive_time(WIFI_IF_AP, 60);    // Plaetze von Gaesten, die weg sind, schnell freigeben
-  dns.start(53, "*", WiFi.softAPIP());
-  server.on("/", HTTP_GET, [] { if (server.hostHeader() == AP_ADDRESS) sendPage(); else redirect(); });
+  dns.start(53, "*", WiFi.softAPIP());           // beantwortet auch playlist.local fuer Handys, die normal danach fragen
+  if (MDNS.begin(AP_HOST)) MDNS.addService("http", "tcp", 80);
+  server.on("/", HTTP_GET, [] {
+    const String host = server.hostHeader();
+    if (host == AP_ADDRESS || host.equalsIgnoreCase(AP_HOST ".local")) sendPage(); else redirect();
+  });
   server.on("/api/liste", HTTP_GET, sendList);
   server.on("/font.woff2", HTTP_GET, sendFont);
   server.onNotFound([] {
@@ -120,7 +142,8 @@ void setup() {
 
 void loop() {
   static sc::View view;
-  static bool first = true, wasLive = false;
+  static bool first = true, wasLive = false, moving = false;
+  static uint32_t drawn = 0;
   const uint32_t now = millis();
   bool redraw = first;
 
@@ -143,8 +166,8 @@ void loop() {
     xSemaphoreTake(mutex, portMAX_DELAY);
     page = json;
     xSemaphoreGive(mutex);
-    view.title  = live ? feed.list().title : "";
-    view.artist = live ? feed.list().artist : "";
+    view.show(live ? feed.list().title : "", live ? feed.list().artist : "", now);
+    view.cover  = currentCover(live ? feed.list().cover() : "");
     redraw = true;
   }
   if (bootButton.poll(now) == ButtonEvent::Short) { view.song = !view.song; redraw = true; }
@@ -156,8 +179,10 @@ void loop() {
     p.end();
     redraw = true;
   }
-  if (redraw && picture) {
-    sc::draw(picture, view);
+  redraw |= view.turn(now, ADDRESS_MS);
+  if ((redraw || (moving && now - drawn >= FRAME_MS)) && picture) {
+    view.now = drawn = now;
+    moving = sc::draw(picture, view);
     lcd.pushImage(0, 0, sc::W, sc::H, reinterpret_cast<const lgfx::rgb565_t*>(picture));
     if (first) lcd.setBrightness(BRIGHTNESS);
   }

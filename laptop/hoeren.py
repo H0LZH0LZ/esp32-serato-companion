@@ -7,7 +7,7 @@ import os
 import threading
 from dataclasses import asdict
 
-from liste import Gehoert
+from liste import ALLEIN, Gehoert
 
 SCHREIBEN = 10              # so oft wird waehrend eines Songs gesichert
 VERALTET = 25               # aeltere Datei: Das Programm laeuft nicht mehr
@@ -35,7 +35,7 @@ class Hoeren:
         """decks: je Deck (Kennung des Songs oder None, laeuft, Fader offen)."""
         jetzt = self.uhr()
         dt = min(3, max(0, jetzt - self.vorher)) if self.vorher else 0
-        self.vorher = jetzt
+        erste, self.vorher = self.vorher is None, jetzt
         laut = [bool(k and laeuft and offen) for k, laeuft, offen in decks]
         if not any(laut):               # nur bei geschlossenem Fader zu hoeren? Dann stimmt eher unser Wissen vom Fader nicht
             laut = [bool(k and laeuft) for k, laeuft, _ in decks]
@@ -46,11 +46,14 @@ class Hoeren:
                     continue
                 g = self.songs.get(k)
                 if hoerbar:
-                    if not g or not g.sekunden:
-                        g = self.songs[k] = Gehoert(jetzt, jetzt, 0, g.stumm if g else 0)
+                    if not g or not g.sekunden and not g.mitten:
+                        g = self.songs[k] = Gehoert(jetzt, jetzt, stumm=g.stumm if g else 0, mitten=erste)
                     da.add(k)
                     wechsel |= not g.jetzt
                     g.sekunden += dt
+                    if sum(laut) == 1:
+                        wechsel |= g.allein < ALLEIN <= g.allein + dt      # gleich sichern, damit es sofort erscheint
+                        g.allein += dt
                     g.zuletzt, g.jetzt = jetzt, True
                 else:
                     g = self.songs.setdefault(k, Gehoert(jetzt, jetzt))

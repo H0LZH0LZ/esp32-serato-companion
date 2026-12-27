@@ -6,6 +6,7 @@ ALT = 12 * 3600                 # danach verschwindet der letzte Abend
 LAENGE_UNBEKANNT = 4 * 60
 MINDESTENS = 60                 # kuerzer gelaufen gilt als angespielt
 UEBERGANG = 30                  # so lange vor dem Ende darf der naechste uebernehmen
+ALLEIN = 10                     # laeuft sonst nichts, gilt ein Song schon nach so vielen Sekunden
 NACHKLANG = 75                  # so lange bleibt ein verstummter Song stehen, falls noch keiner uebernommen hat
 
 
@@ -15,8 +16,10 @@ class Gehoert:
     beginn: float
     zuletzt: float
     sekunden: float = 0         # so lange war der Song zu hoeren
+    allein: float = 0           # davon ohne einen zweiten Song daneben
     stumm: float = 0            # so lange lief er nur bei geschlossenem Fader
     jetzt: bool = False
+    mitten: bool = False        # lief beim Programmstart schon: Der echte Beginn liegt davor
 
 
 @dataclass(frozen=True)
@@ -53,11 +56,16 @@ def bilde(eintraege, beobachtet, name, jetzt, gehoert={}):
     gehoert: id -> Gehoert. Serato vergisst die Markierung manchmal ganz, darum zaehlt vor allem, was das
     Programm selbst gehoert hat. Dann ist ein Song vorbei, sobald er verstummt (Pause, Ende oder Fader zu).
     """
-    genug = lambda e: e.id in gehoert and gehoert[e.id].sekunden >= MINDESTENS
+    def genug(e):
+        g = gehoert.get(e.id)
+        return bool(g) and (g.sekunden >= MINDESTENS or g.jetzt and g.allein >= ALLEIN)
+
     nur_vorgehoert = lambda e: e.id in gehoert and gehoert[e.id].stumm > gehoert[e.id].sekunden
-    gespielt = sorted(((gehoert[e.id].beginn if genug(e) else beobachtet.get(e.id, e.start), e.id, e)
+    seit = lambda e: gehoert[e.id].beginn if genug(e) and not gehoert[e.id].mitten else beobachtet.get(e.id, e.start)
+    gespielt = sorted(((seit(e), e.id, e)
                        for e in abend(eintraege, jetzt) if genug(e) or e.gespielt and not nur_vorgehoert(e)), key=lambda x: x[:2])
     songs = []          # [Schluessel, Song, zuletzt gestartet, Eintrag]
+    nebenher = []       # lief ganz neben einem anderen Song und war vor ihm zu Ende: zaehlt, loest ihn aber nicht ab
     frei = 0            # ab hier ist der vorige Song vorbei
     for marke, _, e in gespielt:
         g = gehoert[e.id] if genug(e) else None
@@ -66,6 +74,9 @@ def bilde(eintraege, beobachtet, name, jetzt, gehoert={}):
         info = name(e)
         schluessel = tuple(t.casefold() for t in info[:2])
         doppelt = songs and songs[-1][0] == schluessel      # direkt nacheinander zaehlt einmal
+        if g and not g.jetzt and not doppelt and songs and songs[-1][3].id in gehoert and g.zuletzt < frei:
+            nebenher.append(Song(e.id, marke, *info))
+            continue
         zeit = marke if doppelt else max(marke, frei)
         if e.ende and e.ende <= zeit:
             zeit = marke
@@ -93,4 +104,4 @@ def bilde(eintraege, beobachtet, name, jetzt, gehoert={}):
         if laeuft:
             laufend = song
             songs.pop()
-    return laufend, [s[1] for s in reversed(songs)]
+    return laufend, sorted([s[1] for s in reversed(songs)] + nebenher, key=lambda s: -s.zeit)

@@ -3,6 +3,7 @@
 //   host bild <datei> <titel> <interpret> [en] [song]   schreibt das Display-Bild als RGB565
 #include <fcntl.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #ifdef _WIN32
 #include <io.h>
@@ -19,7 +20,7 @@ static std::string readFile(const char* name) {     // Texte aus Dateien: Window
 }
 
 // Zufallsdaten, Abbrueche und Ueberlauf der Uhr: Danach muss eine richtige Liste immer noch ankommen
-static int stress() {
+static int stress(const std::string& jpeg) {
   sc::Feed feed;
   uint32_t seed = 12345, now = 0xFFFF0000u;        // millis() laeuft waehrend des Tests ueber
   auto rnd = [&] { seed ^= seed << 13; seed ^= seed >> 17; return seed ^= seed << 5; };
@@ -38,6 +39,19 @@ static int stress() {
     say("SC!\n");
     if (!feed.live(now + 14999, 15000) || feed.live(now + 15000, 15000)) { printf("Uhr %d\n", round); return 1; }
   }
+  // Kaputte Cover: nie ueber den Rand schreiben
+  if (!jpeg.empty()) {
+    static uint16_t out[sc::COVER_SIZE * sc::COVER_SIZE + 2000];
+    for (uint16_t& p : out) p = 0xBEEF;
+    for (int round = 0; round < 2000; round++) {
+      std::string bad = jpeg;
+      for (int n = 1 + rnd() % 12; n-- > 0;) bad[rnd() % (rnd() % 2 ? bad.size() : 700)] = char(rnd());
+      if (!(rnd() % 4)) bad.resize(rnd() % bad.size());
+      sc::decodeCover(reinterpret_cast<const uint8_t*>(bad.data()), bad.size(), out + 1000);
+    }
+    for (int i = 0; i < 1000; i++)
+      if (out[i] != 0xBEEF || out[sc::COVER_SIZE * sc::COVER_SIZE + 1000 + i] != 0xBEEF) { printf("Cover\n"); return 1; }
+  }
   // Zeichnen mit kaputtem UTF-8 und Laengen aller Art, mit Schutzrand um das Bild
   static uint16_t guarded[sc::W * sc::H + 2000];
   for (uint16_t& p : guarded) p = 0xBEEF;
@@ -46,6 +60,7 @@ static int stress() {
     for (int n = rnd() % 120; n-- > 0;) v.title += char(rnd());
     for (int n = rnd() % 60; n-- > 0;) v.artist += char(rnd());
     v.song = rnd() % 2;
+    v.now = rnd();
     sc::draw(guarded + 1000, v);
   }
   for (int i = 0; i < 1000; i++) if (guarded[i] != 0xBEEF || guarded[sc::W * sc::H + 1000 + i] != 0xBEEF) { printf("Rand\n"); return 1; }
@@ -64,7 +79,15 @@ int main(int argc, char** argv) {
     sc::View v;
     v.title  = text.substr(0, n);
     v.artist = n == std::string::npos ? "" : text.substr(n + 1);
-    for (int i = 4; i < argc; i++) { v.english |= !strcmp(argv[i], "en"); v.song |= !strcmp(argv[i], "song"); }
+    for (int i = 4; i < argc; i++) { v.english |= !strcmp(argv[i], "en"); v.song |= !strcmp(argv[i], "song");
+      if (!strcmp(argv[i], "ip")) v.step = 1;
+      if (!strcmp(argv[i], "zeit") && i + 1 < argc) v.now = uint32_t(atoi(argv[++i]));
+      if (!strcmp(argv[i], "cover") && i + 1 < argc) {
+        static uint16_t cover[sc::COVER_SIZE * sc::COVER_SIZE];
+        const std::string jpeg = readFile(argv[++i]);
+        if (sc::decodeCover(reinterpret_cast<const uint8_t*>(jpeg.data()), jpeg.size(), cover)) { v.cover = cover; v.step = 2; }
+      }
+    }
     sc::draw(picture, v);
     FILE* f = fopen(argv[2], "wb");
     if (!f) return 1;
@@ -72,7 +95,7 @@ int main(int argc, char** argv) {
     fclose(f);
     return 0;
   }
-  if (argc == 2 && !strcmp(argv[1], "stress")) return stress();
+  if (argc >= 2 && !strcmp(argv[1], "stress")) return stress(argc > 2 ? readFile(argv[2]) : "");
   sc::Feed feed;
   std::string id, jpeg;
   uint8_t c;

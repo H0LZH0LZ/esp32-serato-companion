@@ -92,7 +92,8 @@ void Canvas::text(const Font& f, int x, int y, const char* s, Rgb c, float a) {
     for (int j = 0; j < g->h; j++)
       for (int i = 0; i < g->w; i++) {
         const int v = f.alpha(*g, i, j);
-        if (v) blend(x + g->x + i, y + g->y + j, c, a * v / 15);
+        const int at = x + g->x + i;
+        if (v && at >= clip0 && at < clip1) blend(at, y + g->y + j, c, a * v / 15);
       }
     x += g->advance;
   }

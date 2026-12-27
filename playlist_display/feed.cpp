@@ -18,6 +18,14 @@ std::string Playlist::json(bool live) const {
   return "{\"laufend\":" + (live ? now : std::string("null")) + ",\"gespielt\":" + played + "}";
 }
 
+std::string Playlist::cover() const {
+  static const char KEY[] = ",\"cover\":\"";         // in Titeln waere jedes " maskiert, darum eindeutig
+  const size_t at = now.rfind(KEY);
+  if (at == std::string::npos) return "";
+  const std::string id = now.substr(at + sizeof(KEY) - 1, 8);
+  return id.size() == 8 && id.find('"') == std::string::npos ? id : "";
+}
+
 std::string Feed::push(uint8_t c, uint32_t now) {
   if ((left_ || !line_.empty()) && now - lastByte_ > 2000) {   // abgebrochen: von vorn
     left_ = 0;

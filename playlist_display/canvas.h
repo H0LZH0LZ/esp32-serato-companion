@@ -44,6 +44,7 @@ uint32_t nextUtf8(const char*& s);
 
 struct Canvas {
   uint16_t* px;
+  int clip0 = 0, clip1 = W;           // text() malt nur in diesen Spalten
   explicit Canvas(uint16_t* p) : px(p) {}
   void blend(int x, int y, Rgb c, float a);
   void fill(int x, int y, int w, int h, Rgb c, float a = 1);

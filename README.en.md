@@ -34,6 +34,8 @@ You need Windows, Serato DJ Pro 4 or later, Python 3.12 and a T-Display-S3 (not 
 
 ## Usage
 - **Guests:** scan the QR code and join. The playlist opens by itself, on some phones only after tapping "Sign in to network".
+- **Playlist does not open by itself?** Type `playlist.local/` or `192.168.4.1` into the browser, both are shown in turn next to the QR code.
+- **Save tracks:** tap the heart. Saved tracks can be copied, saved as a file or taken along by e-mail. A tap on the title shows links to Spotify, YouTube Music and Apple Music, which need internet on the phone.
 - **BOOT:** switches between the QR code and the current track in large letters
 - **KEY, short press:** display in English or German
 
@@ -93,7 +95,7 @@ Quit the program on the PC before flashing new firmware, otherwise the port is i
 
 ## Origin and licences
 - Display pins, buttons and canvas: own projects `esp32-claude-usage` and `esp32-mini-cpu` (MIT)
-- [LovyanGFX](https://github.com/lovyan03/LovyanGFX) (FreeBSD), Raleway font (SIL OFL 1.1, `tools/fonts/Raleway-OFL.txt`)
+- [LovyanGFX](https://github.com/lovyan03/LovyanGFX) (FreeBSD), JPEG decoder [TJpgDec](http://elm-chan.org/fsw/tjpgd/00index.html) by ChaN as modified in LovyanGFX (`playlist_display/tjpgd.c`), Raleway font (SIL OFL 1.1, `tools/fonts/Raleway-OFL.txt`)
 - Pointer to the history location: [serato-connect](https://github.com/chrisle/serato-connect) (MIT), no code used
 - Titles and covers: search by Deezer and Apple (iTunes). Covers belong to their rights holders and are not in the repository.
 - Not a product of Serato or Pioneer DJ

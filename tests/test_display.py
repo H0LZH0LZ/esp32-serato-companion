@@ -33,6 +33,8 @@ CXX = next((c for c in (os.environ.get("CXX"), shutil.which("g++"), shutil.which
 TMP = tempfile.TemporaryDirectory()
 HOST = os.path.join(TMP.name, "host.exe")
 W, H = 320, 170
+with open(os.path.join(ROOT, "tests", "cover.jpg"), "rb") as f:
+    COVER = f.read()       # kuenstlich: links rot, rechts blau
 
 
 def setUpModule():
@@ -40,7 +42,8 @@ def setUpModule():
         raise unittest.SkipTest("kein C++-Compiler gefunden")
     umgebung = dict(os.environ, PATH=os.path.dirname(CXX) + os.pathsep + os.environ["PATH"])
     quellen = [os.path.join(ROOT, *p.split("/")) for p in (
-        "tests/host.cpp", "playlist_display/feed.cpp", "playlist_display/screen.cpp", "playlist_display/canvas.cpp")]
+        "tests/host.cpp", "playlist_display/feed.cpp", "playlist_display/screen.cpp", "playlist_display/canvas.cpp",
+        "playlist_display/cover.cpp", "playlist_display/tjpgd.c")]
     subprocess.run([CXX, "-std=c++11", "-O1", "-Wall", "-static", *quellen, "-o", HOST], check=True, env=umgebung)
 
 
@@ -236,7 +239,10 @@ class KetteTest(unittest.TestCase):
             print(f"[{gelesen}x gelesen, laengstes Schreiben {laengste[0] * 1000:.0f} ms]", end=" ")
 
     def test_zufallsdaten(self):
-        self.assertEqual(subprocess.run([HOST, "stress"], capture_output=True, text=True).stdout.strip(), "gut")
+        cover = os.path.join(TMP.name, "cover.jpg")
+        with open(cover, "wb") as f:
+            f.write(COVER)
+        self.assertEqual(subprocess.run([HOST, "stress", cover], capture_output=True, text=True).stdout.strip(), "gut")
 
 
 class SimulatorTest(unittest.TestCase):
@@ -261,18 +267,20 @@ class SimulatorTest(unittest.TestCase):
                 with urllib.request.urlopen(a, timeout=5) as r:
                     return r.read()
             try:
-                leer = hole("bild")
-                self.assertEqual(struct.unpack(f"<{W * H}H", leer), bild("", ""))
+                def zeigt(*a):          # Name und IP-Adresse wechseln sich ab
+                    return struct.unpack(f"<{W * H}H", hole("bild")) in (bild(*a), bild(*a, "ip"))
+                self.assertNotEqual(bild("", ""), bild("", "", "ip"))
+                self.assertTrue(zeigt("", ""))
                 sim.anzeige.starten()
                 ende = time.time() + 8
-                while hole("bild") == leer and time.time() < ende:
+                while zeigt("", "") and time.time() < ende:
                     time.sleep(0.1)
-                self.assertEqual(struct.unpack(f"<{W * H}H", hole("bild")), bild("A", "B"))
+                self.assertTrue(zeigt("A", "B"))
                 self.assertEqual(json.loads(hole("playlist/api/liste"))["laufend"]["titel"], "A")
                 self.assertEqual(hole("playlist/cover/0000000a.jpg"), b"\xff\xd8bild")
                 for taste, *ansicht in (("boot", "song"), ("key", "song", "en"), ("boot", "en")):
                     hole(taste, b"")
-                    self.assertEqual(struct.unpack(f"<{W * H}H", hole("bild")), bild("A", "B", *ansicht), (taste, ansicht))
+                    self.assertTrue(zeigt("A", "B", *ansicht), (taste, ansicht))
                 for kopf in ({"Host": "boese.example"}, {"Origin": "http://boese.example"}):
                     with self.assertRaises(urllib.error.HTTPError):
                         hole("stand", **kopf)
@@ -313,7 +321,32 @@ class BildTest(unittest.TestCase):
                 px = bild(t, i, "song")
                 grund = {px[y * W + x] for y in range(H) for x in range(4)}         # leicht gerastert, darum mehrere Werte
                 self.assertLessEqual(rand(px), grund, (t, i))                       # nichts ragt an den Rand
-        self.assertNotEqual(bild("", "", "song"), bild("", "", "song", "en"))
+        self.assertEqual(bild("", "", "song"), bild("", "", "song", "en"))      # Lautsprecher statt Text
+        self.assertGreater(len(set(bild("", "", "song"))), 8)
+
+    def test_lauftext(self):
+        kurz, lang = ("Kurz", "B"), ("Ein wirklich sehr langer Titel, der niemals in zwei Zeilen passt (Extended Club Remix)", "B")
+        for ansicht in ((), ("song",)):
+            z = lambda t, ms: bild(*t, *ansicht, "zeit", str(ms))
+            self.assertEqual(z(kurz, 0), z(kurz, 9000))
+            self.assertEqual(z(lang, 0), z(lang, 2400))         # erst lesen lassen
+            self.assertNotEqual(z(lang, 0), z(lang, 3500))
+        a, b = z(lang, 5000), bild(*lang, "zeit", "5000")
+        n = 165 + 2                                             # der QR-Code links bleibt unberuehrt
+        self.assertTrue(all(b[y * W + x] == bild(*kurz)[y * W + x] for y in range(0, H, 40) for x in range(n)))
+
+    def test_cover(self):
+        pfad = os.path.join(TMP.name, "cover.jpg")
+        with open(pfad, "wb") as f:
+            f.write(COVER)
+        px = bild("A", "B", "cover", pfad)
+        rot = [p >> 11 for p in (px[85 * W + 45], px[85 * W + 125])]
+        self.assertGreater(rot[0], 25)                          # links rot, rechts blau
+        self.assertLess(rot[1], 6)
+        self.assertNotEqual(px, bild("A", "B"))
+        with open(pfad, "wb") as f:
+            f.write(COVER[:200])
+        self.assertEqual(bild("A", "B", "cover", pfad), bild("A", "B"))     # kaputt: QR-Code bleibt
 
     def test_schrift_sortiert(self):
         import re

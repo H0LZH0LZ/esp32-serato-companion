@@ -44,8 +44,20 @@ int main() {
         }
         break;
       case 'P':
-        view.title  = live ? feed.list().title : "";
-        view.artist = live ? feed.list().artist : "";
+        view.now = millis();
+        view.show(live ? feed.list().title : "", live ? feed.list().artist : "", view.now);
+        {
+          static uint16_t pixels[sc::COVER_SIZE * sc::COVER_SIZE];
+          static std::string shown;
+          const std::string id = live ? feed.list().cover() : "";
+          if (id != shown || id.empty()) {
+            shown.clear();
+            for (const auto& c : covers)
+              if (c.first == id && sc::decodeCover(reinterpret_cast<const uint8_t*>(c.second.data()), c.second.size(), pixels)) shown = id;
+          }
+          view.cover = shown.empty() ? nullptr : pixels;
+        }
+        view.turn(millis(), ADDRESS_MS);
         sc::draw(picture, view);
         out.assign(reinterpret_cast<const char*>(picture), sizeof(picture));
         break;
