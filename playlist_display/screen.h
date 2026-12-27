@@ -22,24 +22,31 @@ struct View {
   bool covers = true;       // ohne ein einziges Cover (kein Internet am PC) entfaellt das Feld mit dem Platzhalter
   int  step = 0;            // 0 QR-Code mit playlist.local, 1 QR-Code mit IP-Adresse, 2 Cover oder Platzhalter
   uint32_t turned = 0;
-  bool fixed = false;       // das Bild links bleibt stehen (BOOT lang)
-  uint32_t noted = 0;       // seit wann die kurze Rueckmeldung dazu unten steht, 0 = keine
-  void fix(uint32_t ms) { fixed = !fixed; noted = ms ? ms : 1; turned = ms; }
+  // Ansicht, BOOT kurz schaltet weiter: im Wechsel, QR-Code mit Titel, Cover mit Titel, nur der Titel in gross
+  enum { AUTO, CODE, ART, TEXT };
+  int  mode = AUTO;
+  uint32_t noted = 0;       // seit wann unten kurz der Name der Ansicht steht, 0 = gar nicht
+  void choose(int m, uint32_t ms) {
+    mode = m & 3;
+    step = mode == ART ? 2 : 0;
+    turned = ms;
+    noted = ms ? ms : 1;
+  }
   // Weiterschalten nach every ms, aber nicht mitten im Lauftext: dann warten, hoechstens bis most.
   // wahr, wenn neu gezeichnet werden muss
   bool turn(uint32_t ms, uint32_t every, uint32_t most, Motion motion) {
     if (noted && ms - noted > 2000) { noted = 0; return true; }
-    if (fixed) return false;
+    if (mode == ART || mode == TEXT) return false;
     const uint32_t age = ms - turned;
     if (age < every || (motion == Motion::Run && age < most)) return false;
     turned = ms;
-    step = (step + 1) % (!covers || (title.empty() && artist.empty()) ? 2 : 3);
-    return !song;
+    const bool art = mode == AUTO && covers && !(title.empty() && artist.empty());
+    step = (step + 1) % (art ? 3 : 2);           // beim QR-Code wechseln nur Name und IP-Adresse
+    return true;
   }
   int  tone = 0;            // Hintergrund, KEY lang schaltet weiter: 0 schwarz, 1 grau, 2 weiss, 3 grau und wieder schwarz
   bool white() const { return tone == 2; }       // nur hier ist der QR-Code dunkel
   bool grey() const { return tone & 1; }
-  bool song = false;        // nur der laufende Song, gross, ohne QR-Code (Taste BOOT)
 };
 
 // Ausser bei Motion::None etwa 30 Mal je Sekunde neu zeichnen, mit neuem v.now

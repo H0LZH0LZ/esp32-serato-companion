@@ -61,7 +61,9 @@ static int stress(const std::string& jpeg) {
     sc::View v;
     for (int n = rnd() % 120; n-- > 0;) v.title += char(rnd());
     for (int n = rnd() % 60; n-- > 0;) v.artist += char(rnd());
-    v.song = rnd() % 2;
+    v.mode = rnd() % 4;
+    v.noted = rnd() % 2;
+    v.lang = rnd() % 3;
     v.now = rnd();
     v.tone = rnd() % 4;
     v.step = rnd() % 3;
@@ -109,17 +111,18 @@ int main(int argc, char** argv) {
     printf(!none && p.anyCover() && p.cover().empty() ? "gut\n" : "schlecht\n");
     return 0;
   }
-  if (argc == 2 && !strcmp(argv[1], "fest")) {         // festhalten, Rueckmeldung, wieder freigeben
+  if (argc == 2 && !strcmp(argv[1], "ansichten")) {    // je Ansicht: welche Bilder links in 60 s vorkommen
     sc::View v;
     v.show("A", "B", 0);
-    v.step = 2;
-    v.fix(1000);
-    bool ok = v.fixed && v.noted;
-    for (uint32_t t = 1000; t < 90000; t += 30) v.turn(t, ADDRESS_MS, ADDRESS_MAX_MS, sc::Motion::None);
-    ok = ok && v.step == 2 && !v.noted;
-    v.fix(90000);
-    for (uint32_t t = 90000; t < 96100; t += 30) v.turn(t, ADDRESS_MS, ADDRESS_MAX_MS, sc::Motion::None);
-    printf(ok && !v.fixed && v.step == 0 ? "gut\n" : "schlecht\n");
+    uint32_t t = 1000;
+    for (int m = 0; m < 4; m++) {
+      v.choose(m, t);
+      bool seen[3] = {}, noted = v.noted;
+      for (const uint32_t end = t + 60000; t < end; t += 30) { v.turn(t, ADDRESS_MS, ADDRESS_MAX_MS, sc::Motion::None); seen[v.step] = true; }
+      printf("%d%d%d%d%d ", v.mode, seen[0], seen[1], seen[2], noted && !v.noted);
+    }
+    v.choose(v.mode + 1, t);                     // nach der letzten wieder die erste
+    printf("%d\n", v.mode);
     return 0;
   }
   if (argc == 3 && !strcmp(argv[1], "wechsel")) {
@@ -133,7 +136,9 @@ int main(int argc, char** argv) {
     sc::View v;
     v.title  = text.substr(0, n);
     v.artist = n == std::string::npos ? "" : text.substr(n + 1);
-    for (int i = 4; i < argc; i++) { if (!strcmp(argv[i], "de")) v.lang = 1; if (!strcmp(argv[i], "es")) v.lang = 2; v.song |= !strcmp(argv[i], "song");
+    for (int i = 4; i < argc; i++) { if (!strcmp(argv[i], "de")) v.lang = 1; if (!strcmp(argv[i], "es")) v.lang = 2; if (!strcmp(argv[i], "song")) v.mode = sc::View::TEXT;
+      if (!strcmp(argv[i], "ansicht") && i + 1 < argc) { v.choose(atoi(argv[++i]), 0); }
+     
       if (!strcmp(argv[i], "ip")) v.step = 1;
       if (!strcmp(argv[i], "platzhalter")) v.step = 2;
       if (!strcmp(argv[i], "hell")) v.tone = 2; if (!strcmp(argv[i], "grau")) v.tone = 1;

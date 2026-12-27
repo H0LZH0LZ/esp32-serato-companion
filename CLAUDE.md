@@ -19,8 +19,8 @@ Auftrag, Erkenntnisse und Reihenfolge stehen in [`STARTAUFTRAG.md`](STARTAUFTRAG
 - **Neu starten:** `companion.py --ende` beendet geordnet, der Wächter startet es nach etwa 30 Sekunden neu. Nicht hart beenden, sonst bleiben Lichter stehen.
 
 ### Offen (2026-12-28)
-1. **Vier Ansichten auf BOOT kurz** (gewünscht, noch nicht gebaut): automatisch wechselnd, Albumcover mit Titel, QR-Code mit Titel, nur Text. BOOT lang oder doppelt: zurück zu automatisch, ersetzt das Festhalten.
-2. **QR-Code so groß wie das Cover** (gewünscht, noch nicht gebaut), Idee: beide 150 Punkte, also 6 Punkte je Modul.
+1. **Zeit in der Textansicht** (gewünscht): Fortschritt und Restzeit des Songs auf dem Display. Dafür muss das Laptop-Programm die Position mitschicken, bisher kennt das Board nur Titel und Interpret.
+2. Erledigt am 2026-12-28: vier Ansichten auf BOOT, QR-Code und Cover gleich groß (150 Punkte).
 3. **Öffentliches Repository vorbereiten** wie bei den anderen ESP-Projekten: Doku in Hilfsprogramm (Serato und Controller) und ESP32-Display teilen, beide auf der Projektseite, LICENSE (MIT) fehlt noch, automatischer Bau. Geprüft: keine persönlichen Daten in der Geschichte. Erst auf ausdrückliches Ja öffentlich schalten.
 4. **Vorladen der Sammlung** (`--vorladen`, rund 3.500 Songtitel an Deezer und Apple): eingebaut, aus, Entscheidung des Nutzers offen.
 5. Am Board noch nie getestet: WLAN, `playlist.local`, Favoriten je Handy, Scannen des schmalen und des weißen QR-Codes.

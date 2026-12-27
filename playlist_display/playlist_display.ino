@@ -4,8 +4,8 @@
 //   Die Songs schickt das Programm am PC per USB (laptop/companion.py, feed.h).
 //   Gaeste koennen nichts steuern. Speichern koennen sie nur ihre eigenen Favoriten (favorites.h).
 //
-// BOOT kurz: wechselt zwischen QR-Code und laufendem Song in gross
-// BOOT lang oder doppelt: Bild links festhalten oder wieder wechseln lassen
+// BOOT kurz: naechste Ansicht: im Wechsel, QR-Code mit Titel, Cover mit Titel, nur der Titel in gross
+// BOOT lang oder doppelt: zurueck zur wechselnden Ansicht
 // KEY  kurz: Sprache des Displays, Englisch, Deutsch oder Spanisch
 // KEY  lang oder doppelt: Hintergrund schwarz, grau, weiss, grau und wieder schwarz
 #include <DNSServer.h>
@@ -185,9 +185,8 @@ void loop() {
     p.begin("playlist");
     view.lang = p.getUChar("lang", 0) % 3;
     view.tone = p.getUChar("tone", 0) % 4;
-    const uint8_t fixed = p.getUChar("fixed", 0) % 4;
-    view.fixed = fixed;
-    if (fixed) view.step = fixed - 1;
+    view.choose(p.getUChar("view", 0), now);
+    view.noted = 0;
     p.end();
   }
   for (int n = 0; n < 4096 && Serial.available(); n++) {
@@ -209,17 +208,17 @@ void loop() {
     redraw = true;
   }
   const ButtonEvent boot = bootButton.poll(now);
-  if (boot == ButtonEvent::Short) { view.song = !view.song; redraw = true; }
   const ButtonEvent key = keyButton.poll(now);
-  if (key != ButtonEvent::None || boot == ButtonEvent::Long) {
-    if (boot == ButtonEvent::Long) view.fix(now);
+  if (key != ButtonEvent::None || boot != ButtonEvent::None) {
+    if (boot == ButtonEvent::Short) view.choose(view.mode + 1, now);
+    if (boot == ButtonEvent::Long) view.choose(sc::View::AUTO, now);
     if (key == ButtonEvent::Long) view.tone = (view.tone + 1) % 4;
     if (key == ButtonEvent::Short) view.lang = (view.lang + 1) % 3;
     Preferences p;
     p.begin("playlist");
     p.putUChar("lang", uint8_t(view.lang));
     p.putUChar("tone", uint8_t(view.tone));
-    p.putUChar("fixed", view.fixed ? 1 + view.step : 0);
+    p.putUChar("view", uint8_t(view.mode));
     p.end();
     redraw = true;
   }

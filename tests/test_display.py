@@ -278,8 +278,8 @@ class SimulatorTest(unittest.TestCase):
                 self.assertTrue(zeigt("A", "B"))
                 self.assertEqual(json.loads(hole("playlist/api/liste"))["laufend"]["titel"], "A")
                 self.assertEqual(hole("playlist/cover/0000000a.jpg"), b"\xff\xd8bild")
-                for taste, *ansicht in (("boot", "song"), ("key-lang", "song", "grau"), ("key-lang", "song", "hell"), ("boot", "hell"),
-                                        ("key", "hell", "de"), ("key-lang", "grau", "de"), ("key-lang", "de")):
+                for taste, *ansicht in (("boot", "ansicht", "1"), ("boot", "ansicht", "2"), ("boot", "song"), ("key-lang", "song", "grau"),
+                                        ("key-lang", "song", "hell"), ("boot-lang", "ansicht", "0", "hell"), ("key", "ansicht", "0", "hell", "de")):
                     hole(taste, b"")
                     self.assertTrue(zeigt("A", "B", *ansicht), (taste, ansicht))
                 hole("playlist/api/favoriten", b'[{"titel":"A","interpret":"B"}]')
@@ -301,7 +301,7 @@ class SimulatorTest(unittest.TestCase):
 
 class BildTest(unittest.TestCase):
     def code(self, px, text, punkt):
-        soll, m, links, oben = qr.matrix(text), 5, 15, 22       # 5 Punkte je Modul, gross genug zum Scannen
+        soll, m, links, oben = qr.matrix(text), 6, 10, 10       # 6 Punkte je Modul, gross genug zum Scannen
         n = len(soll)
         ist = [[px[(oben + y * m + m // 2) * W + links + x * m + m // 2] == punkt for x in range(n)] for y in range(n)]
         self.assertEqual(ist, soll)
@@ -352,7 +352,7 @@ class BildTest(unittest.TestCase):
         starts = lambda r: [i for i in range(1, len(r)) if r[i - 1] and not r[i]]
         self.assertGreater(len(starts(titel)), 1)
         self.assertEqual(starts(titel), starts(wer))
-        n = 147                                                 # der QR-Code links bleibt unberuehrt
+        n = 165                                                 # der QR-Code links bleibt unberuehrt
         self.assertTrue(all(b[y * W + x] == bild(*kurz)[y * W + x] for y in range(0, H, 40) for x in range(n)))
 
     def test_cover(self):
@@ -394,11 +394,12 @@ class BildTest(unittest.TestCase):
     def test_ohne_internet_kein_platzhalter(self):
         self.assertEqual(subprocess.run([HOST, "cover"], capture_output=True, text=True).stdout.strip(), "gut")
 
-    def test_bild_festhalten(self):
-        self.assertEqual(subprocess.run([HOST, "fest"], capture_output=True, text=True).stdout.strip(), "gut")
+    def test_vier_ansichten(self):
+        # Ansicht, dann: QR-Code mit Name, mit IP-Adresse, Cover gesehen? Kurz benannt?
+        self.assertEqual(subprocess.run([HOST, "ansichten"], capture_output=True, text=True).stdout.strip(), "01111 11101 20011 31001 0")
 
     def test_text_springt_nicht(self):
-        rechts = lambda px: [px[y * W + x] for y in range(H) for x in range(150, W)]
+        rechts = lambda px: [px[y * W + x] for y in range(H) for x in range(165, W)]
         a = ("Adrenalina", "DJ Husky, Dimelo Cupido, Charles Luis")
         self.assertEqual(rechts(bild(*a)), rechts(bild(*a, "platzhalter")))     # beim Wechsel aendert sich nur das Feld links
 
@@ -418,7 +419,7 @@ class BildTest(unittest.TestCase):
 
 
 BILDER = {"song": ("Canción de Prueba", "Orquesta Ficticia"), "lang": ("Lorem Ipsum (Extended Club Mix)", "The Placeholders & Lina Beispiel"),
-          "leer": ("", ""), "hell": ("Canción de Prueba", "Orquesta Ficticia", "hell"), "gross": ("Canción de Prueba", "Orquesta Ficticia", "song")}
+          "leer": ("", ""), "hell": ("Canción de Prueba", "Orquesta Ficticia", "hell"), "cover": ("Canción de Prueba", "Orquesta Ficticia", "cover", os.path.join(ROOT, "tests", "cover.jpg")), "gross": ("Canción de Prueba", "Orquesta Ficticia", "song")}
 
 if __name__ == "__main__":
     if "--bilder" in sys.argv:

@@ -49,11 +49,11 @@ main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,390px);gap:
  <g fill="#c3c6c9" stroke="#85898e" stroke-width="2"><rect x="1438" y="272" width="16" height="20" rx="4"/><rect x="1438" y="360" width="16" height="20" rx="4"/></g>
  <path d="M1552 263H1512q-10 0-10 10v18q0 10 10 10H1552" fill="none" stroke="#3a3d41" stroke-width="7"/><path d="M1552 351H1512q-10 0-10 10v18q0 10 10 10H1552" fill="none" stroke="#3a3d41" stroke-width="7"/></svg><canvas id="bild" width="320" height="170" role="img" aria-label="Bild des Displays"></canvas>
 <button id="key" data-tue="key" aria-label="Taste KEY: Sprache oder Hintergrund" title="kurz: Sprache, lang oder doppelt: Schwarz, Grau oder Weiß"><span>KEY</span></button>
-<button id="boot" data-tue="boot" aria-label="Taste BOOT: QR-Code oder Song" title="kurz: QR-Code oder Song groß, lang oder doppelt: Bild festhalten"><span>BOOT</span></button></div>
+<button id="boot" data-tue="boot" aria-label="Taste BOOT: Ansicht" title="kurz: nächste Ansicht, lang oder doppelt: im Wechsel"><span>BOOT</span></button></div>
 <div class="reihe"><button data-tue="beispiel" id="beispiel" aria-pressed="false">Beispielsongs</button><button data-tue="weiter" id="weiter" hidden>Nächster Song</button>
 <button data-tue="kabel" id="kabel" aria-pressed="false">USB-Kabel abziehen</button></div>
 <p id="stand" aria-live="polite"></p>
-<p><b>BOOT</b> kurz: QR-Code oder Song groß. Lang oder doppelt: Bild links festhalten.<br><b>KEY</b> kurz: Sprache. Lang oder doppelt: Hintergrund Schwarz, Grau, Weiß und über Grau zurück.</p>
+<p><b>BOOT</b> kurz: nächste Ansicht (im Wechsel, QR-Code, Albumcover, nur der Titel). Lang oder doppelt: zurück zum Wechsel.<br><b>KEY</b> kurz: Sprache. Lang oder doppelt: Hintergrund Schwarz, Grau, Weiß und über Grau zurück.</p>
 <p>Das WLAN gibt es in der Simulation nicht. Der QR-Code verbindet dein Handy also erst mit einem echten Board.</p></section>
 <section><h2>Playlist auf dem Handy</h2><div id="handy"><iframe src="playlist/" title="Playlist auf dem Handy"></iframe></div></section></main>
 <script>

@@ -164,7 +164,7 @@ Motion draw(uint16_t* picture, const View& v) {
   c.fill(0, 0, W, H, look.back);
   const uint32_t age = v.now - v.since;
   const bool none = printable(FONT_L, v.title).empty() && printable(FONT_L, v.artist).empty();
-  if (v.song) {                                  // nur der laufende Song, auch von weitem lesbar
+  if (v.mode == View::TEXT) {                                  // nur der laufende Song, auch von weitem lesbar
     if (none) { drawSilence(c); return Motion::None; }
     const int x = 18, w = W - x - 12;
     return pair(c, fit(c, v.title, w, {{&FONT_XL, 2}, {&FONT_XM, 2}}), fit(c, v.artist, w, {{&FONT_L, 1}, {&FONT_M, 1}}), x, w, H, 4, age);
@@ -172,8 +172,8 @@ Motion draw(uint16_t* picture, const View& v) {
 
   // Links QR-Code oder Cover im selben Feld, damit der Text beim Wechsel nicht springt.
   // Um den Code bleibt der Hintergrund frei, das ist der ruhige Rand
-  constexpr int BOX = 139, X0 = 8, Y0 = (H - BOX) / 2, M = 5, OFF = (BOX - QR_WIFI_SIZE * M) / 2;
-  const bool art = v.step == 2 && !none && v.covers;
+  constexpr int M = 6, BOX = QR_WIFI_SIZE * M, X0 = 10, Y0 = (H - BOX) / 2;      // beide genau gleich gross
+  const bool art = v.step == 2 && !none && (v.covers || v.mode == View::ART);
   if (art && v.cover) {
     for (int y = 0; y < BOX; y++) for (int x = 0; x < BOX; x++) {      // verkleinern: zwischen vier Punkten mitteln
       const int fx = x * (COVER_SIZE - 1) * 16 / (BOX - 1), fy = y * (COVER_SIZE - 1) * 16 / (BOX - 1);
@@ -190,16 +190,16 @@ Motion draw(uint16_t* picture, const View& v) {
   } else {
     // Schwarz und Grau: weisse Punkte. Sehr alte Handys lesen das nicht, dafuer gibt es Weiss
     const uint16_t dot = v.white() ? 0 : 0xFFFF;
-    for (int y = 0; y < QR_WIFI_SIZE * M; y++) for (int x = 0; x < QR_WIFI_SIZE * M; x++) {
+    for (int y = 0; y < BOX; y++) for (int x = 0; x < BOX; x++) {
       const int i = y / M * QR_WIFI_SIZE + x / M;
-      if (QR_WIFI[i >> 3] >> (7 - (i & 7)) & 1) picture[(Y0 + OFF + y) * W + X0 + OFF + x] = dot;
+      if (QR_WIFI[i >> 3] >> (7 - (i & 7)) & 1) picture[(Y0 + y) * W + X0 + x] = dot;
     }
   }
 
-  const int x = X0 + BOX + 14, w = W - x - 6, foot = H - FONT_S.height - 4;
+  const int x = X0 + BOX + 16, w = W - x - 6, foot = H - FONT_S.height - 4;
   // Unten die Adresse zum Eintippen, falls ein Handy die Playlist nach dem Verbinden nicht von selbst oeffnet
-  static const char* const NOTES[2][3] = {{"Changing again", "Wechselt wieder", "Cambia de nuevo"}, {"Fixed", "Bleibt stehen", "Fijado"}};
-  if (v.noted) c.text(FONT_S, x - 6, foot, NOTES[v.fixed][v.lang], look.fore);
+  static const char* const NOTES[3][3] = {{"Automatic", "Automatisch", "Automático"}, {"QR code", "QR-Code", "Código QR"}, {"Album cover", "Albumcover", "Portada"}};
+  if (v.noted) c.text(FONT_S, x - 6, foot, NOTES[v.mode % 3][v.lang], look.fore);
   else c.text(FONT_S, x - 6, foot, v.step == 1 ? "http://" AP_ADDRESS "/" : "http://" AP_HOST ".local/", look.soft);
   const std::string title = none ? "Playlist" : v.title;
   const std::string artist = none ? (v.lang == 1 ? "Code scannen" : v.lang == 2 ? "Escanea el código" : "Scan the code") : v.artist;

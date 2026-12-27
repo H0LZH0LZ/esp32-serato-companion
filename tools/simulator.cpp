@@ -64,9 +64,9 @@ int main() {
         out.assign(reinterpret_cast<const char*>(picture), sizeof(picture));
         break;
       case 'J': out = feed.list().json(live); break;
-      case 'B': view.song = !view.song; break;
+      case 'B': view.choose(view.mode + 1, millis()); break;
       case 'K': view.lang = (view.lang + 1) % 3; break;
-      case 'L': view.fix(millis()); break;
+      case 'L': view.choose(sc::View::AUTO, millis()); break;
       case 'E': view.tone = (view.tone + 1) % 4; break;
       case 'C': for (const auto& c : covers) if (c.first == in) out = c.second; break;
     }
