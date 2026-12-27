@@ -3,6 +3,7 @@
 Protokoll, jede Zeile endet mit \\n:
   PC  SC?                 ESP  SERATO-COMPANION 1
   PC  SC! (alle paar s)   ESP  HAVE <crc32 der letzten Liste>
+      oder SC! <Stelle ms> <Laenge ms> <1 laeuft, 0 steht>, fuer die Zeitanzeige
   PC  SC1 <laenge> <crc>  ESP  +  (nach der Zeile und nach je 1024 Byte)
   PC  <daten>             ESP  OK oder ERR
   PC  COV <kennung> <laenge> <crc>, dann ebenso: ein Cover (JPEG)
@@ -55,9 +56,9 @@ class Verbindung:
         self.port.write(b"\nSC?\n")
         self._antwort("SERATO-COMPANION")
 
-    def abgleichen(self, roh, cover=(), bild=lambda kennung: None):
+    def abgleichen(self, roh, cover=(), bild=lambda kennung: None, stelle=None):
         """Lebenszeichen, dann schicken, was dem ESP fehlt: erst Cover, dann die Liste."""
-        self.port.write(b"SC!\n")
+        self.port.write(b"SC! %d %d %d\n" % (stelle[0] * 1000, stelle[1] * 1000, stelle[2]) if stelle else b"SC!\n")
         stand = self._antwort("HAVE").split()[-1]
         if stand == "none":
             self.cover.clear()      # ESP wurde neu gestartet
@@ -181,7 +182,8 @@ else:
 class Anzeige:
     """Haelt die Verbindung im Hintergrund. hole() liefert die Liste fuer Gaeste, bild() ein Cover."""
 
-    def __init__(self, hole, bild, port=None, finde=ports, oeffne=None):
+    def __init__(self, hole, bild, port=None, finde=ports, oeffne=None, stelle=lambda: None):
+        self.stelle = stelle
         self.hole, self.bild, self.wunsch, self.finde, self.oeffne = hole, bild, port, finde, oeffne or Seriell
         self.verbunden = None       # Name des Anschlusses, fuer die PC-Seite
 
@@ -209,7 +211,7 @@ class Anzeige:
             while True:
                 l = self.hole()
                 songs = ([l["laufend"]] if l["laufend"] else []) + l["gespielt"]
-                v.abgleichen(daten(l), [s["cover"] for s in songs[:MAX_COVER] if s["cover"]], self.bild)
+                v.abgleichen(daten(l), [s["cover"] for s in songs[:MAX_COVER] if s["cover"]], self.bild, self.stelle())
                 time.sleep(2)
         except Exception:       # abgezogen, belegt, falsches Board: spaeter wieder versuchen
             return self.verbunden is not None

@@ -263,6 +263,20 @@ class HoerenTest(unittest.TestCase):
         self.spiele(60, (3, True, True), (2, True, True))
         self.assertEqual((self.h.stand()[1].beginn, self.h.stand()[1].frueher), (T + 1, 0))
 
+    def test_stelle_fuer_die_zeitanzeige(self):
+        a = e(1, T, laenge=200)
+        c = companion.Companion(None, self.ordner.name, lambda: self.jetzt, gehoert=self.h)
+        c.eintraege = [a]
+        self.assertIsNone(c.stelle())
+        for i in range(70):
+            self.jetzt += 1
+            self.h.melden([(1, True, True, 40.0 + i), (None, False, True, None)])
+        self.jetzt += 1.5                                           # seit der letzten Meldung
+        self.assertEqual(c.stelle(), (110.5, 200, True))
+        self.h.melden([(1, False, True, 111.0), (None, False, True, None)])
+        self.jetzt += 3
+        self.assertEqual(c.stelle(), (111.0, 200, False))            # angehalten: bleibt stehen
+
     def test_fuenf_sekunden(self):
         a, b = e(1, T, gespielt=False), e(2, T + 60, gespielt=False)
         self.spiele(100, (1, True, True), (None, False, True))

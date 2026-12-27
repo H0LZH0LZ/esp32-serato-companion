@@ -37,16 +37,16 @@ class Hoeren:
             self.songs = neu
 
     def melden(self, decks):
-        """decks: je Deck (Kennung des Songs oder None, laeuft, Fader offen)."""
+        """decks: je Deck (Kennung des Songs oder None, laeuft, Fader offen, Stelle in Sekunden oder None)."""
         jetzt = self.uhr()
         dt = min(3, max(0, jetzt - self.vorher)) if self.vorher else 0
         erste, self.vorher = self.vorher is None, jetzt
-        laut = [bool(k and laeuft and offen) for k, laeuft, offen in decks]
+        laut = [bool(k and laeuft and offen) for k, laeuft, offen, *_ in decks]
         if not any(laut):               # nur bei geschlossenem Fader zu hoeren? Dann stimmt eher unser Wissen vom Fader nicht
-            laut = [bool(k and laeuft) for k, laeuft, _ in decks]
+            laut = [bool(k and laeuft) for k, laeuft, *_ in decks]
         with self.schloss:
             wechsel, da = False, set()
-            for (k, laeuft, _), hoerbar in zip(decks, laut):
+            for (k, laeuft, *_), hoerbar in zip(decks, laut):
                 if not k or not laeuft:
                     continue
                 g = self.songs.get(k)
@@ -75,6 +75,9 @@ class Hoeren:
                 else:
                     g = self.songs.setdefault(k, Gehoert(jetzt, jetzt))
                     g.stumm += dt
+            for k, _, _, *stelle in decks:                      # auch angehalten: Die Anzeige bleibt dann stehen
+                if k in self.songs and stelle and stelle[0] is not None:
+                    self.songs[k].ort, self.songs[k].um = round(stelle[0], 2), jetzt
             self.anlauf = {k: a for k, a in self.anlauf.items() if k in da}
             if bool(self.anlauf) != (0 in self.songs):          # Nummer 0: Gleich kommt ein neuer Song, der alte bleibt so lange stehen
                 wechsel = True

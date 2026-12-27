@@ -106,9 +106,10 @@ class Kabel:
 
 class Simulation:
     def __init__(self, exe, echt):
+        self.seit = time.time()
         self.favoriten = b""         # am Board je Handy, hier gibt es nur eines
         self.board, self.echt, self.kabel, self.beispiel, self.nummer = Board(exe), echt, True, False, 3
-        self.anzeige = anzeige.Anzeige(self.liste, echt.info.bild, finde=lambda: ["Simulation"] if self.kabel else [], oeffne=lambda name: Kabel(self))
+        self.anzeige = anzeige.Anzeige(self.liste, echt.info.bild, finde=lambda: ["Simulation"] if self.kabel else [], oeffne=lambda name: Kabel(self), stelle=self.stelle)
 
     def liste(self):
         if not self.beispiel:
@@ -117,6 +118,11 @@ class Simulation:
         song = lambda i: {"zeit": time.strftime("%H:%M", time.localtime(jetzt - (self.nummer - i) * 230)), "interpret": songs[i % len(songs)][0],
                           "titel": songs[i % len(songs)][1], "cover": ""}
         return {"laufend": song(self.nummer), "gespielt": [song(i) for i in range(self.nummer - 1, -1, -1)]}
+
+    def stelle(self):
+        if not self.beispiel:
+            return self.echt.stelle()
+        return min(230, time.time() - self.seit), 230, True
 
     def tue(self, was):
         if was == "boot":
@@ -133,6 +139,7 @@ class Simulation:
             self.beispiel = not self.beispiel
         elif was == "weiter":
             self.nummer += 1
+            self.seit = time.time()
         else:
             return False
         return True

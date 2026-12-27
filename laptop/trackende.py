@@ -192,11 +192,11 @@ def ringwert(ort):
 
 def lebenszeichen(t, gearbeitet, cf_rev, ab=0.0, standby=False):
     """Licht von C.F. REV: an und aus, solange das Programm arbeitet. gearbeitet = letzter gelungener Durchgang.
-    Im Standby bei jedem Aufleuchten von Hot Cue 3 (je Weg des Punkts die Schritte 3 bis 6 von 9), sonst im selben
+    Im Standby bei jedem Aufleuchten von Hot Cue 3 (je Weg des Punkts 3,425 bis 6,575 von 9 Schritten), sonst im selben
     Raster nur jedes zweite Mal: So springt beim Aufwecken nichts. ab = Beginn des letzten Standby-Lichts, danach ist es erst dunkel."""
     if cf_rev:
         return True                             # Crossfader ist umgedreht: durchgehend an, wie von Serato
-    return t - gearbeitet < 6 and 3 <= (t - ab) / StandbyTastenAn.PUNKT * 18 % (9 if standby else 18) < 7
+    return t - gearbeitet < 6 and 3.425 <= (t - ab) / StandbyTastenAn.PUNKT * 18 % (9 if standby else 18) < 6.575
 
 
 class Schaetzer:
@@ -509,7 +509,7 @@ class Warnung:
         self.marke_ab = self.blick_ab = self.malen_ab = 0
         self.stand = ""
         self.faeden, self.schluss, self.ring_fremd, self.jetzt = [], False, [False, False], 0.0
-        self.hoeren = hoeren                            # bekommt je Deck (Song, laeuft, Fader offen)
+        self.hoeren = hoeren                            # bekommt je Deck (Song, laeuft, Fader offen, Stelle in s)
         self.cues = cues                                # Deck -> Nummern der Hot Cues im geladenen Song
         self.ausloeser = ausloeser                      # liefert True, wenn jemand das Standby-Licht von Hand startet
         self.zeichen, self.gearbeitet = zeichen, float("-inf")
@@ -569,7 +569,7 @@ class Warnung:
                 if t < self.nachziehen[i] and d.rest is not None and d.rest > self.sekunden + 5 and not self.licht:
                     self.streifen.setze(i, d.stufe())   # Serato schickt erst beim naechsten Zehntel wieder etwas
             if self.hoeren:
-                self.hoeren([(z.lied, z.laeuft and (z.position(t) is None or z.position(t) < l), self.controller.offen_fuer(i))
+                self.hoeren([(z.lied, z.laeuft and (z.position(t) is None or z.position(t) < l), self.controller.offen_fuer(i), z.position(t))
                              for i, (z, l) in enumerate(zip(self.schaetzer, self.lange))])
         nah = False
         for i, d in enumerate(self.decks):

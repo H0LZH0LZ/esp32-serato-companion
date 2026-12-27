@@ -1,4 +1,5 @@
 #include "screen.h"
+#include <stdio.h>
 #include <algorithm>
 #include <initializer_list>
 #include <utility>
@@ -144,6 +145,23 @@ void drawNoCover(Canvas& c, int x, int y, int size) {
   c.line(x + in, y + size - in, x + size - in, y + in, 5, look.soft);
 }
 
+std::string clockText(uint32_t ms) {             // immer Minuten:Sekunden, auch bei langen Mixen
+  char t[16];
+  snprintf(t, sizeof(t), "%u:%02u", unsigned(ms / 60000), unsigned(ms / 1000 % 60));
+  return t;
+}
+
+// Unten: wie weit der Song ist, links die gespielte Zeit, rechts der Rest
+void drawTime(Canvas& c, const View& v, int x, int w) {
+  const uint32_t at = std::min(v.at, v.length);
+  const int bar = H - 36, done = int(uint64_t(w) * at / v.length);
+  c.fill(x, bar, w, 6, look.soft, 0.3f);
+  c.fill(x, bar, done, 6, look.fore);
+  const std::string rest = "-" + clockText((v.length - at + 999) / 1000 * 1000);
+  c.text(FONT_M, x, bar + 10, clockText(at).c_str(), look.soft);
+  c.text(FONT_M, x + w - width(c, FONT_M, rest), bar + 10, rest.c_str(), look.soft);
+}
+
 // Titel und Interpret untereinander, mit weissem Balken links, in der Hoehe zwischen 0 und bottom mittig
 Motion pair(Canvas& c, const Block& title, const Block& artist, int x, int w, int bottom, int bar, uint32_t age) {
   const int gap = title.lines.empty() || artist.lines.empty() ? 0 : 6, high = title.height() + gap + artist.height();
@@ -167,7 +185,8 @@ Motion draw(uint16_t* picture, const View& v) {
   if (v.mode == View::TEXT) {                                  // nur der laufende Song, auch von weitem lesbar
     if (none) { drawSilence(c); return Motion::None; }
     const int x = 18, w = W - x - 12;
-    return pair(c, fit(c, v.title, w, {{&FONT_XL, 2}, {&FONT_XM, 2}}), fit(c, v.artist, w, {{&FONT_L, 1}, {&FONT_M, 1}}), x, w, H, 4, age);
+    if (v.length) drawTime(c, v, 6, W - 18);
+    return pair(c, fit(c, v.title, w, {{&FONT_XL, 1}}), fit(c, v.artist, w, {{&FONT_L, 1}, {&FONT_M, 1}}), x, w, v.length ? H - 42 : H, 4, age);
   }
 
   // Links QR-Code oder Cover im selben Feld, damit der Text beim Wechsel nicht springt.

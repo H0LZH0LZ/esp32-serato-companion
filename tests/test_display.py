@@ -252,6 +252,7 @@ class SimulatorTest(unittest.TestCase):
 
         class Echt:
             fehler = None
+            stelle = staticmethod(lambda: (10, 200, False))
             fuer_gaeste = staticmethod(lambda: {"laufend": {"zeit": "20:00", "interpret": "B", "titel": "A", "cover": "0000000a"}, "gespielt": []})
 
             class info:
@@ -268,6 +269,7 @@ class SimulatorTest(unittest.TestCase):
                     return r.read()
             try:
                 def zeigt(*a):          # Name und IP-Adresse wechseln sich ab
+                    a += ("stelle", "10000", "200000") if "song" in a else ()
                     return struct.unpack(f"<{W * H}H", hole("bild")) in (bild(*a), bild(*a, "ip"), bild(*a, "platzhalter"))
                 self.assertNotEqual(bild("", ""), bild("", "", "ip"))
                 self.assertTrue(zeigt("", ""))
@@ -394,6 +396,23 @@ class BildTest(unittest.TestCase):
     def test_ohne_internet_kein_platzhalter(self):
         self.assertEqual(subprocess.run([HOST, "cover"], capture_output=True, text=True).stdout.strip(), "gut")
 
+    def test_zeit(self):
+        self.assertEqual(subprocess.run([HOST, "uhr"], capture_output=True, text=True).stdout.split(),
+                         ["-", "12000/200000", "12000/200000", "90000/200000", "90100/200000", "200000/200000", "-"])
+        z = lambda *a: bild("A", "B", "song", *a)
+        self.assertNotEqual(z(), z("stelle", "1000", "200000"))
+        self.assertNotEqual(z("stelle", "1000", "200000"), z("stelle", "3000", "200000"))
+        self.assertEqual(bild("A", "B"), bild("A", "B", "stelle", "1000", "200000"))      # nur in der Textansicht
+        self.assertEqual(bild("", "", "song"), bild("", "", "song", "stelle", "1", "2"))   # ohne Song kein Balken
+
+    def test_stelle_ueber_usb(self):
+        port = Port()
+        v = anzeige.Verbindung(port)
+        roh = anzeige.daten(liste(1))
+        self.assertTrue(v.abgleichen(roh, stelle=(83.4, 266, True)))
+        self.assertFalse(v.abgleichen(roh, stelle=(85.4, 266, False)))
+        port.close()
+
     def test_vier_ansichten(self):
         # Ansicht, dann: QR-Code mit Name, mit IP-Adresse, Cover gesehen? Kurz benannt?
         self.assertEqual(subprocess.run([HOST, "ansichten"], capture_output=True, text=True).stdout.strip(), "01111 11101 20011 31001 0")
@@ -419,7 +438,7 @@ class BildTest(unittest.TestCase):
 
 
 BILDER = {"song": ("Canción de Prueba", "Orquesta Ficticia"), "lang": ("Lorem Ipsum (Extended Club Mix)", "The Placeholders & Lina Beispiel"),
-          "leer": ("", ""), "hell": ("Canción de Prueba", "Orquesta Ficticia", "hell"), "cover": ("Canción de Prueba", "Orquesta Ficticia", "cover", os.path.join(ROOT, "tests", "cover.jpg")), "gross": ("Canción de Prueba", "Orquesta Ficticia", "song")}
+          "leer": ("", ""), "hell": ("Canción de Prueba", "Orquesta Ficticia", "hell"), "cover": ("Canción de Prueba", "Orquesta Ficticia", "cover", os.path.join(ROOT, "tests", "cover.jpg")), "gross": ("Canción de Prueba", "Orquesta Ficticia", "song", "stelle", "83000", "230000")}
 
 if __name__ == "__main__":
     if "--bilder" in sys.argv:

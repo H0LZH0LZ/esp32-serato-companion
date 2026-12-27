@@ -26,6 +26,8 @@ public:
   bool idle() const { return !left_ && line_.empty(); }      // zwischen zwei Nachrichten
   bool live(uint32_t now, uint32_t timeout) const { return seen_ && now - lastSeen_ < timeout; }
   const Playlist& list() const { return list_; }
+  // Stelle und Laenge des laufenden Songs in ms; zaehlt zwischen zwei Meldungen selbst weiter. false = unbekannt
+  bool time(uint32_t now, uint32_t& at, uint32_t& length) const;
 
 private:
   std::string command(uint32_t now);
@@ -34,6 +36,8 @@ private:
   std::string line_, data_, coverId_, coverDone_, cover_;
   uint32_t    crc_ = 0, wanted_ = 0, lastByte_ = 0, lastSeen_ = 0;
   size_t      left_ = 0;
+  uint32_t    at_ = 0, length_ = 0, atTime_ = 0;
+  bool        runs_ = false;
   bool        changed_ = false, seen_ = false, has_ = false;
 };
 

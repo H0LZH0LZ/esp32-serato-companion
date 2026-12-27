@@ -65,6 +65,8 @@ static int stress(const std::string& jpeg) {
     v.noted = rnd() % 2;
     v.lang = rnd() % 3;
     v.now = rnd();
+    v.at = rnd() % 400000;
+    v.length = rnd() % 2 ? 1 + rnd() % 300000 : 0;
     v.tone = rnd() % 4;
     v.step = rnd() % 3;
     sc::draw(guarded + 1000, v);
@@ -111,6 +113,20 @@ int main(int argc, char** argv) {
     printf(!none && p.anyCover() && p.cover().empty() ? "gut\n" : "schlecht\n");
     return 0;
   }
+  if (argc == 2 && !strcmp(argv[1], "uhr")) {          // Zeitangabe vom PC, auch ueber den Ueberlauf von millis()
+    sc::Feed f;
+    uint32_t t = 0xFFFFFA00u, at, length;
+    auto say = [&](const char* s) { for (; *s; s++) f.push(uint8_t(*s), t); };
+    auto show = [&] { if (f.time(t, at, length)) printf("%u/%u ", unsigned(at), unsigned(length)); else printf("- "); };
+    show();
+    say("SC! 10000 200000 1\n"); t += 2000; show();     // zaehlt selbst weiter
+    say("SC! 12300 200000 1\n"); show();                // kleine Abweichung: kein Ruck
+    say("SC! 90000 200000 1\n"); show();                // Sprung
+    say("SC! 90100 200000 0\n"); t += 5000; show();     // angehalten
+    say("SC! 199000 200000 1\n"); t += 5000; show();    // nie ueber das Ende
+    say("SC!\n"); show();
+    return 0;
+  }
   if (argc == 2 && !strcmp(argv[1], "ansichten")) {    // je Ansicht: welche Bilder links in 60 s vorkommen
     sc::View v;
     v.show("A", "B", 0);
@@ -140,6 +156,7 @@ int main(int argc, char** argv) {
       if (!strcmp(argv[i], "ansicht") && i + 1 < argc) { v.choose(atoi(argv[++i]), 0); }
      
       if (!strcmp(argv[i], "ip")) v.step = 1;
+      if (!strcmp(argv[i], "stelle") && i + 2 < argc) { v.at = uint32_t(atoi(argv[i + 1])); v.length = uint32_t(atoi(argv[i + 2])); i += 2; }
       if (!strcmp(argv[i], "platzhalter")) v.step = 2;
       if (!strcmp(argv[i], "hell")) v.tone = 2; if (!strcmp(argv[i], "grau")) v.tone = 1;
       if (!strcmp(argv[i], "zeit") && i + 1 < argc) v.now = uint32_t(atoi(argv[++i]));

@@ -58,7 +58,16 @@ std::string Feed::push(uint8_t c, uint32_t now) {
 
 std::string Feed::command(uint32_t now) {
   if (line_ == "SC?") return "SERATO-COMPANION 1\n";
-  if (line_ == "SC!") {
+  if (line_ == "SC!" || line_.compare(0, 4, "SC! ") == 0) {
+    unsigned long at = 0, length = 0, runs = 0;
+    if (sscanf(line_.c_str() + 3, "%lu %lu %lu", &at, &length, &runs) == 3 && length && length < 86400000ul) {
+      uint32_t old, total;
+      const bool known = time(now, old, total) && total == length && runs_ == (runs != 0);
+      // Kleine Abweichungen uebergehen, sonst ruckelt die Anzeige
+      if (!known || (old > at ? old - at : at - old) > 700) { at_ = uint32_t(at); atTime_ = now; }
+      length_ = uint32_t(length);
+      runs_ = runs != 0;
+    } else length_ = 0;
     seen_ = true;
     lastSeen_ = now;
     char s[20];
@@ -84,6 +93,14 @@ std::string Feed::command(uint32_t now) {
     return "+\n";
   }
   return "";
+}
+
+bool Feed::time(uint32_t now, uint32_t& at, uint32_t& length) const {
+  if (!length_) return false;
+  length = length_;
+  const uint32_t moved = runs_ ? now - atTime_ : 0;
+  at = at_ >= length || moved >= length - at_ ? length : at_ + moved;
+  return true;
 }
 
 bool Feed::takeCover(std::string& id, std::string& jpeg) {

@@ -87,6 +87,16 @@ class Companion:
             e = {e.deck: e for e in self.eintraege or [] if not e.ende}.get(str(deck + 1))
         return hotcues.aus_datei(hotcues.finde(e.pfad)) if e and e.pfad else None
 
+    def stelle(self):
+        """(Sekunden, Laenge, laeuft) des laufenden Songs fuer die Zeitanzeige, sonst None."""
+        laufend = self._liste()[0]
+        g = laufend and self.gehoert.stand().get(laufend.id)
+        with self.schloss:
+            laenge = next((e.laenge for e in self.eintraege or [] if laufend and e.id == laufend.id), 0)
+        if not g or not laenge or g.ort < 0:
+            return None
+        return min(laenge, g.ort + (max(0, self.uhr() - g.um) if g.jetzt else 0)), laenge, g.jetzt
+
     def fuer_gaeste(self):
         laufend, gespielt = self._liste()
         offen = lambda s: {"zeit": time.strftime("%H:%M", time.localtime(s.zeit)), "interpret": s.interpret,
@@ -144,7 +154,7 @@ def main():
             print("Vorladen geht nicht:", type(e).__name__, e, flush=True)
     c.info.starten()
     c.pruefen()
-    d = anzeige.Anzeige(c.fuer_gaeste, c.info.bild, a.display)
+    d = anzeige.Anzeige(c.fuer_gaeste, c.info.bild, a.display, stelle=c.stelle)
     d.starten()
     ende = trackende.Warnung(c.auf_den_decks, a.warnung, pause=a.pause, ring=a.mit_ring, zeichen=not a.ohne_zeichen,
                              original=a.original, ausloeser=standby.geklingelt if os.name == "nt" else None,

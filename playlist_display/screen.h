@@ -22,6 +22,7 @@ struct View {
   bool covers = true;       // ohne ein einziges Cover (kein Internet am PC) entfaellt das Feld mit dem Platzhalter
   int  step = 0;            // 0 QR-Code mit playlist.local, 1 QR-Code mit IP-Adresse, 2 Cover oder Platzhalter
   uint32_t turned = 0;
+  uint32_t at = 0, length = 0;                   // Stelle und Laenge in ms fuer die Textansicht, length 0 = unbekannt
   // Ansicht, BOOT kurz schaltet weiter: im Wechsel, QR-Code mit Titel, Cover mit Titel, nur der Titel in gross
   enum { AUTO, CODE, ART, TEXT };
   int  mode = AUTO;

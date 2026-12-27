@@ -222,6 +222,11 @@ void loop() {
     p.end();
     redraw = true;
   }
+  uint32_t at = 0, length = 0;
+  if (!live || !feed.time(now, at, length)) length = 0;
+  if (view.mode == sc::View::TEXT && (at / 500 != view.at / 500 || length != view.length)) redraw = true;
+  view.at = at;
+  view.length = length;
   redraw |= view.turn(now, ADDRESS_MS, ADDRESS_MAX_MS, motion);
   if ((redraw || (motion != sc::Motion::None && now - drawn >= FRAME_MS)) && picture) {
     view.now = drawn = now;

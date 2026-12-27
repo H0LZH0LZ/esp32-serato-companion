@@ -124,6 +124,7 @@ class Standby(Lauflicht):
         schritt = int(t * self.tempo / self.PUNKT * 18)
         k = schritt % 18                                            # 21 bis 30 und zurueck, die Enden nur einmal
         ort = min(k, 18 - k)
+        self.genau = t * self.tempo / self.PUNKT * 18 % 18          # wie schritt, aber fliessend
         for n in self.cues(schritt, ort):
             an[0x90, 0x29 + n] = an[0x91, 0x29 + n] = 127
         for d in (0, 1):
@@ -136,7 +137,9 @@ class StandbyPunktWeich(Standby):
     """Die Hot Cues wandern mit dem Punkt, links = 1, rechts = 5, beim Wechsel leuchten kurz beide."""
 
     def cues(self, schritt, ort):
-        return [n for n in range(1, 6) if abs(ort / 9 * 4 + 1 - n) < 0.7]
+        # Nach der Zeit statt nach den zehn Stellen des Punkts: Sonst leuchtet die 3 doppelt so lange allein wie 2 und 4
+        weg = abs((self.genau - 0.5 + 9) % 18 - 9) / 9              # 0 links bis 1 rechts, dort steht gerade der Punkt
+        return [n for n in range(1, 6) if abs(weg * 4 + 1 - n) < 0.7]
 
 
 class StandbyTastenAn(StandbyPunktWeich):

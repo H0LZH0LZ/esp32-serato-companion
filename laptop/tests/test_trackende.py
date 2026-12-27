@@ -305,7 +305,7 @@ class TrackendeTest(unittest.TestCase):
             self.assertEqual(t.lebenszeichen(50 + z, 50 + z, False, 50), drei and z % 2.8 < 1.4, x)
         for x in range(0, 46):                          # Beginn des Standby: beide erst dunkel, dann gemeinsam an
             self.assertFalse(t.lebenszeichen(50 + x / 100, 50, False, 50) or l.bild(x / 100)[0x90, 0x2C], x)
-        self.assertTrue(t.lebenszeichen(50.5, 50, False, 50) and l.bild(0.5)[0x90, 0x2C])
+        self.assertTrue(t.lebenszeichen(50.6, 50, False, 50) and l.bild(0.6)[0x90, 0x2C])
         wechsel = [an(x / 100) for x in range(1400)]
         self.assertEqual(sum(a != b for a, b in zip(wechsel, wechsel[1:])), 10)     # normaler Betrieb: 5 Mal in 14 s
         self.assertFalse(an(100, gearbeitet=93))        # Programm haengt: kein Zeichen
@@ -317,6 +317,28 @@ class TrackendeTest(unittest.TestCase):
             c._empfang(None, 0x3C3, None, signal, 0)
             folge.append(c.cf_rev)
         self.assertEqual(folge, [True, True, False])    # der Schalter hat Vorrang, bis er zurueckgelegt wird
+
+    def test_beide_decks_gleich(self):
+        import lauflicht
+        l = lauflicht.StandbyTastenAn()
+        for x in range(0, 9000, 3):
+            b = l.bild(x / 1000)
+            for (s, n), w in b.items():
+                self.assertEqual(w, b[s ^ 1, n])                    # rechts zeigt im selben Moment dasselbe wie links
+
+    def test_hot_cues_laufen_gleichmaessig(self):
+        import lauflicht
+        l = lauflicht.StandbyTastenAn()
+        bild = lambda x: tuple(n + 1 for n in range(5) if l.bild(x / 1000)[0x90, 0x2A + n])
+        folge = []                                      # [Tasten, Dauer in ms]
+        for x in range(28000, 30800):
+            if folge and folge[-1][0] == bild(x):
+                folge[-1][1] += 1
+            else:
+                folge.append([bild(x), 1])
+        allein = [d for tasten, d in folge if len(tasten) == 1 and tasten[0] in (2, 3, 4)]
+        self.assertEqual(len(allein), 6)                # hin und zurueck
+        self.assertLessEqual(max(allein) - min(allein), 2)
 
     def test_standby_laesst_andere_lichter_in_ruhe(self):
         # Serato meldet Loops, SYNC, VINYL, Effekte ... danach nicht neu, also duerfen sie gar nicht erst ausgehen
@@ -352,12 +374,13 @@ class TrackendeTest(unittest.TestCase):
         self.c.offen_fuer = lambda deck: True
         self.w.hoeren = gemeldet.append
         self.spiele(60, 70)
-        self.assertEqual(gemeldet[-1][0], (1, True, True))
+        self.assertEqual(gemeldet[-1][0][:3], (1, True, True))
+        self.assertAlmostEqual(gemeldet[-1][0][3], 70, delta=1.5)       # auch die Stelle im Song
         self.dreht = 0
         for _ in range(60):
             self.w.schritt(self.zeit)
             self.zeit += 0.1
-        self.assertEqual((gemeldet[-1][0], gemeldet[-1][1]), ((1, False, True), (None, False, True)))
+        self.assertEqual((gemeldet[-1][0][:3], gemeldet[-1][1][:3]), ((1, False, True), (None, False, True)))
 
     def test_hot_cue_tasten(self):
         c = t.Controller()

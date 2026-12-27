@@ -59,6 +59,7 @@ int main() {
           view.cover = shown.empty() ? nullptr : pixels;
         }
         view.covers = feed.list().anyCover();
+        if (!live || !feed.time(view.now, view.at, view.length)) view.length = 0;
         view.turn(view.now, ADDRESS_MS, ADDRESS_MAX_MS, motion);
         motion = sc::draw(picture, view);
         out.assign(reinterpret_cast<const char*>(picture), sizeof(picture));

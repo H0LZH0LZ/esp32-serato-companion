@@ -21,6 +21,8 @@ class Gehoert:
     stumm: float = 0            # so lange lief er nur bei geschlossenem Fader
     jetzt: bool = False
     frueher: float = 0          # Beginn vor einer laengeren Pause, danach zaehlt der Song als neu gestartet
+    ort: float = -1             # Stelle im Song in Sekunden, -1 = unbekannt ...
+    um: float = 0               # ... und wann sie galt
     mitten: bool = False        # lief beim Programmstart schon: Der echte Beginn liegt davor
 
 
