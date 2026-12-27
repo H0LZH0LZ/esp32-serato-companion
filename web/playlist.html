@@ -33,7 +33,7 @@ li .song{min-width:0;overflow-wrap:anywhere;line-height:1.3} li b{font-weight:70
 .cover{display:block;object-fit:cover;border-radius:3px;background:var(--line)} #cover{float:right;width:clamp(96px,14vw,280px);aspect-ratio:1;margin:0 0 8px 16px}
 #jetzt::after{content:'';display:block;clear:both}
 .stern{width:48px;height:48px;padding:0;border:0;border-radius:var(--rad);background:transparent;color:var(--mute);font-size:28px;line-height:1;cursor:pointer} .stern:hover{background:var(--hov)} .stern svg{display:block;width:28px;height:28px;margin:auto;fill:none;stroke:currentColor;stroke-width:2.200;stroke-linejoin:round} .stern[aria-pressed=true]{color:#d99a00} .stern[aria-pressed=true] svg{fill:currentColor}
-.dienste{display:flex;margin-left:-12px} #jetztmehr{clear:both} #jetzt .dienste{margin:4px -10px -8px -12px} #marke:not([hidden]){display:flex;align-items:center} #titelstern{margin:-14px -4px -14px auto}
+.dienste{display:flex;margin-left:-12px} #jetztmehr{clear:both} #jetzt .dienste{margin:4px -10px -8px -12px} #jetzt .stern{margin-left:auto}
 .dienste a{color:var(--mute);display:grid;place-items:center;width:42px;height:44px;border-radius:50%;opacity:.8} .dienste a:hover{background:var(--hov);color:var(--fg)} .dienste a svg{width:20px;height:20px;display:block}
 @container (min-width:620px){li{grid-template-columns:3em 56px 1fr 214px 48px;padding:8px 12px;font-size:18px} li time{order:0;font-size:17px} li .dienste{order:2;grid-column:auto;margin:0}
 .ohne li{grid-template-columns:3em 1fr 214px 48px} #meineliste li{grid-template-columns:1fr 214px 48px} #meineliste.bild li{grid-template-columns:56px 1fr 214px 48px} #meineliste .dienste,#meineliste.bild .dienste{grid-column:auto}}
@@ -57,7 +57,7 @@ details.auf>summary::after{content:'';width:9px;height:9px;margin:0 8px 0 auto;b
 <label><span data-t="thema"></span><select id="thema"><option value="auto" data-t="auto"></option><option value="light" data-t="light"></option><option value="grey" data-t="grey"></option><option value="dark" data-t="dark"></option></select></label>
 <label><span data-t="cover"></span><select id="bilder"><option value="an" data-t="an"></option><option value="aus" data-t="aus"></option></select></label>
 </nav><div id="shade"></div>
-<main><div id="links"><section id="jetzt" aria-live="polite"><img id="cover" class="cover" alt="" hidden><div id="keincover" hidden></div><p id="marke"><span data-t="laeuft"></span><i class="eq" aria-hidden="true"><b></b><b></b><b></b><b></b></i><span id="titelstern"></span></p><svg id="still" viewBox="0 0 120 120" role="img" hidden><path d="M8 46h20l34-26v80L28 74H8z" fill="currentColor"/><path d="M76 44a20 20 0 0 1 0 32M90 28a40 40 0 0 1 0 64" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><path d="M14 112 104 8" stroke="var(--card)" stroke-width="21"/><path d="M14 112 104 8" stroke="var(--fg)" stroke-width="8" stroke-linecap="round"/></svg><p id="titel"></p><p id="interpret"></p><div id="jetztmehr"></div></section>
+<main><div id="links"><section id="jetzt" aria-live="polite"><img id="cover" class="cover" alt="" hidden><div id="keincover" hidden></div><p id="marke"><span data-t="laeuft"></span><i class="eq" aria-hidden="true"><b></b><b></b><b></b><b></b></i></p><svg id="still" viewBox="0 0 120 120" role="img" hidden><path d="M8 46h20l34-26v80L28 74H8z" fill="currentColor"/><path d="M76 44a20 20 0 0 1 0 32M90 28a40 40 0 0 1 0 64" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><path d="M14 112 104 8" stroke="var(--card)" stroke-width="21"/><path d="M14 112 104 8" stroke="var(--fg)" stroke-width="8" stroke-linecap="round"/></svg><p id="titel"></p><p id="interpret"></p><div id="jetztmehr"></div></section>
 </div>
 <div><p id="weg" data-t="weg" hidden></p><details id="meine" class="auf" hidden><summary id="meinekopf"></summary><ol id="meineliste" class="ohne"></ol>
 <p class="hinweis" data-t="bleiben"></p><div id="mit"><button type="button" class="knopf" id="datei" data-t="datei"></button><a class="knopf" id="mail" data-t="mail"></a><button type="button" class="knopf" id="loeschen" data-t="loeschen"></button></div></details>
@@ -100,7 +100,7 @@ function zeichne(){
   const b=$('cover'),mit=bilder&&[s,...daten.gespielt].some(g=>g&&g.cover),ohne=()=>{b.hidden=true;$('keincover').hidden=!(mit&&s)}; b.onerror=ohne; $('keincover').hidden=true; if(bilder&&s&&s.cover){b.hidden=false;b.src='cover/'+s.cover+'.jpg'}else ohne();
   // ohne ein einziges Cover (kein Internet am Laptop) entfaellt das Feld ganz
   $('liste').classList.toggle('ohne',!mit);
-  const mehr=$('jetztmehr');mehr.hidden=!(s&&s.titel);mehr.replaceChildren();$('titelstern').replaceChildren();if(s&&s.titel){mehr.append(links(s,el('div','dienste'),true));$('titelstern').append(stern(s))}
+  const mehr=$('jetztmehr');mehr.hidden=!(s&&s.titel);mehr.replaceChildren();if(s&&s.titel){const z=links(s,el('div','dienste'),true);z.append(stern(s));mehr.append(z)}
   $('liste').replaceChildren(...daten.gespielt.map(g=>{
     return eintrag(g,el('time','',g.zeit),...(mit?[coverbild(g)]:[]))}));
   $('tipp').hidden=!daten.gespielt.length||meine.length>0;
