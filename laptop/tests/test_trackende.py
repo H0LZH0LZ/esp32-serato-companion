@@ -298,6 +298,12 @@ class TrackendeTest(unittest.TestCase):
         self.assertFalse(an(100, gearbeitet=93))        # Programm haengt: kein Zeichen
         self.assertFalse(an(0, gearbeitet=float("-inf")))
         self.assertTrue(an(3, rev=True))                # Schalter umgelegt: Licht bleibt an
+        c = t.Controller()
+        folge = []
+        for signal in (0x0165B4, 0x7F0B90, 0x0065B4):   # Schalter an, andere Taste, Schalter aus
+            c._empfang(None, 0x3C3, None, signal, 0)
+            folge.append(c.cf_rev)
+        self.assertEqual(folge, [True, True, False])    # der Schalter hat Vorrang, bis er zurueckgelegt wird
 
     def test_standby_ist_ruhig(self):
         import lauflicht
