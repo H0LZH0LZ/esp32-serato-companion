@@ -306,7 +306,10 @@ class TrackendeTest(unittest.TestCase):
         punkt = [l.bild(x / 1000)[0xB0, 0x0A] for x in range(5, 2800, 156)]
         cues = lambda t: [i + 1 for i in range(5) if l.bild(t)[0x90, 0x2A + i]]
         self.assertEqual(punkt, [*range(21, 31), *range(29, 21, -1)])       # hin und her, ohne Stocken an den Enden
-        self.assertEqual([cues(t) for t in (0, 0.6, 1.4, 3.0, 5.2, 6.4, 7.5)], [[], [3], [2, 3, 4], [1, 2, 3, 4, 5], [2, 3, 4], [3], []])
+        for x in range(5, 2800, 156):                   # Hot Cues und Punkt wechseln im selben Moment
+            ort = l.bild(x / 1000)[0xB0, 0x0A]
+            soll = [3] if ort in (25, 26, 24, 27) else [2, 3, 4] if ort in (23, 28) else [1, 2, 3, 4, 5]
+            self.assertEqual(cues(x / 1000), soll, ort)
 
     def test_durchgelaufener_song_ohne_marke(self):
         """Am Ende verschwindet die Marke: keine Hinweis-Blinker, keine falsche Meldung."""

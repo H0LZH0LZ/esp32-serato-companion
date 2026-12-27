@@ -70,35 +70,27 @@ class Lauflicht:
 class Standby(Lauflicht):
     """Ruhiges Licht fuer Pausen, vom Nutzer so gewuenscht.
 
-    Hot Cues: 3, dann 2 und 4, dann 1 und 5, und umgekehrt wieder aus. Streifen: ein Punkt wandert von links
-    nach rechts und zurueck. Jogwheels: vier stehende Boegen. Nicht erlaubt sind Bilder, die nach einem laufenden Song aussehen: beide Streifen
+    Streifen: ein Punkt wandert von links nach rechts und zurueck. Die Hot Cues haengen an ihm: Ist er in der
+    Mitte, leuchtet nur die 3, weiter aussen auch 2 und 4, am Rand alle. Jogwheels: vier stehende Boegen. Nicht erlaubt sind Bilder, die nach einem laufenden Song aussehen: beide Streifen
     von links gefuellt und die wandernde Luecke im Ring (1 bis 48). Das Geraet kennt nur an und aus.
     """
 
-    WACHSEN, HALTEN, ZURUECK, DUNKEL = 2.6, 1.8, 2.6, 1.4      # Sekunden
-    PAARE = ((0x2C,), (0x2B, 0x2D), (0x2A, 0x2E))
     PUNKT = 2.8                             # Sekunden fuer einmal hin und zurueck, langsamer wirkt es ruckelig
     SPIEGELN = False                        # rechts entgegengesetzt
 
     def __init__(self, tempo=1.0):
         super().__init__(tempo)
 
-    def stand(self, t):
-        """0..1: wie weit das Licht aus der Mitte herausgewachsen ist"""
-        t = t * self.tempo % (self.WACHSEN + self.HALTEN + self.ZURUECK + self.DUNKEL)
-        if t < self.WACHSEN:
-            return t / self.WACHSEN
-        return min(1.0, max(0.0, 1 - (t - self.WACHSEN - self.HALTEN) / self.ZURUECK))
-
     def bild(self, t):
-        an, weit = dict.fromkeys(PLAN, 0), self.stand(t)
-        for i, paar in enumerate(self.PAARE):
+        an = dict.fromkeys(PLAN, 0)
+        k = int(t * self.tempo / self.PUNKT * 18) % 18              # 21 bis 30 und zurueck, die Enden nur einmal
+        ort = min(k, 18 - k)
+        aussen = abs(ort - 4.5)                                     # 0,5 in der Mitte bis 4,5 am Rand
+        for i, paar in enumerate(((0x2C,), (0x2B, 0x2D), (0x2A, 0x2E))):
             for d in (0, 1):
                 for n in paar:
-                    an[0x90 | d, n] = 127 if weit > (i + 0.3) / len(self.PAARE) else 0
-        k = int(t * self.tempo / self.PUNKT * 18) % 18              # 21 bis 30 und zurueck, die Enden nur einmal
+                    an[0x90 | d, n] = 127 if aussen > i * 1.5 else 0
         for d in (0, 1):
-            ort = min(k, 18 - k)
             an[0xB0 | d, 0x0A] = 30 - ort if d and self.SPIEGELN else 21 + ort
             an[0xB0 | d, 0x39] = RING_BOEGEN
         return an
