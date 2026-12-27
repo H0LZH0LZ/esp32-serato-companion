@@ -298,9 +298,11 @@ class TrackendeTest(unittest.TestCase):
         an = lambda x, gearbeitet=None, rev=False: t.lebenszeichen(x, x if gearbeitet is None else gearbeitet, rev)
         import lauflicht
         l = lauflicht.StandbyTastenAn()
-        for x in range(0, 9000, 7):                     # genau mit jedem zweiten Aufleuchten von Hot Cue 3
+        for x in range(0, 9000, 7):                     # im Standby genau mit Hot Cue 3, sonst jedes zweite Mal
             z = x / 1000 + 1e-6
-            self.assertEqual(t.lebenszeichen(50 + z, 50 + z, False, 50), l.bild(z)[0x90, 0x2C] > 0 and z % 2.8 < 1.4, x)
+            drei = l.bild(z)[0x90, 0x2C] > 0
+            self.assertEqual(t.lebenszeichen(50 + z, 50 + z, False, 50, True), drei, x)
+            self.assertEqual(t.lebenszeichen(50 + z, 50 + z, False, 50), drei and z % 2.8 < 1.4, x)
         for x in range(0, 46):                          # Beginn des Standby: beide erst dunkel, dann gemeinsam an
             self.assertFalse(t.lebenszeichen(50 + x / 100, 50, False, 50) or l.bild(x / 100)[0x90, 0x2C], x)
         self.assertTrue(t.lebenszeichen(50.5, 50, False, 50) and l.bild(0.5)[0x90, 0x2C])

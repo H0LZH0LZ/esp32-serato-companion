@@ -190,13 +190,13 @@ def ringwert(ort):
     return 1 + int(ort / 1.8 % 1 * 48) % 48
 
 
-def lebenszeichen(t, gearbeitet, cf_rev, ab=0.0):
+def lebenszeichen(t, gearbeitet, cf_rev, ab=0.0, standby=False):
     """Licht von C.F. REV: an und aus, solange das Programm arbeitet. gearbeitet = letzter gelungener Durchgang.
-    Immer gleich schnell: einmal je Hin und Her des Punkts im Standby-Licht, zusammen mit jedem zweiten Aufleuchten
-    von Hot Cue 3 (Schritte 3 bis 6 von 18). ab = Beginn des letzten Standby-Lichts, danach ist es erst dunkel."""
+    Im Standby bei jedem Aufleuchten von Hot Cue 3 (je Weg des Punkts die Schritte 3 bis 6 von 9), sonst im selben
+    Raster nur jedes zweite Mal: So springt beim Aufwecken nichts. ab = Beginn des letzten Standby-Lichts, danach ist es erst dunkel."""
     if cf_rev:
         return True                             # Crossfader ist umgedreht: durchgehend an, wie von Serato
-    return t - gearbeitet < 6 and 3 <= (t - ab) / StandbyTastenAn.PUNKT * 18 % 18 < 7
+    return t - gearbeitet < 6 and 3 <= (t - ab) / StandbyTastenAn.PUNKT * 18 % (9 if standby else 18) < 7
 
 
 class Schaetzer:
@@ -513,7 +513,7 @@ class Warnung:
     def _zeigen(self):
         alt = None
         while not self.schluss:
-            an = lebenszeichen(time.monotonic(), self.gearbeitet, self.controller.cf_rev, self.licht_ab)
+            an = lebenszeichen(time.monotonic(), self.gearbeitet, self.controller.cf_rev, self.licht_ab, bool(self.licht))
             if an != alt:
                 alt = an if self.streifen.sende(*CF_REV, 127 * an) else None
             time.sleep(0.015 if alt is not None else 1)          # nicht verbunden: gemaechlich weiterversuchen
