@@ -324,7 +324,7 @@ class TrackendeTest(unittest.TestCase):
         for x in range(0, 9000, 3):
             b = l.bild(x / 1000)
             for (s, n), w in b.items():
-                self.assertEqual(w, b[s ^ 1, n])                    # rechts zeigt im selben Moment dasselbe wie links
+                self.assertEqual(w, b.get((s ^ 1, n), w))                    # rechts zeigt im selben Moment dasselbe wie links
 
     def test_pfeile_zeigen_die_richtung(self):
         import lauflicht
@@ -332,7 +332,7 @@ class TrackendeTest(unittest.TestCase):
         for x in range(0, 8400, 10):
             b, spaeter = l.bild(x / 1000), l.bild(x / 1000 + 0.35)
             self.assertNotEqual(b[0x90, 0x1C], b[0x90, 0x1D])       # immer genau einer
-            self.assertEqual({b[0x90, 0x2F], b[0x91, 0x2F]}, {b[0x90, 0x2C]})      # REC MODE mit Hot Cue 3
+            self.assertEqual({b[0x90, 0x2F], b[0x91, 0x2F], b[0x94, 0x43]}, {b[0x90, 0x2C]})      # REC MODE und AREA MOVE mit Hot Cue 3
             if b[0x90, 0x1D] == spaeter[0x90, 0x1D]:
                 runter = b[0x90, 0x1D] > 0
                 self.assertEqual(spaeter[0xB0, 0x0A] > b[0xB0, 0x0A], runter, x)
@@ -354,7 +354,7 @@ class TrackendeTest(unittest.TestCase):
     def test_standby_laesst_andere_lichter_in_ruhe(self):
         # Serato meldet Loops, SYNC, VINYL, Effekte ... danach nicht neu, also duerfen sie gar nicht erst ausgehen
         erlaubt = {(0x90 | d, n) for d in (0, 1) for n in (0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x0B, 0x0C, 0x1C, 0x1D, 0x2F)} \
-            | {(0xB0 | d, n) for d in (0, 1) for n in (0x0A, 0x39)}
+            | {(0xB0 | d, n) for d in (0, 1) for n in (0x0A, 0x39)} | {(0x94, 0x43)}
         w = t.Warnung(lambda: [(1, 200, True), None], 20, self.s, self.st, self.c, pause=3, cues=lambda i: {1, 4})
         w.pause.sofort = 100
         for x in range(100, 130):
@@ -499,6 +499,8 @@ class TrackendeTest(unittest.TestCase):
                 l.aenderungen(0)                        # erstes Bild: alles wird einmal gesetzt
                 for x in range(0, 60000, 20):
                     for s, n, w in l.aenderungen(x / 1000):
+                        if (s, n) in getattr(l, "MIT_DREI", ()):
+                            continue                            # wird staendig nachgesendet, eigener Test
                         if n in (0x0B, 0x0C) and isinstance(l, lauflicht.Standby):
                             self.assertEqual(w, l.TASTEN)       # haelt gegen das Blinken von Serato
                             continue
