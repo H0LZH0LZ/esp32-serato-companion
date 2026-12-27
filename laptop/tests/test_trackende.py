@@ -225,6 +225,12 @@ class TrackendeTest(unittest.TestCase):
         self.c.post = [(0, t.NADEL, 100)]               # sagt die Position genau, 42 s vor dem Ende
         self.assertAlmostEqual(self.warte(50)[0][0], 22.5, delta=2)
 
+    def test_durchgelaufener_song_ohne_marke(self):
+        """Am Ende verschwindet die Marke: keine Hinweis-Blinker, keine falsche Meldung."""
+        self.zeit, self.s.ort[0] = 100.0, None
+        self.assertEqual(self.warte(60), [])
+        self.assertEqual(self.w.stand, "Trackende-Warnung bereit")
+
     def test_nur_geladen_und_nie_gesehen(self):
         self.zeit, self.s.sichtbar, self.gespielt = 100.0, False, False
         self.assertEqual(self.warte(60), [])

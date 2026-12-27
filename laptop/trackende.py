@@ -642,6 +642,14 @@ class Warnung:
             if laengen[i] and self.fenster.frei(x + (l.x0 + l.x1) // 2, y + l.y):
                 z = self.fenster.zeilen(x, y + l.y, breite, 1)
                 orte[i] = anteil(z[0], l) if z else None
+        ohne = [i for i in (0, 1) if laengen[i] and orte[i] is None]
+        for i in ohne[:]:
+            if self._rahmen(i) is not None:             # Jogwheel da, Marke weg: Der Song ist durchgelaufen
+                ohne.remove(i)
+                z = self.schaetzer[i]
+                if z.position(t) is None:
+                    z.gemessen(t, laengen[i], False)
+                    z.laeuft = False
         self.stand = ("Trackende-Warnung findet die Position in Serato nicht (Ansicht Horizontal?)"
-                      if [i for i in (0, 1) if laengen[i] and i not in self.leisten] else "Trackende-Warnung bereit")
+                      if ohne else "Trackende-Warnung bereit")
         return orte
