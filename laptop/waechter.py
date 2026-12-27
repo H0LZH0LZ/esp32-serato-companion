@@ -94,11 +94,23 @@ class Waechter:
                 self.kind, self.ab = None, 0
 
 
+class Programm(subprocess.Popen):
+    def terminate(self):
+        """Erst bitten, damit kein Licht am Controller stehen bleibt, dann hart beenden."""
+        if Klingel("serato-companion-ende").klingeln():
+            try:
+                self.wait(8)
+                return
+            except subprocess.TimeoutExpired:
+                pass
+        super().terminate()
+
+
 def starte_companion():
     os.makedirs(os.path.dirname(PROTOKOLL), exist_ok=True)
     f = open(PROTOKOLL, "w", encoding="utf-8")                  # nur die letzte Sitzung
     python = os.path.join(os.path.dirname(sys.executable), "python.exe")
-    return subprocess.Popen([python, "-u", os.path.join(HIER, "companion.py"), *sys.argv[1:]], stdout=f, stderr=f, stdin=subprocess.DEVNULL,
+    return Programm([python, "-u", os.path.join(HIER, "companion.py"), *sys.argv[1:]], stdout=f, stderr=f, stdin=subprocess.DEVNULL,
                             creationflags=0x08000000, env=dict(os.environ, PYTHONIOENCODING="utf-8"))
 
 

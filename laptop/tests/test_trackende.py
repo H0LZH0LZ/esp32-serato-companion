@@ -117,7 +117,7 @@ class Streifen:
 
 class Controller:
     def __init__(self):
-        self.post, self.beruehrt = [], 0.0
+        self.post, self.beruehrt, self.cf_rev = [], 0.0, False
 
     def signale(self, zeit):
         alles, self.post = self.post, []
@@ -304,6 +304,18 @@ class TrackendeTest(unittest.TestCase):
             c._empfang(None, 0x3C3, None, signal, 0)
             folge.append(c.cf_rev)
         self.assertEqual(folge, [True, True, False])    # der Schalter hat Vorrang, bis er zurueckgelegt wird
+
+    def test_ende_laesst_kein_licht_stehen(self):
+        w = t.Warnung(lambda: [None, None], 20, self.s, self.st, self.c, pause=3)
+        w.pause.sofort = 100
+        for x in range(100, 105):
+            w.schritt(x)
+        self.st.sende(*t.CF_REV, 127)
+        an = lambda: {(s, n) for (s, n), x in {(s, n): x for s, n, x in self.st.licht}.items() if x}
+        self.assertGreater(len(an()), 5)
+        w.beenden()
+        self.assertEqual(an(), set())
+        t.Warnung(lambda: [None, None]).beenden()       # nie gestartet: nichts zu tun
 
     def test_standby_von_hand(self):
         import lauflicht

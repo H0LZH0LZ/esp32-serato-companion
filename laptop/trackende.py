@@ -486,19 +486,20 @@ class Warnung:
         self.sichtbar_ab = 0
         self.marke_ab = self.blick_ab = self.malen_ab = 0
         self.stand = ""
+        self.faeden, self.schluss = [], False
         self.ausloeser = ausloeser                      # liefert True, wenn jemand das Standby-Licht von Hand startet
         self.zeichen, self.gearbeitet = zeichen, float("-inf")
 
     def starten(self):
         self.streifen = self.streifen or Streifen()
         self.controller = self.controller or Controller()
-        threading.Thread(target=self._lauf, daemon=True).start()
-        if self.zeichen:
-            threading.Thread(target=self._zeigen, daemon=True).start()
+        self.faeden = [threading.Thread(target=f, daemon=True) for f in (self._lauf, self._zeigen)[:1 + bool(self.zeichen)]]
+        for f in self.faeden:
+            f.start()
 
     def _zeigen(self):
         alt = None
-        while True:
+        while not self.schluss:
             an = lebenszeichen(time.monotonic(), self.gearbeitet, self.controller.cf_rev)
             if an != alt:
                 alt = an if self.streifen.sende(*CF_REV, 127 * an) else None
@@ -506,7 +507,7 @@ class Warnung:
 
     def _lauf(self):
         self.fenster = self.fenster or Fenster()        # die DPI-Einstellung gilt je Thread
-        while True:
+        while not self.schluss:
             try:
                 nah = self.schritt(time.monotonic())
                 self.gearbeitet = time.monotonic()
@@ -608,14 +609,31 @@ class Warnung:
             for s, n, w in self.licht.aenderungen(t - self.licht_ab):
                 self.streifen.sende(s, n, w)
         elif self.licht:
-            for (s, n), w in self.licht.jetzt.items():
-                if w:
-                    self.streifen.sende(s, n, 0)
-            self.licht.loslassen(self.streifen.sende, [bool(l) for l in self.lange])
-            for i, d in enumerate(self.decks):
-                self.streifen.setze(i, d.stufe())
-            self.nachziehen = [t + 60, t + 60]
-            self.licht = None
+            self._standby_aus(t)
+
+    def _standby_aus(self, t):
+        for (s, n), w in self.licht.jetzt.items():
+            if w:
+                self.streifen.sende(s, n, 0)
+        self.licht.loslassen(self.streifen.sende, [bool(l) for l in self.lange])
+        for i, d in enumerate(self.decks):
+            self.streifen.setze(i, d.stufe())
+        self.nachziehen = [t + 60, t + 60]
+        self.licht = None
+
+    def beenden(self):
+        """Geordnet aufhoeren: kein eigenes Licht bleibt stehen."""
+        self.schluss = True
+        if not self.streifen:                           # nie gestartet
+            return
+        for f in self.faeden:
+            f.join(3)
+        if self.licht:
+            self._standby_aus(time.monotonic())
+        for i in (0, 1):
+            self._loslassen(i)
+        if self.zeichen and not self.controller.cf_rev:
+            self.streifen.sende(*CF_REV, 0)
 
     def _setze(self, i, stufe):
         if self.gesendet[i] != stufe:

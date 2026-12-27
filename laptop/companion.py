@@ -97,6 +97,7 @@ def main():
     p.add_argument("--ohne-zeichen", action="store_true", help="C.F. REV nicht als Lebenszeichen blinken lassen")
     p.add_argument("--ohne-ring", action="store_true", help="am Trackende nur die Nadelsuche blinken lassen, nicht die Jogwheels")
     p.add_argument("--standby", action="store_true", help="dem laufenden Programm sagen: Standby-Licht sofort starten")
+    p.add_argument("--ende", action="store_true", help="das laufende Programm geordnet beenden, seine Lichter gehen aus")
     p.add_argument("--datenbank", help="Pfad zu master.sqlite")
     a = p.parse_args()
     if os.name == "nt":
@@ -106,6 +107,11 @@ def main():
             print("Standby-Licht startet." if standby.klingeln() else "Das Programm laeuft gerade nicht.")
             return
         standby.anlegen()
+        ende_bitte = waechter.Klingel("serato-companion-ende")
+        if a.ende:
+            print("Das Programm hoert auf." if ende_bitte.klingeln() else "Das Programm laeuft gerade nicht.")
+            return
+        ende_bitte.anlegen()
         if not waechter.einmalig("serato-companion"):
             print("Das Programm laeuft schon, zum Beispiel ueber den automatischen Start.")
             return
@@ -123,7 +129,7 @@ def main():
     print("Playlist laeuft. Beenden mit Strg+C", flush=True)
     gemeldet = None
     try:
-        while True:
+        while not (os.name == "nt" and ende_bitte.geklingelt()):
             stand = (f"Display verbunden an {d.verbunden}" if d.verbunden else "Display nicht verbunden",
                      ende.stand, f"Verlauf nicht lesbar: {c.fehler}" if c.fehler else "")
             if stand != gemeldet:
@@ -134,6 +140,7 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
+        ende.beenden()
         quelle.schliessen()
 
 
