@@ -254,15 +254,22 @@ class TrackendeTest(unittest.TestCase):
         self.spiele(90, 120)
         self.assertEqual(len(self.st.licht), n)
 
-    def test_welle_laeuft_hin_und_zurueck(self):
+    def test_lauflicht_wie_im_original(self):
         import lauflicht
         l = lauflicht.Lauflicht()
-        links, rechts = (0x90, 0x2A), (0x91, 0x2A)
-        erste = lambda k, von: next(x / 50 for x in range(int(von * 50), 999) if l.bild(x / 50)[k])
-        self.assertLess(erste(links, 0), erste(rechts, 0))
-        zurueck = l.dauer + lauflicht.BLITZ
-        self.assertLess(erste(rechts, zurueck), erste(links, zurueck))
-        self.assertEqual([l.bild(l.dauer + 0.1)[s, 0x0A] for s in (0xB0, 0xB1)], [10, 10])
+        an = lambda t, status, nummern: [l.bild(t)[status, n] > 0 for n in nummern]
+        cues = (0x2A, 0x2B, 0x2C, 0x2D, 0x2E)
+        self.assertEqual(an(0.10, 0x90, cues), [True, True, True, False, False])        # links einzeln von oben
+        self.assertEqual(an(0.50, 0x90, cues), [True] * 5)
+        self.assertEqual(an(0.56, 0x90, cues), [False] * 5)                             # gemeinsam aus
+        self.assertEqual(an(1.60, 0x91, cues), [False] * 5)
+        self.assertEqual(an(1.62, 0x91, cues), [True] * 5)                              # rechts alle auf einmal
+        self.assertEqual([l.bild(3.0)[0xB0 | d, 0x0A] for d in (0, 1)], [10, 10])
+        zurueck = lauflicht.RUNDE + lauflicht.WEG
+        self.assertEqual(an(zurueck - 0.10, 0x90, cues), an(0.10, 0x90, cues))          # Rueckweg rueckwaerts
+        self.assertEqual(sum(l.bild(lauflicht.RUNDE - 0.05).values()), 0)
+        gesehen = {k for x in range(340) for k, w in l.bild(x / 100).items() if w}
+        self.assertEqual(gesehen, set(l.bild(0)))                                       # jedes Licht kommt vor
 
     def test_durchgelaufener_song_ohne_marke(self):
         """Am Ende verschwindet die Marke: keine Hinweis-Blinker, keine falsche Meldung."""

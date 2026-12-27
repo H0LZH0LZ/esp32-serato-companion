@@ -1,49 +1,57 @@
-"""Lauflicht fuer den Pioneer DDJ-S1: eine Lichtwelle wandert quer ueber das Geraet, hin und zurueck.
+"""Lauflicht fuer den Pioneer DDJ-S1: die Startanimation des Geraets, hin und wieder zurueck.
 
-Nachgebaut nach der Startanimation des Geraets (Video des Nutzers vom 2026-12-27): Ein Weg dauert
-rund 2,2 s, jedes Licht leuchtet etwa 0,25 s, zum Schluss blitzen beide Streifen gemeinsam auf.
+Die Zeiten sind Bild fuer Bild aus einem Video der echten Animation abgelesen (2026-12-27, 30 Bilder je
+Sekunde): Jedes Licht hat seinen Moment. Auf dem Rueckweg laeuft alles rueckwaerts. Die Befehle stehen
+in docs/DDJ-S1-Signale.md.
 
-Reine Logik: bild(t) sagt, welches Licht zum Zeitpunkt t an ist. Die Lage der Lichter (0 = links,
-1 = rechts) ist am Produktbild abgemessen, die Befehle stehen in docs/DDJ-S1-Signale.md.
+Reine Logik: bild(t) sagt, welches Licht zum Zeitpunkt t an ist.
 """
-_B = 2576                       # Breite des Produktbilds
-_RECHTS = 1519                  # Abstand der beiden Decks darin
-_DECK = [(135, 0x2A), (135, 0x2B), (135, 0x2C), (135, 0x2D), (135, 0x2E), (137, 0x2F), (135, 0x0C), (135, 0x0B), (230, 0x38),
-         (295, 0x10), (377, 0x11), (480, 0x12), (711, 0x1B), (728, 0x40), (768, 0x1C), (768, 0x1D), (820, 0x35), (820, 0x1A)]
-_MITTE = [(820, 0x90, 0x3D), (930, 0x94, 0x45), (968, 0x92, 0x40), (1005, 0x94, 0x46), (1118, 0x94, 0x54), (1208, 0xB4, 0x69),
-          (1237, 0x94, 0x43), (1237, 0x94, 0x66), (1268, 0xB4, 0x6B), (1355, 0x94, 0x55), (1470, 0x94, 0x47), (1506, 0x93, 0x40),
-          (1545, 0x94, 0x48), (1655, 0x91, 0x3D)]
-LICHTER = ([(x / _B, 0x90, n) for x, n in _DECK] + [(x / _B, s, n) for x, s, n in _MITTE]
-           + [((x + _RECHTS) / _B, 0x91, n) for x, n in _DECK])
-STREIFEN = [(270 / _B, 690 / _B, 0xB0), (1790 / _B, 2205 / _B, 0xB1)]       # Nadelsuche, 0A mit 0 bis 10
-BREIT = 0.065                   # halbe Breite der Welle
-BLITZ = 0.45                    # am Ende jedes Wegs: 0,3 s Blitz, 0,15 s dunkel
-RINGE = []                      # Ringe der Jogwheels: [(Status, Nummer, Wert)], sobald der Befehl bekannt ist
+# Linkes Deck: Nummer (90): an, aus in Sekunden. Die Hot Cues fuellen sich von oben nach unten.
+_LINKS = {0x2A: (0.00, 0.54), 0x2B: (0.04, 0.54), 0x2C: (0.08, 0.54), 0x2D: (0.14, 0.54), 0x2E: (0.18, 0.54), 0x2F: (0.24, 0.54),
+          0x0C: (0.28, 0.54), 0x0B: (0.34, 0.54), 0x38: (0.38, 0.58), 0x10: (0.41, 0.68), 0x11: (0.51, 0.78), 0x12: (0.66, 0.91),
+          0x40: (1.04, 1.24), 0x1B: (1.02, 1.22), 0x1C: (1.06, 1.24), 0x1D: (1.06, 1.24), 0x35: (1.08, 1.24), 0x1A: (1.08, 1.24)}
+# Rechtes Deck: 1,30 s spaeter, nur gehen die Hot Cues dort alle auf einmal an
+_VERSATZ = 1.30
+_GEMEINSAM = {n: (1.61, 1.84) for n in (0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x2F, 0x0C, 0x0B)}
+PLAN = {(0x90, n): z for n, z in _LINKS.items()}
+PLAN.update({(0x91, n): _GEMEINSAM.get(n, (a + _VERSATZ, b + _VERSATZ)) for n, (a, b) in _LINKS.items()})
+PLAN.update({
+    (0x90, 0x3D): (1.04, 1.24), (0x94, 0x45): (1.08, 1.31), (0x92, 0x40): (1.14, 1.35), (0x94, 0x46): (1.20, 1.41),     # LOAD A, CRATES, FX1, FILES
+    (0x94, 0x54): (1.24, 1.44), (0xB4, 0x69): (1.31, 1.48), (0x94, 0x43): (1.34, 1.54), (0x94, 0x66): (1.34, 1.54),     # CUE A, Pegel A, AREA MOVE, C.F. REV
+    (0xB4, 0x6B): (1.38, 1.60), (0x94, 0x55): (1.42, 1.64), (0x94, 0x47): (1.48, 1.68), (0x93, 0x40): (1.54, 1.74),     # Pegel B, CUE B, BROWSE, FX2
+    (0x94, 0x48): (1.58, 1.78), (0x91, 0x3D): (1.61, 1.81)})                                                            # PREPARE, LOAD B
+MASTER = None                   # mittlere Pegelspalte: (Status, Nummer), sobald bekannt
+FLAECHEN = {0: 0.41, 1: 1.71}   # Streifen und Ringe: hier beginnt das Licht links in der Flaeche ...
+QUER, NACH = 0.42, 0.25         # ... so lange braucht es bis rechts, so lange leuchtet jede Stelle nach
+WEG = 2.54                      # ein Weg
+SCHLUSS = (2.70, 3.22)          # danach leuchten beide Streifen und Ringe gemeinsam
+RUNDE = 3.40
 
 
 class Lauflicht:
-    def __init__(self, dauer=2.2):
-        self.dauer, self.jetzt = dauer, {}          # Sekunden fuer einen Weg; was gerade leuchtet
-
-    def front(self, t):
-        """Mitte der Welle, oder None waehrend des Blitzes. Laeuft beiderseits etwas ueber den Rand hinaus."""
-        weg, rest = divmod(t, self.dauer + BLITZ)
-        if rest >= self.dauer:
-            return None
-        p = rest / self.dauer
-        return -BREIT + (1 - p if weg % 2 else p) * (1 + 2 * BREIT)
+    def __init__(self, tempo=1.0):
+        self.tempo, self.jetzt = tempo, {}          # tempo 1 = Original; jetzt = was gerade leuchtet
 
     def bild(self, t):
-        f = self.front(t)
-        if f is None:
-            hell = t % (self.dauer + BLITZ) - self.dauer < 0.3
-            an = {(s, n): 0 for _, s, n in LICHTER}
-            an.update({(s, 0x0A): 10 * hell for _, _, s in STREIFEN})
-            an.update({(s, n): w * hell for s, n, w in RINGE})
+        weg, t = divmod(t * self.tempo, RUNDE)
+        if t >= WEG:
+            an = dict.fromkeys(PLAN, 0)
+            hell = SCHLUSS[0] <= t < SCHLUSS[1]
+            for d in (0, 1):
+                an[0xB0 | d, 0x0A], an[0xB0 | d, 0x39] = 10 * hell, 127 * hell
+            if MASTER:
+                an[MASTER] = 0
             return an
-        an = {(s, n): 127 if abs(x - f) < BREIT else 0 for x, s, n in LICHTER}
-        for x0, x1, s in STREIFEN:                  # fuellt sich nach rechts und leert sich nach links
-            an[(s, 0x0A)] = max(0, min(10, round((f + BREIT / 2 - x0) / (x1 - x0) * 10))) if f < x1 + BREIT else 0
+        if weg % 2:
+            t = WEG - t                             # zurueck: alles rueckwaerts
+        an = {k: 127 if a <= t < b else 0 for k, (a, b) in PLAN.items()}
+        if MASTER:
+            an[MASTER] = 127 if 1.32 <= t < 1.54 else 0
+        for d, ab in FLAECHEN.items():
+            da = ab <= t < ab + QUER + NACH
+            # Der Streifen kann nur von links gefuellt werden, ein wandernder Abschnitt geht nicht
+            an[0xB0 | d, 0x0A] = min(10, 1 + int((t - ab) / QUER * 10)) if da else 0
+            an[0xB0 | d, 0x39] = 127 if da else 0
         return an
 
     def aenderungen(self, t):

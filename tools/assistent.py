@@ -4,6 +4,8 @@
   python tools/assistent.py            alles
   python tools/assistent.py tasten     nur Bedienelemente anlernen (oder: blinken, lichter)
   python tools/assistent.py ring       Ring am Jogwheel suchen
+  python tools/assistent.py feinheiten Werte des Rings, Ring rechts, Pegel MASTER
+  python tools/assistent.py ringlage   welcher Wert wo auf dem Ring leuchtet
   python tools/assistent.py lauflicht  Lauflicht ansehen, Tempo waehlen
   python tools/assistent.py anzeigen   Pegel, Tempo-Pfeile, Ring am Jogwheel suchen
   python tools/assistent.py mitte      nur Mixer, Effekte, Browser und Stichproben rechts
@@ -22,6 +24,7 @@ import tkinter as tk
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "laptop"))
+import lauflicht
 from lauflicht import Lauflicht
 from led_finder import Finder
 from midi_led import gruppe
@@ -353,12 +356,78 @@ class Fenster:
             self.weiter_teil()
         self.knoepfe(("Song liegt links, los", los), ("Teil überspringen", self.weiter_teil))
 
+    # --- Ringe und Pegel MASTER genauer ansehen
+    def teil_feinheiten(self):
+        self.kopf.set("Feinheiten (1 von 3): Ring links")
+        self.text.set("Der Ring links bekommt nacheinander alle Werte.\nWas macht er?")
+        lauf = self.lauf = object()
+
+        def wert(w=0):
+            if self.lauf is not lauf or not self.an:
+                return self.g.sende(0xB0, 0x39, 0)
+            self.g.sende(0xB0, 0x39, w)
+            self.info.set(f"Wert {w}")
+            self.w.after(110, wert, (w + 1) % 128)
+
+        def antwort(a):
+            print("Ring, Werte 0-127:", a, "| zuletzt", self.info.get(), flush=True)
+            self.lauf = None
+            rechts()
+
+        def rechts():
+            self.kopf.set("Feinheiten (2 von 3): Ring rechts")
+            self.text.set("Blinkt jetzt der Ring RECHTS?")
+            self.info.set("")
+            self.blinkt = [(0xB1, 0x39, 127)]
+            self.knoepfe(*[(a, lambda a=a: (print("Ring rechts B1 39:", a, flush=True), self.aus(), master(0))) for a in ("Ja", "Nein")])
+
+        liste = [(s, n) for n in (0x6A, 0x68, 0x6C, 0x67, 0x6D, 0x66, 0x6E) for s in (0xB4,)] + [(0xB5, 0x69), (0xB6, 0x69), (0xBF, 0x69)]
+
+        def master(i):
+            self.aus()
+            if i == len(liste):
+                print("MASTER: nicht gefunden", flush=True)
+                return self.weiter_teil()
+            s, n = liste[i]
+            self.kopf.set(f"Feinheiten (3 von 3): Pegel MASTER, Versuch {i + 1} von {len(liste)}")
+            self.text.set("Blinkt jetzt die MITTLERE Spalte\nder Pegelanzeige (MASTER)?")
+            self.info.set(f"{s:02X} {n:02X}")
+            self.blinkt = [(s, n, 127)]
+            self.knoepfe(("Ja", lambda: gefunden(s, n)), ("Nein", lambda: master(i + 1)))
+
+        def gefunden(s, n):
+            print(f"MASTER: {s:02X} {n:02X}", flush=True)
+            lauflicht.MASTER = (s, n)
+            self.aus()
+            self.weiter_teil()
+        self.knoepfe(*[(a, lambda a=a: antwort(a)) for a in ("Ein Abschnitt wandert", "Er füllt sich", "Er wird heller", "Nur an und aus")])
+        wert()
+
+    # --- Welcher Wert leuchtet wo auf dem Ring?
+    def teil_ringlage(self, i=0):
+        werte = (0, 1, 16, 32, 48, 64, 96, 127)
+        if i == len(werte):
+            self.g.sende(0xB0, 0x39, 0)
+            return self.weiter_teil()
+        w = werte[i]
+        self.kopf.set(f"Ring links ({i + 1} von {len(werte)})")
+        self.text.set("Wo leuchtet der Abschnitt auf dem linken Ring?\n(Mitte des Abschnitts)")
+        self.info.set(f"Wert {w}")
+        self.g.sende(0xB0, 0x39, w)
+
+        def antwort(a):
+            print("Ringlage Wert", w, a, flush=True)
+            self.daten.setdefault("ring", {})[str(w)] = a
+            self.sichern()
+            self.teil_ringlage(i + 1)
+        self.knoepfe(*[(a, lambda a=a: antwort(a)) for a in ("Oben", "Rechts", "Unten", "Links", "Dunkel", "Ganzer Ring")])
+
     # --- Lauflicht ansehen
-    def teil_lauflicht(self, dauer=1.8):
+    def teil_lauflicht(self, takt=1.0):
         self.kopf.set("Lauflicht für Pausen")
         self.text.set("Die Welle läuft hin und zurück.\nWie gefällt dir das Tempo?")
-        self.info.set(f"{dauer:.1f} Sekunden für einen Weg")
-        licht, lauf = Lauflicht(dauer), object()
+        self.info.set("Tempo wie im Original" if takt == 1 else f"{takt:.0%} des Originaltempos")
+        licht, lauf = Lauflicht(takt), object()
         self.lauf, start = lauf, time.time()
 
         def bild():
@@ -369,7 +438,7 @@ class Fenster:
             self.w.after(25, bild)
 
         def tempo(a, neu):
-            print("Lauflicht", f"{dauer:.1f} s:", a, flush=True)
+            print("Lauflicht", f"Tempo {takt:.2f}:", a, flush=True)
             if neu:
                 return self.teil_lauflicht(neu)
             self.lauf = None
@@ -387,8 +456,8 @@ class Fenster:
             self.text.set("Drück bitte einmal kurz SHIFT links\nund danach VINYL links zweimal. Kommen die Lichter zurück?")
             self.knoepfe(*[(c, lambda c=c: (print("Nach SHIFT und VINYL:", c, flush=True), self.weiter_teil()))
                            for c in ("Alle sind zurück", "Nur VINYL", "Nein")])
-        self.knoepfe(("Passt so", lambda: tempo("passt", None)), ("Zu schnell", lambda: tempo("zu schnell", dauer * 1.4)),
-                     ("Zu langsam", lambda: tempo("zu langsam", dauer / 1.4)))
+        self.knoepfe(("Passt so", lambda: tempo("passt", None)), ("Zu schnell", lambda: tempo("zu schnell", takt * 0.8)),
+                     ("Zu langsam", lambda: tempo("zu langsam", takt * 1.25)))
         bild()
 
     def aus(self):
