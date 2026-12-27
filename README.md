@@ -75,7 +75,7 @@ Zum Aufspielen neuer Firmware das Programm am PC beenden, sonst ist der Anschlus
 ## Läuft das Programm?
 - Das Licht von **C.F. REV** blinkt am DDJ-S1, solange das Programm arbeitet, im Standby zusammen mit Hot Cue 3, sonst halb so oft. Hängt es oder stürzt es ab, geht das Licht nach wenigen Sekunden aus.
 - Ist der Schalter C.F. REV umgelegt, leuchtet es durchgehend. Abschalten: `laptop/start.bat --ohne-zeichen`
-- **Stand:** Blinken am DDJ-S1 vom Nutzer bestätigt, der Vorrang des Schalters nur in Tests geprüft.
+- **Stand:** Blinken und Takt am DDJ-S1 vom Nutzer bestätigt, der Vorrang des Schalters nur in Tests geprüft.
 
 ## Grenzen
 - Höchstens zehn Handys gleichzeitig im WLAN des Boards. Wer eine Minute weg ist, macht den Platz frei.

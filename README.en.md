@@ -75,7 +75,7 @@ Quit the program on the PC before flashing new firmware, otherwise the port is i
 ## Is the program running?
 - The **C.F. REV** light on the DDJ-S1 blinks as long as the program is working, in standby together with hot cue 3, otherwise half as often. If it hangs or crashes, the light goes off after a few seconds.
 - If the C.F. REV switch is on, the light stays lit. Turn this off: `laptop/start.bat --ohne-zeichen`
-- **Status:** blinking confirmed by the user on the DDJ-S1, the priority of the switch is checked in tests only.
+- **Status:** blinking and timing confirmed by the user on the DDJ-S1, the priority of the switch is checked in tests only.
 
 ## Limits
 - At most ten phones at a time on the board's Wi-Fi. A guest who is gone for a minute frees the slot.

@@ -11,6 +11,11 @@ Auftrag, Erkenntnisse und Reihenfolge stehen in [`STARTAUFTRAG.md`](STARTAUFTRAG
 - **Tests:** `python laptop/tests/test_companion.py`, `python tests/test_display.py` (Firmware-Code am PC; `--bilder` erneuert `docs/img/display-*.png`).
 - **Noch offen:** Test am Board und mit Handys, Bau mit PlatformIO.
 - **Controller:** gemessene Signale in `docs/DDJ-S1-Signale.md`, Mitschnitt mit `tools/midi_mitschnitt.py`, angelernt mit `tools/assistent.py` (Fenster mit Knöpfen, vom Nutzer so gewünscht). Der Streifen der Nadelsuche lässt sich neben laufendem Serato blinken lassen (`B0 0A`/`B1 0A`, Wert 0 bis 10, am Gerät bestätigt); die Warnung am Trackende macht `laptop/trackende.py` (liest Rahmen und Positionsmarke vom Bildschirm; Tests `laptop/tests/test_trackende.py`).
+- **Standby-Licht** (`laptop/lauflicht.py`, Klasse `StandbyTastenAn`, vom Nutzer in vielen Runden ausgesucht und am Gerät bestätigt, nicht ohne Wunsch ändern): nach 3 Minuten ohne laufenden Song oder mit `laptop/standby.bat`. Roter Punkt wandert, Hot Cues wandern mit, vier stehende Bögen, PLAY und CUE an. Nie Bilder, die nach laufendem Song aussehen (Ring 1 bis 48, von links gefüllter Streifen).
+- **Lichter zurückstellen:** Serato schickt Lichter nur bei Änderungen und sie lassen sich nicht mitlesen. Darum nur Lichter anfassen, die das Programm selbst wiederherstellen kann (Hot Cues aus der Musikdatei, `laptop/hotcues.py`), alle anderen in Ruhe lassen.
+- **C.F. REV** blinkt als Lebenszeichen, im Standby genau mit Hot Cue 3, sonst halb so oft. Der echte Schalter hat Vorrang. Fällt das Programm aus, schaltet `laptop/waechter.py` das Licht aus.
+- **VINYL** lässt sich vom PC aus nicht umschalten, nur das Licht. Nicht einbauen, die Anzeige wäre falsch.
+- **Neu starten:** `companion.py --ende` beendet geordnet, der Wächter startet es nach etwa 30 Sekunden neu. Nicht hart beenden, sonst bleiben Lichter stehen.
 
 ### Wünsche des Nutzers
 - Auf dem Display **nur** QR-Code, Titel und Interpret.
