@@ -281,6 +281,12 @@ class SimulatorTest(unittest.TestCase):
                 for taste, *ansicht in (("boot", "song"), ("key", "song", "en"), ("boot", "en")):
                     hole(taste, b"")
                     self.assertTrue(zeigt("A", "B", *ansicht), (taste, ansicht))
+                hole("playlist/api/favoriten", b'[{"titel":"A","interpret":"B"}]')
+                self.assertEqual(json.loads(hole("playlist/api/favoriten")), [{"titel": "A", "interpret": "B"}])
+                with self.assertRaises(urllib.error.HTTPError):
+                    hole("playlist/api/favoriten", b"Unsinn")
+                hole("playlist/api/favoriten", b"[]")
+                self.assertEqual(hole("playlist/api/favoriten"), b"")
                 for kopf in ({"Host": "boese.example"}, {"Origin": "http://boese.example"}):
                     with self.assertRaises(urllib.error.HTTPError):
                         hole("stand", **kopf)

@@ -189,7 +189,7 @@ class HoerenTest(unittest.TestCase):
 
     def test_serato_markiert_nichts(self):
         a = e(1, T, gespielt=False)
-        self.spiele(8, (1, True, True), (None, False, True))
+        self.spiele(4, (1, True, True), (None, False, True))
         self.assertEqual(self.sicht(a), (None, []))
         self.spiele(57, (1, True, True), (None, False, True))
         self.assertEqual(self.sicht(a), (1, []))
@@ -201,7 +201,7 @@ class HoerenTest(unittest.TestCase):
         self.spiele(100, (1, True, True), (None, False, True))
         self.spiele(200, (1, True, True), (2, True, False))         # rechts laeuft stumm mit
         self.assertEqual(self.sicht(a, b), (1, []))
-        self.spiele(5, (1, True, False), (2, True, True))           # Fader hinueber, links laeuft stumm weiter
+        self.spiele(3, (1, True, False), (2, True, True))           # Fader hinueber, links laeuft stumm weiter
         self.assertEqual(self.sicht(a, b), (1, []))
         self.spiele(7, (1, True, False), (2, True, True))
         self.assertEqual(self.sicht(a, b), (2, [1]))
@@ -220,14 +220,45 @@ class HoerenTest(unittest.TestCase):
         alt = liste.bilde([a, b, c], {}, lambda x: (x.interpret, x.titel, ""), self.jetzt, self.h.stand())[1]
         self.assertAlmostEqual(alt[0].zeit, T + 101, delta=2)
 
+    def test_alter_song_laeuft_noch_einmal(self):
+        a, b = e(1, T), e(2, T + 60)
+        self.spiele(100, (1, True, True), (None, False, True))
+        self.spiele(100, (1, False, True), (2, True, True))
+        self.assertEqual(self.sicht(a, b), (2, [1]))
+        self.spiele(100, (1, True, True), (2, True, True))
+        self.assertEqual(self.sicht(a, b), (2, [1]))                # der wieder gestartete verdraengt niemanden
+        self.spiele(5, (1, True, True), (2, False, True))
+        self.assertEqual(self.sicht(a, b), (1, [2]))
+
+    def test_angespielt_und_liegen_gelassen(self):
+        a = e(1, T)                                                 # Serato hat ihn als gespielt markiert
+        self.spiele(1, (1, False, True), (None, False, True))
+        self.spiele(20, (1, True, True), (None, False, True))
+        self.assertEqual(self.sicht(a), (1, []))
+        self.spiele(600, (1, False, True), (None, False, True))
+        self.assertEqual(self.sicht(a), (None, []))
+
+    def test_fuenf_sekunden(self):
+        a, b = e(1, T, gespielt=False), e(2, T + 60, gespielt=False)
+        self.spiele(100, (1, True, True), (None, False, True))
+        self.spiele(4, (1, False, True), (2, False, True))
+        self.assertEqual(self.sicht(a, b), (1, []))
+        self.spiele(3, (1, False, True), (2, False, True))
+        self.assertEqual(self.sicht(a, b), (None, [1]))             # nach 5 s Stille: stumm
+        self.spiele(100, (1, True, True), (None, False, True))
+        self.spiele(3, (1, False, True), (2, False, True))
+        for _ in range(4):
+            self.spiele(1, (1, False, True), (2, True, True))
+            self.assertEqual(self.sicht(a, b), (1, []))             # kein kurzes Stumm-Symbol beim Wechsel
+        self.spiele(3, (1, False, True), (2, True, True))
+        self.assertEqual(self.sicht(a, b), (2, [1]))
+
     def test_kurz_allein_angespielt(self):
         a, b = e(1, T, gespielt=False), e(2, T + 60, gespielt=False)
         self.spiele(100, (1, True, True), (None, False, True))
         self.spiele(15, (1, False, True), (2, True, True))
         self.assertEqual(self.sicht(a, b), (2, [1]))                # sonst laeuft nichts: gleich zeigen
-        self.spiele(30, (1, False, True), (2, False, True))
-        self.assertEqual(self.sicht(a, b), (1, []))                 # doch nur angespielt: verschwindet wieder
-        self.spiele(60, (1, False, True), (2, False, True))
+        self.spiele(30, (1, False, True), (2, False, True))         # doch nur angespielt: verschwindet wieder
         self.assertEqual(self.sicht(a, b), (None, [1]))
 
     def test_langer_uebergang(self):

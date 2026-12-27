@@ -68,7 +68,7 @@ async function stand(){
   $('beispiel').setAttribute('aria-pressed',s.beispiel);$('weiter').hidden=!s.beispiel;
   $('kabel').setAttribute('aria-pressed',!s.kabel);$('kabel').textContent=s.kabel?'USB-Kabel abziehen':'USB-Kabel einstecken';
   $('stand').textContent=!s.kabel?'Kabel abgezogen: Nach 15 Sekunden gilt der Laptop als weg, das Display zeigt dann keinen Song mehr.'
-    :s.fehler?'Serato-Verlauf nicht lesbar: '+s.fehler:s.beispiel?'Erfundene Songs zum Ausprobieren.':'Echte Songs aus Serato. Ein Song erscheint, wenn er mindestens eine Minute läuft und der vorige vorbei ist.';
+    :s.fehler?'Serato-Verlauf nicht lesbar: '+s.fehler:s.beispiel?'Erfundene Songs zum Ausprobieren.':'Echte Songs aus Serato. Läuft nur ein Song, erscheint er nach etwa 5 Sekunden.';
 }
 (async function lauf(){try{if(!document.hidden)await bild()}catch(e){}setTimeout(lauf,document.hidden?500:33)})();      // 30 Bilder je Sekunde fuer den Lauftext
 (async function lauf(){try{await stand()}catch(e){$('stand').textContent='Die Simulation ist beendet.'}setTimeout(lauf,500)})();

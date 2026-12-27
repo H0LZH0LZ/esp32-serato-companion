@@ -2,7 +2,7 @@
 //
 //   Der QR-Code verbindet mit dem offenen WLAN des Boards, dort oeffnet sich die Playlist.
 //   Die Songs schickt das Programm am PC per USB (laptop/companion.py, feed.h).
-//   Gaeste koennen nur lesen: Der Webserver kennt keine einzige Adresse, die etwas aendert.
+//   Gaeste koennen nichts steuern. Speichern koennen sie nur ihre eigenen Favoriten (favorites.h).
 //
 // BOOT kurz: wechselt zwischen QR-Code und laufendem Song in gross
 // KEY  kurz: Sprache des Displays, Deutsch oder Englisch
@@ -16,6 +16,7 @@
 #include <memory>
 #include "button.h"
 #include "config.h"
+#include "favorites.h"
 #include "feed.h"
 #include "lgfx_config.h"
 #include "screen.h"
@@ -90,6 +91,16 @@ static const uint16_t* currentCover(const std::string& id) {
   return pixels;
 }
 
+static void sendFavorites() {
+  const String json = favorites::load(server.client().remoteIP());
+  server.sendHeader("Cache-Control", "no-store");
+  if (json.isEmpty()) server.send(204); else server.send(200, "application/json", json);
+}
+
+static void keepFavorites() {
+  server.send(favorites::save(server.client().remoteIP(), server.arg("plain")) ? 204 : 400);
+}
+
 // Handys fragen nach dem Verbinden eine bekannte Adresse ab. Die Umleitung laesst sie die Seite oeffnen.
 static void redirect() {
   server.sendHeader("Location", "http://" AP_ADDRESS "/");
@@ -99,6 +110,7 @@ static void redirect() {
 
 // Eigener Kern: Auch viele Gaeste bremsen Display und USB nicht
 static void networkTask(void*) {
+  favorites::begin();
   WiFi.mode(WIFI_AP);
   WiFi.softAP(AP_NAME, nullptr, 1, 0, AP_GUESTS);
   esp_wifi_set_inactive_time(WIFI_IF_AP, 60);    // Plaetze von Gaesten, die weg sind, schnell freigeben
@@ -109,6 +121,8 @@ static void networkTask(void*) {
     if (host == AP_ADDRESS || host.equalsIgnoreCase(AP_HOST ".local")) sendPage(); else redirect();
   });
   server.on("/api/liste", HTTP_GET, sendList);
+  server.on("/api/favoriten", HTTP_GET, sendFavorites);
+  server.on("/api/favoriten", HTTP_POST, keepFavorites);
   server.on("/font.woff2", HTTP_GET, sendFont);
   server.onNotFound([] {
     const String path = server.uri();

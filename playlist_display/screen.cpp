@@ -167,7 +167,7 @@ bool draw(uint16_t* picture, const View& v) {
 
   const int x = top + card + 14, w = W - x - 6, foot = H - FONT_S.height - 4;
   // Unten die Adresse zum Eintippen, falls ein Handy die Playlist nach dem Verbinden nicht von selbst oeffnet
-  if (!art) c.text(FONT_S, x, foot, v.step == 1 ? AP_ADDRESS : AP_HOST ".local/", SOFT);     // mit / suchen Browser nicht danach
+  if (!art) c.text(FONT_S, x, foot, v.step == 1 ? "http://" AP_ADDRESS : "http://" AP_HOST ".local", SOFT);
   const std::string title = none ? "Playlist" : v.title;
   const std::string artist = none ? (v.english ? "Scan the code" : "Code scannen") : v.artist;
   return pair(c, fit(c, title, w, {{&FONT_XM, 2}, {&FONT_L, 2}}), fit(c, artist, w, {{&FONT_M, 1}, {&FONT_S, 2}}), x, w, art ? H : foot, 2, age);

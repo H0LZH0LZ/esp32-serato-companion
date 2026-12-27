@@ -106,6 +106,7 @@ class Kabel:
 
 class Simulation:
     def __init__(self, exe, echt):
+        self.favoriten = b""         # am Board je Handy, hier gibt es nur eines
         self.board, self.echt, self.kabel, self.beispiel, self.nummer = Board(exe), echt, True, False, 3
         self.anzeige = anzeige.Anzeige(self.liste, echt.info.bild, finde=lambda: ["Simulation"] if self.kabel else [], oeffne=lambda name: Kabel(self))
 
@@ -179,6 +180,8 @@ def dienst(sim, port=PORT):
                 self._sende(seite, "text/html; charset=utf-8", Content_Encoding="gzip")
             elif pfad == "/playlist/api/liste":
                 self._sende(sim.board.frage(b"J"), "application/json")
+            elif pfad == "/playlist/api/favoriten":
+                self._sende(sim.favoriten, "application/json", 200 if sim.favoriten else 204)
             elif pfad in ("/playlist/font.woff2", "/font.woff2"):
                 self._sende(schrift, "font/woff2")
             elif cover:
@@ -189,6 +192,13 @@ def dienst(sim, port=PORT):
 
         def do_POST(self):
             if self._fremd():
+                return
+            roh = self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 24001))
+            if self.path == "/playlist/api/favoriten":
+                gut = len(roh) <= 24000 and roh[:1] == b"["
+                if gut:
+                    sim.favoriten = b"" if roh == b"[]" else roh
+                self._sende(b"", "text/plain", 204 if gut else 400)
                 return
             self._sende(b"", "text/plain", 200 if sim.tue(self.path.strip("/")) else 404)
 

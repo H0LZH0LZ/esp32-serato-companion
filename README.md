@@ -34,8 +34,8 @@ Nötig sind Windows, Serato DJ Pro ab Version 4, Python 3.12 und ein T-Display-S
 
 ## Bedienung
 - **Gäste:** QR-Code scannen und verbinden. Die Playlist öffnet sich von selbst, bei manchen Handys erst nach einem Tipp auf „Im Netzwerk anmelden“.
-- **Playlist öffnet sich nicht von selbst?** Im Browser `playlist.local/` oder `192.168.4.1` eintippen, beides steht im Wechsel neben dem QR-Code.
-- **Songs merken:** Herz antippen. Die gemerkten Songs lassen sich kopieren, als Datei speichern oder per E-Mail mitnehmen. Ein Tipp auf den Titel zeigt Links zu Spotify, YouTube Music und Apple Music, dafür braucht das Handy Internet.
+- **Playlist öffnet sich nicht von selbst?** Im Browser `http://playlist.local` oder `http://192.168.4.1` eintippen, beides steht im Wechsel neben dem QR-Code.
+- **Favoriten:** Herz antippen. Das Board merkt sich die Favoriten je Handy, auch bis zum nächsten Abend. Dafür speichert es nur einen Fingerabdruck der WLAN-Kennung. Wechselt ein Handy seine private WLAN-Adresse, beginnt es von vorn. Die Favoriten lassen sich kopieren, als Datei speichern oder per E-Mail mitnehmen. Ein Tipp auf den Titel zeigt Links zu Spotify, YouTube Music und Apple Music, dafür braucht das Handy Internet.
 - **BOOT:** wechselt zwischen QR-Code und laufendem Song in groß
 - **KEY kurz:** Display auf Englisch oder Deutsch
 
@@ -43,7 +43,7 @@ Zum Aufspielen neuer Firmware das Programm am PC beenden, sonst ist der Anschlus
 
 ## Welche Songs erscheinen
 - Es zählt, was wirklich zu hören ist: Das Programm erkennt laufende Decks an der Position in Serato und hört PLAY, Kanalfader und Crossfader mit. Ältere Songs kommen aus Seratos Verlauf.
-- Läuft nur ein Song, erscheint er nach 10 Sekunden. Läuft noch ein anderer, erst nach einer Minute und wenn der alte verstummt ist (Pause, Ende oder Fader zu).
+- Läuft nur ein Song, erscheint er nach 5 Sekunden. Läuft noch ein anderer, erst nach einer Minute und wenn der alte verstummt ist (Pause, Ende oder Fader zu).
 - Nur geladene, kurz angespielte oder bei geschlossenem Fader vorgehörte Songs erscheinen nicht.
 - Faderstellungen kennt das Programm erst, wenn der Fader einmal bewegt wurde. Bis dahin gilt er als offen.
 - Nach vier Stunden ohne neuen Song beginnt eine neue Playlist.

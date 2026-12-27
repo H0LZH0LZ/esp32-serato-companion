@@ -7,9 +7,10 @@ import os
 import threading
 from dataclasses import asdict
 
-from liste import ALLEIN, Gehoert
+from liste import ALLEIN, MINDESTENS, Gehoert
 
 SCHREIBEN = 10              # so oft wird waehrend eines Songs gesichert
+PAUSE = 60                  # danach gilt derselbe Song als neu gestartet
 VERALTET = 25               # aeltere Datei: Das Programm laeuft nicht mehr
 
 
@@ -48,6 +49,8 @@ class Hoeren:
                 if hoerbar:
                     if not g or not g.sekunden and not g.mitten:
                         g = self.songs[k] = Gehoert(jetzt, jetzt, stumm=g.stumm if g else 0, mitten=erste)
+                    elif not g.jetzt and jetzt - g.zuletzt > PAUSE and g.sekunden >= MINDESTENS:
+                        g.frueher, g.beginn, g.mitten = g.frueher or g.beginn, jetzt, False
                     da.add(k)
                     wechsel |= not g.jetzt
                     g.sekunden += dt

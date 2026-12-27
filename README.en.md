@@ -34,8 +34,8 @@ You need Windows, Serato DJ Pro 4 or later, Python 3.12 and a T-Display-S3 (not 
 
 ## Usage
 - **Guests:** scan the QR code and join. The playlist opens by itself, on some phones only after tapping "Sign in to network".
-- **Playlist does not open by itself?** Type `playlist.local/` or `192.168.4.1` into the browser, both are shown in turn next to the QR code.
-- **Save tracks:** tap the heart. Saved tracks can be copied, saved as a file or taken along by e-mail. A tap on the title shows links to Spotify, YouTube Music and Apple Music, which need internet on the phone.
+- **Playlist does not open by itself?** Type `http://playlist.local` or `http://192.168.4.1` into the browser, both are shown in turn next to the QR code.
+- **Favourites:** tap the heart. The board remembers the favourites per phone, also until the next evening. It stores only a fingerprint of the Wi-Fi identifier. If a phone changes its private Wi-Fi address, it starts afresh. Favourites can be copied, saved as a file or taken along by e-mail. A tap on the title shows links to Spotify, YouTube Music and Apple Music, which need internet on the phone.
 - **BOOT:** switches between the QR code and the current track in large letters
 - **KEY, short press:** display in English or German
 
@@ -43,7 +43,7 @@ Quit the program on the PC before flashing new firmware, otherwise the port is i
 
 ## Which tracks appear
 - What counts is what can really be heard: the program recognises running decks by the position in Serato and listens to PLAY, the channel faders and the crossfader. Older tracks come from Serato's history.
-- If only one track is running, it appears after 10 seconds. If another one is still running, it takes a minute and the old one has to be silent (paused, ended or fader closed).
+- If only one track is running, it appears after 5 seconds. If another one is still running, it takes a minute and the old one has to be silent (paused, ended or fader closed).
 - Tracks that are only loaded, played briefly or pre-listened to with the fader closed do not appear.
 - The program knows a fader's position only after it has been moved once. Until then it counts as open.
 - After four hours without a new track, a new playlist begins.
