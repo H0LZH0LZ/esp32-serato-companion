@@ -414,14 +414,15 @@ if os.name == "nt":
 
         def __init__(self):
             self.post, self.offen, self.versuch, self.beruehrt = queue.SimpleQueue(), False, 0.0, 0.0
-            self.da_um, self.cf_rev, self.rand = 0.0, False, []
+            self.da_um, self.cf_rev = 0.0, False
+            self.rand, self.grob = [[], []], [0, 0]
             self.rueckruf = ctypes.WINFUNCTYPE(None, _H, w.UINT, _H, _H, _H)(self._empfang)
 
         def _empfang(self, h, art, nutzer, a, b):       # laeuft in einem Thread von Windows: nur vormerken
             if art == 0x3C3 and a:
                 s, n = a & 0xFF, a >> 8 & 0x7F
                 if s < 0xF0:
-                    self._geweckt(time.monotonic(), s in (0xB0, 0xB1) and n in (0x01, 0x21))
+                    self._geweckt(time.monotonic(), s, n, a >> 16 & 0x7F)
                 if (s, n) == CF_SCHALTER:
                     self.cf_rev = bool(a >> 16 & 0x7F)
                 if s & 0x0F < 2 and (s & 0xF0, n) in WICHTIG:
@@ -429,13 +430,19 @@ if os.name == "nt":
             elif art == 0x3C2:
                 self.offen = False                      # abgezogen
 
-        def _geweckt(self, t, rand):
+        def _geweckt(self, t, s, n, wert):
             """Jede Taste, jeder Regler und der Druck auf den Teller zaehlen sofort. Der Rand des Jogwheels zittert
-            schon beim Vorbeigehen: erst ab 8 Signalen in einer halben Sekunde, also wenn jemand wirklich dreht."""
-            if rand:
-                self.rand = [x for x in self.rand if t - x < 0.5] + [t]
-                if len(self.rand) < 8:
+            schon beim Vorbeigehen um einen Schritt hin oder her: erst ab zwei Schritten Weg in eine Richtung."""
+            if s in (0xB0, 0xB1) and n == 0x01:         # oberer Teil der 14 Bit, der untere folgt gleich
+                self.grob[s & 1] = wert
+                return
+            if s in (0xB0, 0xB1) and n == 0x21:
+                schritte = self.grob[s & 1] << 7 | wert
+                schritte -= 16384 * (schritte > 8191)
+                self.rand[s & 1] = [x for x in self.rand[s & 1] if t - x[0] < 3] + [(t, schritte)]
+                if abs(sum(x[1] for x in self.rand[s & 1])) < 2:
                     return
+                self.rand[s & 1] = []
             self.beruehrt = t
 
         def signale(self, t):

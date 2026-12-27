@@ -330,8 +330,13 @@ class TrackendeTest(unittest.TestCase):
         # PLAY, Teller gedrueckt links und rechts, EQ, Crossfader-Schalter, Browse, FX, Nadelsuche
         for x in (0x7F0B90, 0x7F3690, 0x7F3691, 0x4007B0, 0x0165B4, 0x0140B4, 0x7F4092, 0x2003B1):
             self.assertTrue(weckt(x), hex(x))
-        self.assertFalse(weckt(*[0x4001B0, 0x0121B0] * 2))      # Rand zittert nur
-        self.assertTrue(weckt(*[0x4001B1, 0x0521B1] * 4))       # jemand dreht am Rand
+        vor, zurueck = (0x0001B0, 0x0121B0), (0x7F01B0, 0x7F21B0)       # ein Schritt am Rand, wie am Geraet gemessen
+        self.assertFalse(weckt(*vor))
+        self.assertFalse(weckt(*zurueck, *vor, *zurueck, *vor))         # zittert nur
+        self.assertTrue(weckt(*vor, *vor))                              # jemand dreht
+        self.assertTrue(weckt(*zurueck, *zurueck))
+        self.assertTrue(weckt(0x7F01B1, 0x7D21B1))                      # rechts, drei Schritte auf einmal
+        self.assertFalse(weckt(0x0001B0, 0x0121B0, 0x0001B1, 0x0121B1))     # links und rechts zaehlen getrennt
         self.assertFalse(weckt(0xF8))                           # Takt oder Ruhesignal des Geraets
 
     def test_standby_ist_ruhig(self):
