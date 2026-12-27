@@ -42,10 +42,12 @@ Nötig sind Windows, Serato DJ Pro ab Version 4, Python 3.12 und ein T-Display-S
 Zum Aufspielen neuer Firmware das Programm am PC beenden, sonst ist der Anschluss belegt.
 
 ## Welche Songs erscheinen
-- Nur geladene Songs erscheinen nie.
-- Angespieltes erscheint nicht: Ein Song muss mindestens eine Minute laufen.
-- Vorgehörtes bleibt geheim: Der nächste Song erscheint erst, wenn der vorige vom Deck genommen oder nach seiner Länge fast zu Ende ist (30 Sekunden vorher). Wer früher überblendet und den alten Song auf dem Deck lässt, sieht den Wechsel entsprechend später.
-- Nach vier Stunden ohne neuen Song beginnt eine neue Liste.
+- Es zählt, was wirklich zu hören ist: Das Programm erkennt laufende Decks an der Position in Serato und hört PLAY, Kanalfader und Crossfader mit. Ältere Songs kommen aus Seratos Verlauf.
+- Läuft nur ein Song, erscheint er nach 10 Sekunden. Läuft noch ein anderer, erst nach einer Minute und wenn der alte verstummt ist (Pause, Ende oder Fader zu).
+- Nur geladene, kurz angespielte oder bei geschlossenem Fader vorgehörte Songs erscheinen nicht.
+- Faderstellungen kennt das Programm erst, wenn der Fader einmal bewegt wurde. Bis dahin gilt er als offen.
+- Nach vier Stunden ohne neuen Song beginnt eine neue Playlist.
+- **Stand:** mit laufendem Serato geprüft, das Umblenden per Fader nur in Tests.
 
 ## Titel und Cover
 - Eigene Kommentare wie „- schnell“ und Reste wie „(Letra)“ oder „- Topic“ verschwinden.

@@ -42,10 +42,12 @@ You need Windows, Serato DJ Pro 4 or later, Python 3.12 and a T-Display-S3 (not 
 Quit the program on the PC before flashing new firmware, otherwise the port is in use.
 
 ## Which tracks appear
-- Tracks that are only loaded never appear.
-- Briefly played tracks do not appear: a track has to run for at least a minute.
-- Cued tracks stay secret: the next track appears only once the previous one was taken off the deck or has nearly reached its end (30 seconds before). If you mix out earlier and leave the old track on the deck, the change shows up later.
-- After four hours without a new track, a new list begins.
+- What counts is what can really be heard: the program recognises running decks by the position in Serato and listens to PLAY, the channel faders and the crossfader. Older tracks come from Serato's history.
+- If only one track is running, it appears after 10 seconds. If another one is still running, it takes a minute and the old one has to be silent (paused, ended or fader closed).
+- Tracks that are only loaded, played briefly or pre-listened to with the fader closed do not appear.
+- The program knows a fader's position only after it has been moved once. Until then it counts as open.
+- After four hours without a new track, a new playlist begins.
+- **Status:** checked with Serato running, fading between decks in tests only.
 
 ## Titles and covers
 - Your own comments such as "- schnell" and leftovers such as "(Letra)" or "- Topic" are removed.
