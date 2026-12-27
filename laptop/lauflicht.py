@@ -152,6 +152,7 @@ class StandbyTastenAn(StandbyPunktWeich):
         hin = (self.genau - 0.5) % 18 < 9
         for d in (0, 1):
             an[0x90 | d, 0x1C], an[0x90 | d, 0x1D] = 127 * (not hin), 127 * hin      # oben, unten
+            an[0x90 | d, 0x2F] = an[0x90, 0x2C]                     # REC MODE blinkt mit Hot Cue 3 und C.F. REV
         return an
 
 
