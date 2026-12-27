@@ -68,7 +68,8 @@ Quit the program on the PC before flashing new firmware, otherwise the port is i
 - It ends as soon as someone touches the controller or a track plays.
 - **Start right away:** double-click `laptop/standby.bat`
 - Different delay: `laptop/start.bat --pause 5` (minutes), turn it off with `--pause 0`
-- **Status:** look chosen by the user on the DDJ-S1. The automatic start is checked in tests only.
+- **Status:** confirmed by the user on the DDJ-S1: look, automatic start and waking up by briefly turning a platter.
+- MASTER LEVEL and the two headphone knobs do not wake it, they send nothing to the PC.
 
 ## Is the program running?
 - The **C.F. REV** light on the DDJ-S1 slowly turns on and off as long as the program is working. If it hangs or is not running, the light stays still.

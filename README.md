@@ -68,7 +68,8 @@ Zum Aufspielen neuer Firmware das Programm am PC beenden, sonst ist der Anschlus
 - Es endet, sobald jemand den Controller berührt oder ein Song läuft.
 - **Sofort starten:** Doppelklick auf `laptop/standby.bat`
 - Andere Wartezeit: `laptop/start.bat --pause 5` (Minuten), ausschalten mit `--pause 0`
-- **Stand:** Aussehen am DDJ-S1 vom Nutzer ausgewählt. Der automatische Start ist nur in Tests geprüft.
+- **Stand:** am DDJ-S1 vom Nutzer bestätigt: Aussehen, automatischer Start und Aufwecken durch kurzes Drehen am Jogwheel.
+- MASTER LEVEL und die beiden Kopfhörerregler wecken nicht, sie senden nichts an den PC.
 
 ## Läuft das Programm?
 - Das Licht von **C.F. REV** geht am DDJ-S1 langsam an und aus, solange das Programm arbeitet. Hängt oder fehlt es, steht das Licht still.
