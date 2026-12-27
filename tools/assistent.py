@@ -10,6 +10,7 @@
   python tools/assistent.py ringlage   welcher Wert wo auf dem Ring leuchtet
   python tools/assistent.py streifen   Muster der Nadelsuche
   python tools/assistent.py streifenmitte  Werte um die Mitte
+  python tools/assistent.py flackern   Teile des Standby-Lichts einzeln beurteilen
   python tools/assistent.py standby    eigenes Standby-Licht ansehen
   python tools/assistent.py lauflicht  Lauflicht ansehen, Tempo waehlen
   python tools/assistent.py anzeigen   Pegel, Tempo-Pfeile, Ring am Jogwheel suchen
@@ -520,6 +521,41 @@ class Fenster:
         self.teil_lauflicht(takt, lauflicht.Standby)
         self.kopf.set("Dein Standby-Licht")
         self.text.set("Ruhige Fassung: Alles atmet langsam gemeinsam.\nWie gefällt es dir?")
+
+    # --- Welcher Teil des Standby-Lichts flackert?
+    def teil_flackern(self, i=0):
+        hart = dict(CUES_WEICH=False, ZWEI_PUNKTE=False, PUNKTE_WEICH=False, RING_WEICH=False)
+        proben = [("Hot Cues, weich überblendet", ("cues",), {"CUES_WEICH": True}),
+                  ("Streifen, zwei Punkte", ("streifen",), {"ZWEI_PUNKTE": True}),
+                  ("Streifen, zwei Punkte, zusätzlich gleitend", ("streifen",), {"ZWEI_PUNKTE": True, "PUNKTE_WEICH": True}),
+                  ("Streifen, ein einzelner Punkt", ("streifen",), {}),
+                  ("Ring mit wandernder Lücke, einfach", ("ring",), {}),
+                  ("Ring mit wandernder Lücke, zusätzlich geglättet", ("ring",), {"RING_WEICH": True})]
+        if i == len(proben):
+            return self.weiter_teil()
+        name, teile, extra = proben[i]
+        art = type("Probe", (lauflicht.Standby,), {**hart, **extra, "TEILE": teile})
+        licht, start = art(), time.time()
+        lauf = self.lauf = object()
+        self.kopf.set(f"Was flackert? ({i + 1} von {len(proben)})")
+        self.text.set(f"{name}\nWie sieht das aus?")
+        self.info.set("")
+
+        def schnell():
+            while self.lauf is lauf and self.an:
+                for x in licht.aenderungen(time.time() - start):
+                    self.g.sende(*x)
+                time.sleep(art.TAKT)
+            for (s, n), w in licht.jetzt.items():
+                if w:
+                    self.g.sende(s, n, 0)
+
+        def antwort(a):
+            print("Probe", i + 1, name, "->", a, flush=True)
+            self.lauf = None
+            self.w.after(80, self.teil_flackern, i + 1)
+        self.knoepfe(*[(a, lambda a=a: antwort(a)) for a in ("Schön ruhig", "Flackert", "Zu ruckelig")])
+        threading.Thread(target=schnell, daemon=True).start()
 
     # --- Lauflicht ansehen
     def teil_lauflicht(self, takt=1.0, art=Lauflicht):

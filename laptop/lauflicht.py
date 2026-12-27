@@ -89,6 +89,9 @@ class Standby(Lauflicht):
 
     TAKT = 0.004
     ATEM, RING = 10.0, 12.0                 # Sekunden: einmal hin und zurueck, eine Umdrehung
+    # Was darf schnell geschaltet werden, ohne dass es sichtbar flackert?
+    CUES_WEICH, ZWEI_PUNKTE, PUNKTE_WEICH, RING_WEICH = True, True, True, True
+    TEILE = ("cues", "streifen", "ring")
 
     def __init__(self, tempo=1.0):
         super().__init__(tempo)
@@ -115,13 +118,19 @@ class Standby(Lauflicht):
         an = dict.fromkeys(PLAN, 0)
         cues, weg, luecke = self.ziel(t)
         seite = self.zaehler % 2
-        punkt = int(weg) + self._misch(f"punkt{seite}", weg - int(weg))
-        ring = 1 + (int(luecke) + self._misch("ring", luecke - int(luecke))) % 48
-        for n, hell in zip(_REIHE, cues):
-            an[0x90, n] = an[0x91, n] = 127 * self._misch(n, hell)
+        punkt = int(weg) + self._misch(f"punkt{seite}", weg - int(weg)) if self.PUNKTE_WEICH else round(weg)
+        ring = 1 + (int(luecke) + (self._misch("ring", luecke - int(luecke)) if self.RING_WEICH else 0)) % 48
+        if "cues" in self.TEILE:
+            for n, hell in zip(_REIHE, cues):       # hart: zwischen zwei Tasten leuchten kurz beide
+                an[0x90, n] = an[0x91, n] = 127 * (self._misch(n, hell) if self.CUES_WEICH else hell > 0.35)
         for d in (0, 1):
-            an[0xB0 | d, 0x0A] = 26 + punkt if seite else 25 - punkt    # abwechselnd der rechte und der linke Punkt
-            an[0xB0 | d, 0x39] = ring
+            if "streifen" in self.TEILE:
+                if self.ZWEI_PUNKTE:                # abwechselnd der rechte und der linke Punkt
+                    an[0xB0 | d, 0x0A] = 26 + punkt if seite else 25 - punkt
+                else:                               # ein Punkt gleitet ueber den ganzen Streifen
+                    an[0xB0 | d, 0x0A] = 21 + round(weg / 4 * 9)
+            if "ring" in self.TEILE:
+                an[0xB0 | d, 0x39] = ring
         return an
 
 
