@@ -118,7 +118,7 @@ class Controller:
 
     def signale(self, zeit):
         alles, self.post = self.post, []
-        return alles
+        return [(*x, zeit)[:4] for x in alles]
 
 
 class TrackendeTest(unittest.TestCase):
@@ -292,7 +292,7 @@ class TrackendeTest(unittest.TestCase):
                 self.spiele(60, 120, tempo=tempo)       # 60 s sichtbar, dann minimiert bei 80 s Rest
                 self.s.sichtbar = False
                 log = self.warte(80 / tempo + 5)
-                self.assertAlmostEqual(log[0][0], 80 / tempo - 20, delta=2)
+                self.assertAlmostEqual(log[0][0], 80 / tempo - 22, delta=1.5)     # zwei Sekunden Vorlauf
                 self.assertGreater(len(log), 40)
                 self.assertAlmostEqual(log[-1][0], 80 / tempo, delta=2)     # hoert am Ende auf
                 self.assertEqual(log[-1][1], 10)
@@ -305,6 +305,14 @@ class TrackendeTest(unittest.TestCase):
         self.c.post = [(0, t.NADEL, 100), (0, t.PLAY, 127)]     # 100/127 = 42 s vor dem Ende
         log = self.warte(50)
         self.assertAlmostEqual(log[0][0], 22.5, delta=2)
+
+    def test_zeit_des_tastendrucks_zaehlt(self):
+        self.spiele(60, 100)
+        self.s.sichtbar = False
+        self.warte(3)
+        self.c.post = [(0, t.NADEL, 100, self.zeit - 0.9)]      # kam schon vor 0,9 s an
+        self.w.schritt(self.zeit)
+        self.assertAlmostEqual(self.w.schaetzer[0].position(self.zeit), 100 / 127 * 200 + 0.9, delta=0.15)
 
     def test_minimiert_neuer_song(self):
         self.spiele(60, 100)
@@ -333,7 +341,9 @@ class TrackendeTest(unittest.TestCase):
         self.s.sichtbar = False
         self.warte(25)
         self.s.sichtbar = True
-        self.assertEqual([x for x in self.spiele(60, 90) if x[1] == 0], [])
+        self.spiele(60, 61)                             # eine halbe Sekunde gilt das Bild noch nicht
+        self.assertEqual(self.st.log[-1], (0, 4))       # danach sofort die echte Stufe
+        self.assertEqual([x for x in self.spiele(61, 90) if x[1] == 0], [])
 
     def test_rechtes_deck(self):
         self.laenge = [200, 200]

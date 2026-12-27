@@ -26,6 +26,7 @@ HELL = rb"[\xd2-\xff]{3}."                      # ein (fast) weisser Bildpunkt, 
 LAUF = re.compile(rb"(?:" + HELL + rb"){5,30}", re.S)
 RAND = 0.93                                     # Mitte des Rahmens, 1 = Kante des Ausschnitts
 PAUSE = 1.25                                    # laengste gemessene Pause zwischen zwei Blitzen: 1,05 s
+VORSICHT = 2                                    # geschaetzt lieber etwas frueher warnen (Nadelsuche: 1/127 des Songs)
 STUFEN = 10                                     # Streifen am DDJ-S1
 
 
@@ -187,6 +188,7 @@ class Schaetzer:
     def __init__(self):
         self.lied, self.laenge, self.ort, self.um, self.tempo = None, 0, None, 0.0, 1.0
         self.laeuft, self.sicher, self.anker, self.play_um = False, True, None, -9.0
+        self.bild_um = -99.0                    # zuletzt vom Bild abgelesen
 
     def song(self, t, lied, laenge, gespielt):
         """Neuer Song auf dem Deck: Anfang, steht."""
@@ -228,7 +230,7 @@ class Schaetzer:
             self.anker = self.anker or (t, ort)
             if t - self.anker[0] > 15:
                 self.tempo = min(1.6, max(0.5, (ort - self.anker[1]) / (t - self.anker[0])))
-        self.sicher = True
+        self.sicher, self.bild_um = True, t
 
     def taste(self, t, signal, wert):
         """Ein Signal vom Controller."""
@@ -404,7 +406,7 @@ if os.name == "nt":
             if art == 0x3C3 and a:
                 s, n = a & 0xFF, a >> 8 & 0x7F
                 if s & 0x0F < 2 and (s & 0xF0, n) in WICHTIG:
-                    self.post.put((s & 0x0F, (s & 0xF0, n), a >> 16 & 0x7F))
+                    self.post.put((s & 0x0F, (s & 0xF0, n), a >> 16 & 0x7F, time.monotonic()))
             elif art == 0x3C2:
                 self.offen = False                      # abgezogen
 
@@ -439,6 +441,7 @@ class Warnung:
         self.zuletzt = None                             # Ergebnis des letzten Aufblendens, fuer die Fehlersuche
         self.hinweis_ab, self.teller = [None, None], [None, None]
         self.weiss_um, self.lange = [None, None], [0, 0]
+        self.sichtbar_ab = 0
         self.marke_ab = self.blick_ab = self.malen_ab = 0
         self.stand = ""
 
@@ -468,8 +471,8 @@ class Warnung:
                 self.lieder, self.suche_ab, self.suche_alle = songs, 0, 2       # neuer Song: gleich wieder suchen
             for z, x in zip(self.schaetzer, songs):
                 z.song(t, *(x or (None, 0, False)))
-        for i, signal, wert in self.controller.signale(t):
-            self.schaetzer[i].taste(t, signal, wert)
+        for i, signal, wert, wann in self.controller.signale(t):
+            self.schaetzer[i].taste(min(wann, t), signal, wert)     # Zeit des Tastendrucks, nicht der Abfrage
         if messen:
             for z, x in zip(self.schaetzer, songs):
                 z.markiert(t, bool(x and x[2]))
@@ -525,7 +528,8 @@ class Warnung:
         if stelle is not None:                          # nicht zu sehen: weiterzaehlen
             d.anteil = stelle / laenge
             d.rest = (laenge - stelle) / z.tempo
-            self.eigen[i] = z.laeuft and 0 < d.rest <= self.sekunden
+            vorlauf = 0 if t - z.bild_um < 4 else VORSICHT      # gerade erst abgelesen: genau
+            self.eigen[i] = z.laeuft and 0 < d.rest <= self.sekunden + vorlauf
 
     def _setze(self, i, stufe):
         if self.gesendet[i] != stufe:
@@ -613,10 +617,13 @@ class Warnung:
     def _positionen(self, t, laengen):
         lage = self.fenster.lage()
         if not lage:
+            self.sichtbar_ab = t + 0.5
             self.stand = "Trackende-Warnung schätzt: Serato ist nicht sichtbar"
             return [None, None]
         x, y, breite, hoehe = lage
         orte = [None, None]
+        if t < self.sichtbar_ab:                        # gerade aufgetaucht: noch das alte Bild
+            return orte
         if any(laengen) and not self.fenster.frei(x + breite // 2, y + hoehe // 5):
             if t >= self.malen_ab:
                 nah = any(d.rest is not None and d.rest < self.sekunden + 20 for d in self.decks)
