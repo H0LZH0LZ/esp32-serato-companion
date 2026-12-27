@@ -14,6 +14,7 @@ Auftrag, Erkenntnisse und Reihenfolge stehen in [`STARTAUFTRAG.md`](STARTAUFTRAG
 - **Standby-Licht** (`laptop/lauflicht.py`, Klasse `StandbyTastenAn`, vom Nutzer in vielen Runden ausgesucht und am Gerät bestätigt, nicht ohne Wunsch ändern): nach 3 Minuten ohne laufenden Song oder mit `laptop/standby.bat`. Roter Punkt wandert, Hot Cues wandern mit, vier stehende Bögen, PLAY und CUE an. Nie Bilder, die nach laufendem Song aussehen (Ring 1 bis 48, von links gefüllter Streifen).
 - **Lichter zurückstellen:** Serato schickt Lichter nur bei Änderungen und sie lassen sich nicht mitlesen. Darum nur Lichter anfassen, die das Programm selbst wiederherstellen kann (Hot Cues aus der Musikdatei, `laptop/hotcues.py`), alle anderen in Ruhe lassen.
 - **C.F. REV** blinkt als Lebenszeichen, im Standby genau mit Hot Cue 3, sonst halb so oft. Der echte Schalter hat Vorrang. Fällt das Programm aus, schaltet `laptop/waechter.py` das Licht aus.
+- **Trackende:** Nur die Nadelsuche blinkt. Das Mitblinken der Jogwheels sah für den Nutzer komisch aus und ist standardmäßig aus (`--mit-ring`).
 - **VINYL** lässt sich vom PC aus nicht umschalten, nur das Licht. Nicht einbauen, die Anzeige wäre falsch.
 - **Neu starten:** `companion.py --ende` beendet geordnet, der Wächter startet es nach etwa 30 Sekunden neu. Nicht hart beenden, sonst bleiben Lichter stehen.
 

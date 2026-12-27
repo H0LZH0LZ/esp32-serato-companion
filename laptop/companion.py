@@ -114,7 +114,7 @@ def main():
                    help="Lauflicht am DDJ-S1 nach so vielen Minuten ohne Song, 0 = aus")
     p.add_argument("--original", action="store_true", help="in Pausen die Startanimation des DDJ-S1 statt des ruhigen Lichts")
     p.add_argument("--ohne-zeichen", action="store_true", help="C.F. REV nicht als Lebenszeichen blinken lassen")
-    p.add_argument("--ohne-ring", action="store_true", help="am Trackende nur die Nadelsuche blinken lassen, nicht die Jogwheels")
+    p.add_argument("--mit-ring", action="store_true", help="am Trackende auch die Jogwheels blinken lassen, nicht nur die Nadelsuche")
     p.add_argument("--standby", action="store_true", help="dem laufenden Programm sagen: Standby-Licht sofort starten")
     p.add_argument("--ende", action="store_true", help="das laufende Programm geordnet beenden, seine Lichter gehen aus")
     p.add_argument("--datenbank", help="Pfad zu master.sqlite")
@@ -146,7 +146,7 @@ def main():
     c.pruefen()
     d = anzeige.Anzeige(c.fuer_gaeste, c.info.bild, a.display)
     d.starten()
-    ende = trackende.Warnung(c.auf_den_decks, a.warnung, pause=a.pause, ring=not a.ohne_ring, zeichen=not a.ohne_zeichen,
+    ende = trackende.Warnung(c.auf_den_decks, a.warnung, pause=a.pause, ring=a.mit_ring, zeichen=not a.ohne_zeichen,
                              original=a.original, ausloeser=standby.geklingelt if os.name == "nt" else None,
                              cues=c.hotcues, hoeren=c.gehoert.melden)
     if (a.warnung > 0 or a.pause > 0) and os.name == "nt":

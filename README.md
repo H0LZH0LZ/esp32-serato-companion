@@ -65,7 +65,7 @@ Zum Aufspielen neuer Firmware das Programm am PC beenden, sonst ist der Anschlus
 - **Serato minimiert oder verdeckt:** Die Warnung kommt trotzdem, der Streifen blinkt dann in eigenem Takt. Ein verdecktes Fenster liest das Programm unsichtbar ab. Bei minimiertem Serato zählt es von der letzten Position weiter und hört den Controller mit.
 - **Kurzes Aufblenden:** Ist die Position bei minimiertem Serato unbekannt oder nach Hot Cues und Loops unsicher, erscheint Serato für etwa eine Viertel- bis eine Sekunde. Das passiert nur, wenn drei Sekunden lang niemand Maus, Tastatur oder Touch benutzt hat.
 - **Wird der PC gerade benutzt,** bittet der Streifen um einen Blick: drei langsame Blinker alle 20 Sekunden, oder langsames Blinken am geschätzten Ende. Serato einmal kurz öffnen genügt.
-- **Jogwheels:** Ihre Ringe blitzen mit, abschalten mit `--ohne-ring`. Am Gerät noch nicht geprüft.
+- Auf Wunsch blitzen die Jogwheels mit: `--mit-ring`
 - Ist der Rahmen nicht lesbar oder die Warnung in Serato ausgeschaltet, blinkt der Streifen in eigenem Takt nach der Positionsmarke.
 - Ausschalten: `laptop/start.bat --warnung 0`
 - **Stand:** mit sichtbarem Serato am DDJ-S1 vom Nutzer bestätigt, links und rechts. Minimiert nur in Tests geprüft.
