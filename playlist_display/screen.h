@@ -19,6 +19,7 @@ struct View {
   }
   int  lang = 0;            // 0 Englisch, 1 Deutsch, 2 Spanisch (KEY kurz schaltet weiter)
   const uint16_t* cover = nullptr;     // Cover des laufenden Songs, COVER_SIZE im Quadrat
+  bool covers = true;       // ohne ein einziges Cover (kein Internet am PC) entfaellt das Feld mit dem Platzhalter
   int  step = 0;            // 0 QR-Code mit playlist.local, 1 QR-Code mit IP-Adresse, 2 Cover oder Platzhalter
   uint32_t turned = 0;
   bool fixed = false;       // das Bild links bleibt stehen (BOOT lang)
@@ -32,7 +33,7 @@ struct View {
     const uint32_t age = ms - turned;
     if (age < every || (motion == Motion::Run && age < most)) return false;
     turned = ms;
-    step = (step + 1) % (title.empty() && artist.empty() ? 2 : 3);
+    step = (step + 1) % (!covers || (title.empty() && artist.empty()) ? 2 : 3);
     return !song;
   }
   int  tone = 0;            // Hintergrund, KEY lang schaltet weiter: 0 schwarz, 1 grau, 2 weiss, 3 grau und wieder schwarz

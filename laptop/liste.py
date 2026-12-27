@@ -90,10 +90,10 @@ def bilde(eintraege, beobachtet, name, jetzt, gehoert={}):
             continue    # vorgehoert oder gerade erst gestartet
         if doppelt:
             if marke - songs[-1][2] > (e.laenge or LAENGE_UNBEKANNT):       # spaeter noch einmal gespielt: neueste Zeit
-                songs[-1][1] = Song(e.id, zeit, *info)
+                songs[-1][1] = Song(e.id, marke if g else zeit, *info)
             songs[-1][2:] = [zeit, e]
         else:
-            songs.append([schluessel, Song(e.id, zeit, *info), zeit, e])
+            songs.append([schluessel, Song(e.id, marke if g else zeit, *info), zeit, e])     # gezeigt wird der echte Beginn
         frei = zeit + (e.laenge or LAENGE_UNBEKANNT) - UEBERGANG
         if e.ende:
             frei = min(frei, e.ende)

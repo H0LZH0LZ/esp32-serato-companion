@@ -391,6 +391,9 @@ class BildTest(unittest.TestCase):
             ist = subprocess.run([HOST, "taste", *map(str, zeiten)], capture_output=True, text=True).stdout
             self.assertEqual(ist, soll, zeiten)
 
+    def test_ohne_internet_kein_platzhalter(self):
+        self.assertEqual(subprocess.run([HOST, "cover"], capture_output=True, text=True).stdout.strip(), "gut")
+
     def test_bild_festhalten(self):
         self.assertEqual(subprocess.run([HOST, "fest"], capture_output=True, text=True).stdout.strip(), "gut")
 

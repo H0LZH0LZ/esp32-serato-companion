@@ -5,7 +5,7 @@ In DJ-Bibliotheken stehen im Titel oft eigene Kommentare ("- schnell"), Reste vo
 bei Apple (iTunes). Am liebsten ein sicherer Treffer: Titel UND Interpret kommen im Text aus
 Serato vor und die Laenge passt. Gibt es keinen, gilt der aehnlichste (Wunsch des Nutzers).
 Nur wenn gar nichts aehnlich ist, bleibt der aufgeraeumte eigene Titel stehen.
-Cover aus den Musikdateien nutzt das Programm bewusst nicht: Sie sind oft falsch (Hinweis des Nutzers).
+Bewusst nicht genutzt: Cover aus den Musikdateien, sie sind oft falsch, und Fotos der Interpreten (Wunsch des Nutzers).
 
 An die Suche gehen nur Titel und Interpret, sonst nichts.
 """
@@ -23,7 +23,8 @@ import urllib.request
 
 COVER = 160                     # Kantenlaenge in Punkten
 MAX_COVER = 30000               # Bytes
-STAND = 2                       # nach Verbesserungen erhoehen: Songs ohne Cover werden dann noch einmal gesucht
+STAND = 3                       # nach Verbesserungen erhoehen: Songs ohne Cover werden dann noch einmal gesucht
+VORRAT_PAUSE = 4                # Sekunden zwischen zwei Songs beim Vorladen, damit die Dienste nicht ueberlastet werden
 NOCHMAL = 7 * 24 * 3600         # nicht gefunden: nach einer Woche wieder suchen
 
 # Zusaetze, die nicht zum Song gehoeren
@@ -132,9 +133,16 @@ def verschrieben(interpret, titel, laenge, treffer):
 
 
 def grobe_anfragen(interpret, titel):
-    """Zweiter Versuch: nur der erste Interpret, dann nur der Titel. Hier zaehlen nur sichere Treffer."""
-    erster = re.split(r"\s*(?:,|&)\s*", interpret)[0]
-    return [t for t in dict.fromkeys((f"{erster} {titel}".strip(), titel)) if interpret and t]
+    """Zweiter Versuch, vereinfacht: nur der erste Interpret, ohne Klammern und Zusaetze. Hier zaehlen nur sichere Treffer."""
+    erster = lambda t: re.split(r"\s*(?:,|&|\s(?:feat|ft)\.?\s)\s*", t, flags=re.I)[0]
+    glatt = lambda t: re.sub(r"\s+", " ", re.sub(r"[(\[{][^)\]}]*[)\]}]|\s+[-–—|]?\s*\b(bachata|salsa|merengue|kizomba)\s*$", " ", t, flags=re.I)).strip()
+    teile = [glatt(t) for t in re.split(r"\s+[-–—|·/]\s+", titel)]
+    teile = [t for t in teile if t]
+    if interpret:
+        liste = [f"{erster(interpret)} {titel}", titel, f"{glatt(erster(interpret))} {glatt(titel)}"] + [f"{glatt(erster(interpret))} {t}" for t in teile[:2]]
+    else:                                   # "Titel · Interpret, Interpret" oder "Interpret - Titel"
+        liste = [f"{teile[0]} {erster(teile[1])}", f"{erster(teile[0])} {teile[1]}"] if len(teile) > 1 else teile
+    return [t.strip() for t in dict.fromkeys(liste) if t.strip()][:5]
 
 
 def anfragen(interpret, titel):
@@ -239,6 +247,7 @@ class Songinfo:
         self.datei = os.path.join(ordner, "songs.json")
         self.schloss = threading.Lock()
         self.offen = {}         # Schluessel -> Eintrag, neueste zuletzt
+        self.vorrat = []        # Songs der Sammlung zum Vorladen fuer Abende ohne Internet, wichtigste zuletzt
         self.wecker = threading.Event()
         try:
             with open(self.datei, encoding="utf-8") as f:
@@ -273,11 +282,21 @@ class Songinfo:
 
     def _lauf(self):
         while True:
-            self.wecker.wait()
+            self.wecker.wait(VORRAT_PAUSE if self.vorrat else None)
             self.wecker.clear()
+            if not self.offen and self.vorrat:
+                self._nachschub()
             while self.offen:
                 if not self.eins():
                     time.sleep(30)      # kein Internet: spaeter weiter
+
+    def _nachschub(self):
+        """Den naechsten noch unbekannten Song der Sammlung vormerken. Songs vom Abend gehen immer vor."""
+        while self.vorrat:
+            e = self.vorrat.pop()
+            if self._schluessel(e) not in self.bekannt:
+                self.vormerken([e])
+                return
 
     def eins(self):
         """Den neuesten offenen Song suchen. False: Internet nicht erreichbar."""
@@ -286,7 +305,8 @@ class Songinfo:
                 return True
             k, e = list(self.offen.items())[-1]
         try:
-            r = suche(self.netz, *aufraeumen(e.interpret, e.titel), e.laenge)
+            wer, was = aufraeumen(e.interpret, e.titel)
+            r = suche(self.netz, wer, was, e.laenge)
             cover = self._cover(r["cover"]) if r and r["cover"] else ""
         except OSError:                 # auch Zeitueberschreitung und HTTP-Fehler
             return False

@@ -166,6 +166,23 @@ class AnzeigeTest(unittest.TestCase):
         self.assertEqual((offen, a.verbunden), (["COM99", "zu"], None))
 
 
+class VorladenTest(unittest.TestCase):
+    def test_vorrat_haelt_den_abend_nicht_auf(self):
+        with tempfile.TemporaryDirectory() as ordner:
+            i = songinfo.Songinfo(ordner, None, lambda: T)
+            i.bekannt["A\tBekannt\t240"] = {"titel": "x", "interpret": "y", "cover": "0", "zeit": T, "stand": songinfo.STAND}
+            i.vorrat = [e(1, T, t="Selten"), e(2, T, t="Oft"), e(3, T, t="Bekannt")]
+            i._nachschub()
+            self.assertEqual([x.titel for x in i.offen.values()], ["Oft"])      # Bekanntes uebersprungen, Wichtiges zuerst
+            i.vormerken([e(4, T, t="Laeuft gerade")])
+            self.assertEqual(list(i.offen.values())[-1].titel, "Laeuft gerade")  # der neueste kommt als naechstes dran
+
+    def test_sucht_vereinfacht(self):
+        g = songinfo.grobe_anfragen
+        self.assertEqual(g("", "Song Eins · Erste Person, Zweite Person")[0], "Song Eins Erste Person")
+        self.assertIn("Erste Person Song Eins", g("Erste Person, Zweite Person", "Song Eins (Official Video) Bachata"))
+
+
 class HoerenTest(unittest.TestCase):
     """Zwei Decks und ein Mixer: Was sieht das Publikum?"""
 
@@ -238,6 +255,14 @@ class HoerenTest(unittest.TestCase):
         self.spiele(600, (1, False, True), (None, False, True))
         self.assertEqual(self.sicht(a), (None, []))
 
+    def test_alte_nummer_beim_laden(self):
+        a, b = e(1, T), e(2, T + 60)
+        self.spiele(100, (1, True, True), (None, False, True))
+        self.spiele(100, (1, False, True), (2, True, True))
+        self.spiele(2, (1, True, True), (2, True, True))            # neuer Song auf Deck 1, Serato meldet noch den alten
+        self.spiele(60, (3, True, True), (2, True, True))
+        self.assertEqual((self.h.stand()[1].beginn, self.h.stand()[1].frueher), (T + 1, 0))
+
     def test_fuenf_sekunden(self):
         a, b = e(1, T, gespielt=False), e(2, T + 60, gespielt=False)
         self.spiele(100, (1, True, True), (None, False, True))
@@ -288,7 +313,7 @@ class HoerenTest(unittest.TestCase):
         self.assertEqual(self.sicht(a, stand=leser.stand()), (None, [1]))
         self.h = hoeren.Hoeren(self.datei, lambda: self.jetzt)
         self.assertEqual(self.sicht(a), (None, [1]))
-        self.spiele(3, (1, True, True), (None, False, True))        # derselbe Song laeuft noch
+        self.spiele(5, (1, True, True), (None, False, True))        # derselbe Song laeuft noch
         self.assertEqual(self.sicht(a), (1, []))
 
     def test_programm_startet_mitten_im_song(self):

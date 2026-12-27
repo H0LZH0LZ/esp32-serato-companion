@@ -99,6 +99,17 @@ class Verlauf:
             time.sleep(0.05)
         return None     # Serato raeumt gerade auf, beim naechsten Mal wieder
 
+    def sammlung(self):
+        """Alle Songs der Bibliothek fuer das Vorladen, oft gespielte zuletzt. Nur Titel, Interpret und Laenge."""
+        self._lesen(_bytes(self.pfad), self._wal())
+        c = sqlite3.connect(os.path.join(self._tmp.name, "kopie.sqlite"))
+        try:
+            zeilen = c.execute("SELECT artist, name, file_name, length_ms FROM asset WHERE type='audio' OR type IS NULL OR type<>'video' "
+                               "ORDER BY dj_play_count, id").fetchall()
+        finally:
+            c.close()
+        return [Eintrag(0, False, 0, 0, (a or "").strip(), (n or "").strip() or _dateiname(d), (l or 0) // 1000) for a, n, d, l in zeilen]
+
     def _kopf(self):
         try:
             return _bytes(self.pfad + "-wal", 32)

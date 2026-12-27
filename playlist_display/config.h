@@ -1,5 +1,6 @@
 // Feste Vorgaben
 #pragma once
+#include <stddef.h>
 #include <stdint.h>
 
 #define FIRMWARE_VERSION "0.1.0"

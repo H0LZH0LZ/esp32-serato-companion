@@ -173,7 +173,7 @@ Motion draw(uint16_t* picture, const View& v) {
   // Links QR-Code oder Cover im selben Feld, damit der Text beim Wechsel nicht springt.
   // Um den Code bleibt der Hintergrund frei, das ist der ruhige Rand
   constexpr int BOX = 139, X0 = 8, Y0 = (H - BOX) / 2, M = 5, OFF = (BOX - QR_WIFI_SIZE * M) / 2;
-  const bool art = v.step == 2 && !none;
+  const bool art = v.step == 2 && !none && v.covers;
   if (art && v.cover) {
     for (int y = 0; y < BOX; y++) for (int x = 0; x < BOX; x++) {      // verkleinern: zwischen vier Punkten mitteln
       const int fx = x * (COVER_SIZE - 1) * 16 / (BOX - 1), fy = y * (COVER_SIZE - 1) * 16 / (BOX - 1);

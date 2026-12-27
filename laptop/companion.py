@@ -107,6 +107,7 @@ def main():
     p = argparse.ArgumentParser(description="Schickt die Playlist aus Serato DJ Pro an das ESP32-Display")
     p.add_argument("--display", metavar="COM9", help="Anschluss des Displays, sonst automatisch")
     p.add_argument("--ohne-internet", action="store_true", help="Titel nicht abgleichen, keine Cover holen")
+    p.add_argument("--vorladen", action="store_true", help="Titel und Cover der ganzen Sammlung nach und nach vorab holen, fuer Abende ohne Internet")
     p.add_argument("--warnung", type=int, default=20, metavar="SEKUNDEN",
                    help="Nadelsuche am DDJ-S1 blinkt so lange vor dem Trackende, 0 = aus")
     p.add_argument("--pause", type=float, default=3, metavar="MINUTEN",
@@ -136,6 +137,11 @@ def main():
     leise()
     quelle = verlauf.Verlauf(a.datenbank)
     c = Companion(quelle, netz=None if a.ohne_internet else songinfo.Netz())
+    if a.vorladen and not a.ohne_internet:
+        try:
+            c.info.vorrat = quelle.sammlung()
+        except Exception as e:
+            print("Vorladen geht nicht:", type(e).__name__, e, flush=True)
     c.info.starten()
     c.pruefen()
     d = anzeige.Anzeige(c.fuer_gaeste, c.info.bild, a.display)
