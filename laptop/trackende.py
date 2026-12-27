@@ -414,20 +414,29 @@ if os.name == "nt":
 
         def __init__(self):
             self.post, self.offen, self.versuch, self.beruehrt = queue.SimpleQueue(), False, 0.0, 0.0
-            self.da_um, self.cf_rev = 0.0, False
+            self.da_um, self.cf_rev, self.rand = 0.0, False, []
             self.rueckruf = ctypes.WINFUNCTYPE(None, _H, w.UINT, _H, _H, _H)(self._empfang)
 
         def _empfang(self, h, art, nutzer, a, b):       # laeuft in einem Thread von Windows: nur vormerken
             if art == 0x3C3 and a:
                 s, n = a & 0xFF, a >> 8 & 0x7F
-                if s < 0xF0 and (s & 0xF0, n) not in ((0xB0, 0x01), (0xB0, 0x21)):  # das Jogwheel zittert schon beim Vorbeigehen
-                    self.beruehrt = time.monotonic()
+                if s < 0xF0:
+                    self._geweckt(time.monotonic(), s in (0xB0, 0xB1) and n in (0x01, 0x21))
                 if (s, n) == CF_SCHALTER:
                     self.cf_rev = bool(a >> 16 & 0x7F)
                 if s & 0x0F < 2 and (s & 0xF0, n) in WICHTIG:
                     self.post.put((s & 0x0F, (s & 0xF0, n), a >> 16 & 0x7F, time.monotonic()))
             elif art == 0x3C2:
                 self.offen = False                      # abgezogen
+
+        def _geweckt(self, t, rand):
+            """Jede Taste, jeder Regler und der Druck auf den Teller zaehlen sofort. Der Rand des Jogwheels zittert
+            schon beim Vorbeigehen: erst ab 8 Signalen in einer halben Sekunde, also wenn jemand wirklich dreht."""
+            if rand:
+                self.rand = [x for x in self.rand if t - x < 0.5] + [t]
+                if len(self.rand) < 8:
+                    return
+            self.beruehrt = t
 
         def signale(self, t):
             if self.offen and t >= self.da_um:          # abgezogen? Dann spaeter neu oeffnen

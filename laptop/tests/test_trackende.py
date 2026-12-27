@@ -305,6 +305,19 @@ class TrackendeTest(unittest.TestCase):
             folge.append(c.cf_rev)
         self.assertEqual(folge, [True, True, False])    # der Schalter hat Vorrang, bis er zurueckgelegt wird
 
+    def test_beruehrung_beendet_standby(self):
+        def weckt(*signale):
+            c = t.Controller()
+            for x in signale:
+                c._empfang(None, 0x3C3, None, x, 0)
+            return c.beruehrt > 0
+        # PLAY, Teller gedrueckt links und rechts, EQ, Crossfader-Schalter, Browse, FX, Nadelsuche
+        for x in (0x7F0B90, 0x7F3690, 0x7F3691, 0x4007B0, 0x0165B4, 0x0140B4, 0x7F4092, 0x2003B1):
+            self.assertTrue(weckt(x), hex(x))
+        self.assertFalse(weckt(*[0x4001B0, 0x0121B0] * 2))      # Rand zittert nur
+        self.assertTrue(weckt(*[0x4001B1, 0x0521B1] * 4))       # jemand dreht am Rand
+        self.assertFalse(weckt(0xF8))                           # Takt oder Ruhesignal des Geraets
+
     def test_standby_ist_ruhig(self):
         import lauflicht
         for art in (lauflicht.Standby, lauflicht.StandbyPunktWeich, lauflicht.StandbyTastenAn, lauflicht.StandbyWelle):
