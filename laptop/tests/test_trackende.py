@@ -300,12 +300,13 @@ class TrackendeTest(unittest.TestCase):
         l = lauflicht.StandbyTastenAn()
         for x in range(0, 9000, 7):                     # genau im Takt von Hot Cue 3, egal wann das Standby-Licht begann
             z = x / 1000 + 1e-6
-            self.assertEqual(t.lebenszeichen(50 + z, 50 + z, False, 50), l.bild(z)[0x90, 0x2C] > 0, x)
+            self.assertEqual(t.lebenszeichen(50 + z, 50 + z, False, 50, True), l.bild(z)[0x90, 0x2C] > 0, x)
         for x in range(0, 46):                          # Beginn des Standby: beide erst dunkel, dann gemeinsam an
-            self.assertFalse(t.lebenszeichen(50 + x / 100, 50, False, 50) or l.bild(x / 100)[0x90, 0x2C], x)
-        self.assertTrue(t.lebenszeichen(50.5, 50, False, 50) and l.bild(0.5)[0x90, 0x2C])
+            self.assertFalse(t.lebenszeichen(50 + x / 100, 50, False, 50, True) or l.bild(x / 100)[0x90, 0x2C], x)
+        self.assertTrue(t.lebenszeichen(50.5, 50, False, 50, True) and l.bild(0.5)[0x90, 0x2C])
         wechsel = [an(x / 100) for x in range(1400)]
-        self.assertEqual(sum(a != b for a, b in zip(wechsel, wechsel[1:])), 20)     # normaler Betrieb: 10 Mal in 14 s
+        self.assertEqual(sum(a != b for a, b in zip(wechsel, wechsel[1:])), 10)     # normaler Betrieb: 5 Mal in 14 s
+        self.assertFalse(any(t.lebenszeichen(50 + x / 100, 50, False, 50) for x in range(93)))      # nach dem Aufwecken erst dunkel
         self.assertFalse(an(100, gearbeitet=93))        # Programm haengt: kein Zeichen
         self.assertFalse(an(0, gearbeitet=float("-inf")))
         self.assertTrue(an(0, rev=True))                # Schalter umgelegt: Licht bleibt an

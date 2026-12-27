@@ -190,12 +190,13 @@ def ringwert(ort):
     return 1 + int(ort / 1.8 % 1 * 48) % 48
 
 
-def lebenszeichen(t, gearbeitet, cf_rev, ab=0.0):
+def lebenszeichen(t, gearbeitet, cf_rev, ab=0.0, standby=False):
     """Licht von C.F. REV: an und aus, solange das Programm arbeitet. gearbeitet = letzter gelungener Durchgang.
-    Im Takt von Hot Cue 3 im Standby-Licht (je Weg des Punkts die Schritte 3 bis 6 von 9), ab = Beginn dieses Lichts."""
+    Im Standby im Takt von Hot Cue 3 (je Weg des Punkts die Schritte 3 bis 6 von 9), sonst halb so schnell.
+    ab = letzter Wechsel zwischen beiden: Danach ist es immer erst dunkel."""
     if cf_rev:
         return True                             # Crossfader ist umgedreht: durchgehend an, wie von Serato
-    return t - gearbeitet < 6 and 3 <= (t - ab) / StandbyTastenAn.PUNKT * 18 % 9 < 7
+    return t - gearbeitet < 6 and 3 <= (t - ab) / StandbyTastenAn.PUNKT * (18 if standby else 9) % 9 < 7
 
 
 class Schaetzer:
@@ -498,6 +499,7 @@ class Warnung:
         self.marke_ab = self.blick_ab = self.malen_ab = 0
         self.stand = ""
         self.faeden, self.schluss, self.ring_fremd, self.jetzt = [], False, [False, False], 0.0
+        self.takt = (0.0, False)                        # C.F. REV: Beginn und ob im Takt des Standby-Lichts
         self.cues = cues                                # Deck -> Nummern der Hot Cues im geladenen Song
         self.ausloeser = ausloeser                      # liefert True, wenn jemand das Standby-Licht von Hand startet
         self.zeichen, self.gearbeitet = zeichen, float("-inf")
@@ -512,7 +514,7 @@ class Warnung:
     def _zeigen(self):
         alt = None
         while not self.schluss:
-            an = lebenszeichen(time.monotonic(), self.gearbeitet, self.controller.cf_rev, self.licht_ab)
+            an = lebenszeichen(time.monotonic(), self.gearbeitet, self.controller.cf_rev, *self.takt)
             if an != alt:
                 alt = an if self.streifen.sende(*CF_REV, 127 * an) else None
             time.sleep(0.015 if alt is not None else 1)          # nicht verbunden: gemaechlich weiterversuchen
@@ -620,7 +622,7 @@ class Warnung:
                      for l, z in zip(self.lange, self.schaetzer))
         if self.pause.zeigen(t, spielt, self.controller.beruehrt):
             if not self.licht:
-                self.licht, self.licht_ab = self.art(), t
+                self.licht, self.licht_ab, self.takt = self.art(), t, (t, True)
             for s, n, w in self.licht.aenderungen(t - self.licht_ab):
                 self.streifen.sende(s, n, w)
         elif self.licht:
@@ -636,7 +638,7 @@ class Warnung:
             self.streifen.setze(i, d.stufe())
             self._ring_zurueck(i)
         self.nachziehen = [t + 60, t + 60]
-        self.licht = None
+        self.licht, self.takt = None, (t, False)
 
     def beenden(self):
         """Geordnet aufhoeren: kein eigenes Licht bleibt stehen."""
