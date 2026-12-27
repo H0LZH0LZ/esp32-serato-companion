@@ -22,7 +22,7 @@ main{display:grid;gap:clamp(16px,3vw,40px);padding:clamp(16px,2vw,32px) max(16px
 #jetzt{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--acc);border-radius:var(--rad);padding:clamp(18px,3vw,48px);min-width:0}
 #jetzt p{margin:0;overflow-wrap:anywhere}
 #marke{color:var(--mute);font-weight:600;font-size:clamp(.95rem,1.4vw,1.6rem)}
-#titel{font-weight:800;font-size:clamp(1.75rem,5vw,6rem);line-height:1.1;margin:.25em 0!important;text-wrap:balance}
+#kopfzeile{font-size:clamp(1.75rem,5vw,6rem)} #titel{font-weight:800;line-height:1.1;margin:.25em 0!important;text-wrap:balance}
 #interpret{font-size:clamp(1.2rem,2.6vw,3rem);color:var(--mute)}
 ol{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:var(--rad)} ol:empty{display:none}
 ol{container-type:inline-size}
@@ -33,7 +33,7 @@ li .song{min-width:0;overflow-wrap:anywhere;line-height:1.3} li b{font-weight:70
 .cover{display:block;object-fit:cover;border-radius:3px;background:var(--line)} #cover{float:right;width:clamp(96px,14vw,280px);aspect-ratio:1;margin:0 0 8px 16px}
 #jetzt::after{content:'';display:block;clear:both}
 .stern{width:48px;height:48px;padding:0;border:0;border-radius:var(--rad);background:transparent;color:var(--mute);font-size:28px;line-height:1;cursor:pointer} .stern:hover{background:var(--hov)} .stern svg{display:block;width:28px;height:28px;margin:auto;fill:none;stroke:currentColor;stroke-width:2.200;stroke-linejoin:round} .stern[aria-pressed=true]{color:#d99a00} .stern[aria-pressed=true] svg{fill:currentColor}
-.dienste{display:flex;margin-left:-12px} #jetztmehr{clear:both} #jetzt .dienste{margin:4px -10px -8px -12px} #kopfzeile{display:flex;align-items:flex-start;gap:4px} #titel{min-width:0} #titelstern{flex:none} #titelstern .stern{display:block;width:44px;height:44px;margin:0 -8px 0 0}
+.dienste{display:flex;margin-left:-12px} #jetztmehr{clear:both} #jetzt .dienste{margin:4px -10px -8px -12px} #kopfzeile{display:flex;align-items:flex-start;gap:4px} #titel{min-width:0} #titelstern{flex:none;display:flex;align-items:center;height:1.1em;margin:.25em 0} #titelstern .stern{width:44px;height:44px}
 .dienste a{color:var(--mute);display:grid;place-items:center;width:42px;height:44px;border-radius:50%;opacity:.8} .dienste a:hover{background:var(--hov);color:var(--fg)} .dienste a svg{width:20px;height:20px;display:block}
 @container (min-width:620px){li{grid-template-columns:3em 56px 1fr 214px 48px;padding:8px 12px;font-size:18px} li time{order:0;font-size:17px} li .dienste{order:2;grid-column:auto;margin:0}
 .ohne li{grid-template-columns:3em 1fr 214px 48px} #meineliste li{grid-template-columns:1fr 214px 48px} #meineliste.bild li{grid-template-columns:56px 1fr 214px 48px} #meineliste .dienste,#meineliste.bild .dienste{grid-column:auto}}
@@ -104,6 +104,7 @@ function zeichne(){
   $('liste').replaceChildren(...daten.gespielt.map(g=>{
     return eintrag(g,el('time','',g.zeit),...(mit?[coverbild(g)]:[]))}));
   $('tipp').hidden=!daten.gespielt.length||meine.length>0;
+  anschmiegen();
   $('leer').hidden=daten.gespielt.length>0;
 }
 const $=i=>document.getElementById(i), doc=document.documentElement;
@@ -124,6 +125,10 @@ $('thema').onchange=e=>{thema=e.target.value;merke('thema',thema);darstellung()}
 $('bilder').value=bilder?'an':'aus';
 $('bilder').onchange=e=>{bilder=e.target.value==='an';merke('bilder',e.target.value);if(daten)zeichne()};
 dunkel.addEventListener('change',darstellung);
+function anschmiegen(){                // Titel nur so breit wie seine laengste Zeile, dann steht der Stern direkt daneben
+  const e=$('titel');e.style.width='';const w=document.createRange();w.selectNodeContents(e);
+  const z=[...w.getClientRects()];if(z.length)e.style.width=Math.ceil(Math.max(...z.map(q=>q.right))-e.getBoundingClientRect().left)+1+'px'}
+addEventListener('resize',anschmiegen);document.fonts&&document.fonts.ready.then(anschmiegen);
 function menue(auf){doc.classList.toggle('navopen',auf);$('menuBtn').textContent=auf?'✕':'☰';$('menuBtn').setAttribute('aria-expanded',auf);if(!auf)$('menuBtn').focus()}
 $('menuBtn').onclick=()=>menue(!doc.classList.contains('navopen')); $('shade').onclick=()=>menue(false);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&doc.classList.contains('navopen'))menue(false)});
