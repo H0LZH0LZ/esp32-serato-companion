@@ -285,18 +285,18 @@ class TrackendeTest(unittest.TestCase):
         gesehen = {k for x in range(340) for k, w in l.bild(x / 100).items() if w}
         self.assertEqual(gesehen, set(l.bild(0)))                                       # jedes Licht kommt vor
 
-    def test_eigenes_standby(self):
+    def test_eigenes_standby_ist_ruhig(self):
         import lauflicht
-        l, leer, n = lauflicht.Standby(), 0, 0
-        for x in range(0, 3000, 5):                     # 30 s
+        l, n = lauflicht.Standby(), 0
+        for x in range(0, 6000, 5):                     # 60 s
             b = l.bild(x / 100)
             n += len(l.aenderungen(x / 100))
             for d in (0, 1):
-                cues = [i for i, k in enumerate(lauflicht._REIHE) if b[0x90 | d, k]]
-                self.assertIn(len(cues), (1, 2))        # ein ruhig wanderndes Licht
+                self.assertEqual(sum(b[0x90 | d, k] > 0 for k in lauflicht._REIHE), 1)
                 self.assertTrue(49 <= b[0xB0 | d, 0x39] <= 60)
-                self.assertTrue(0 <= b[0xB0 | d, 0x0A] <= 10)
-        self.assertLess(n / 30, 60)                     # wenige Nachrichten je Sekunde
+            self.assertEqual([b[0x90, k] for k in lauflicht._REIHE], [b[0x91, k] for k in lauflicht._REIHE])   # beide Seiten gleich
+            self.assertEqual(sum(w > 0 for w in b.values()), 6)     # je Seite: eine Taste, Streifen, Ring
+        self.assertLess(n / 60, 10)
 
     def test_durchgelaufener_song_ohne_marke(self):
         """Am Ende verschwindet die Marke: keine Hinweis-Blinker, keine falsche Meldung."""

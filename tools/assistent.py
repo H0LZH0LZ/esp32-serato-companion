@@ -9,6 +9,7 @@
   python tools/assistent.py masterflut dasselbe, aber ununterbrochen gesendet
   python tools/assistent.py ringlage   welcher Wert wo auf dem Ring leuchtet
   python tools/assistent.py streifen   Muster der Nadelsuche
+  python tools/assistent.py streifenmitte  Werte um die Mitte
   python tools/assistent.py standby    eigenes Standby-Licht ansehen
   python tools/assistent.py lauflicht  Lauflicht ansehen, Tempo waehlen
   python tools/assistent.py anzeigen   Pegel, Tempo-Pfeile, Ring am Jogwheel suchen
@@ -497,11 +498,28 @@ class Fenster:
             self.teil_streifen(i + 1)
         self.knoepfe(*[(a, lambda a=a: antwort(a)) for a in ("Dunkel", "Von links gefüllt", "Um die Mitte", "Nur ein Abschnitt", "Ganz voll", "Von rechts gefüllt")])
 
+    # --- Streifen: genaue Werte um die Mitte
+    def teil_streifenmitte(self, i=0):
+        werte = tuple(range(21, 33))
+        if i == len(werte):
+            self.g.sende(0xB0, 0x0A, 0)
+            return self.weiter_teil()
+        w = werte[i]
+        self.kopf.set(f"Streifen um die Mitte ({i + 1} von {len(werte)})")
+        self.text.set("Links ist ein Song geladen und pausiert.\nWie breit leuchtet die MITTE des Streifens links?")
+        self.info.set(f"Wert {w}")
+        self.g.sende(0xB0, 0x0A, w)
+
+        def antwort(a):
+            print("Mitte Wert", w, a, flush=True)
+            self.teil_streifenmitte(i + 1)
+        self.knoepfe(*[(a, lambda a=a: antwort(a)) for a in ("Dunkel", "Schmal", "Mittel", "Breit", "Ganz voll", "Nicht um die Mitte")])
+
     # --- Eigene Standby-Animation ansehen
     def teil_standby(self, takt=1.0):
         self.teil_lauflicht(takt, lauflicht.Standby)
         self.kopf.set("Dein Standby-Licht")
-        self.text.set("Jogwheels viergeteilt, Hot Cues hoch und runter,\nStreifen und Mitte atmen. Wie gefällt es dir?")
+        self.text.set("Ruhige Fassung: Alles atmet langsam gemeinsam.\nWie gefällt es dir?")
 
     # --- Lauflicht ansehen
     def teil_lauflicht(self, takt=1.0, art=Lauflicht):

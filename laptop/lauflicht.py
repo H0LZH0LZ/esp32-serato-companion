@@ -74,40 +74,30 @@ def _pendel(t, dauer):
     return (1 - math.cos(2 * math.pi * t / dauer)) / 2
 
 
-# Mitte, von innen nach aussen: je zwei Lichter, die zusammengehoeren
-_INNEN = [[(0x94, 0x43), (0x94, 0x66)], [(0xB4, 0x69), (0xB4, 0x6B)], [(0x94, 0x54), (0x94, 0x55)], [(0x92, 0x40), (0x93, 0x40)],
-          [(0x94, 0x46), (0x94, 0x47)], [(0x94, 0x45), (0x94, 0x48)], [(0x90, 0x3D), (0x91, 0x3D)]]
-_REIHE = (0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x2F, 0x0C, 0x0B)       # Hot Cue 1 bis 5, REC MODE, CUE, PLAY: von oben nach unten
-STREIFEN_MITTE = None           # Werte des Streifens von der Mitte nach aussen, falls das Geraet das kann
+_REIHE = (0x2A, 0x2B, 0x2C, 0x2D, 0x2E)     # Hot Cue 1 bis 5 von oben nach unten
+# Streifen der Nadelsuche (0A): 0 bis 10 von links, 11 bis 20 von rechts, um 24 bis 28 um die Mitte.
+STREIFEN_MITTE = (22, 24, 26, 28, 30)       # von der Mitte nach aussen, genaue Werte noch zu pruefen
 
 
 class Standby(Lauflicht):
-    """Eigene, ruhige Animation nach den Ideen des Nutzers."""
+    """Ruhiges Licht fuer Pausen nach den Ideen des Nutzers: Alles atmet gemeinsam, links und rechts gleich.
 
-    HOTCUES, MITTE, STREIFEN, RING = 5.0, 6.0, 6.0, 9.6         # Sekunden je Durchgang
+    Hot Cues: ein Licht laeuft langsam hinunter und wieder hinauf. Streifen: von der Mitte nach aussen und
+    zurueck. Jogwheels: viergeteilt, dreht sich kaum merklich. Alle anderen Lichter bleiben dunkel.
+    """
+
+    ATEM, RING = 9.0, 48.0                  # Sekunden: einmal hin und zurueck, eine Umdrehung
 
     def __init__(self, tempo=1.0):
         super().__init__(tempo)
 
     def bild(self, t):
         t, an = t * self.tempo, dict.fromkeys(PLAN, 0)
+        weit = _pendel(t, self.ATEM)
         for d in (0, 1):
-            # Hot Cues: ein Licht laeuft hinunter und wieder hinauf, rechts um eine halbe Runde versetzt
-            p = _pendel(t + d * self.HOTCUES / 2, self.HOTCUES) * (len(_REIHE) - 1)
-            for i, n in enumerate(_REIHE):
-                an[0x90 | d, n] = 127 if abs(p - i) < 0.75 else 0
-            # Jogwheel: vier Abschnitte (Werte 49 bis 60 sind eine Viertelumdrehung), links und rechts gegenlaeufig
-            k = int(t / self.RING * 48) % 12
-            an[0xB0 | d, 0x39] = 49 + (11 - k if d else k)
-            weit = _pendel(t, self.STREIFEN)
-            if STREIFEN_MITTE:
-                an[0xB0 | d, 0x0A] = STREIFEN_MITTE[round(weit * (len(STREIFEN_MITTE) - 1))]
-            else:
-                an[0xB0 | d, 0x0A] = round((1 - weit if d else weit) * STUFEN)
-        front = _pendel(t, self.MITTE) * (len(_INNEN) - 1)
-        for i, paar in enumerate(_INNEN):
-            for k in paar:
-                an[k] = 127 if abs(front - i) < 0.8 else 0
+            an[0x90 | d, _REIHE[round(weit * (len(_REIHE) - 1))]] = 127
+            an[0xB0 | d, 0x0A] = STREIFEN_MITTE[round(weit * (len(STREIFEN_MITTE) - 1))]
+            an[0xB0 | d, 0x39] = 49 + int(t / self.RING * 48) % 12      # 12 Schritte sind eine Viertelumdrehung
         return an
 
 
