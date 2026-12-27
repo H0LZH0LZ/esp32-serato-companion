@@ -331,10 +331,19 @@ class TrackendeTest(unittest.TestCase):
         for x in range(0, 16800, 10):
             b, spaeter = l.bild(x / 1000), l.bild(x / 1000 + 0.7)
             self.assertNotEqual(b[0x90, 0x1C], b[0x90, 0x1D])       # immer genau einer
-            self.assertEqual({b[0x90, 0x2F], b[0x91, 0x2F]}, {b[0x90, 0x2C]})      # REC MODE mit Hot Cue 3
             if b[0x90, 0x1D] == spaeter[0x90, 0x1D]:
                 runter = b[0x90, 0x1D] > 0
                 self.assertEqual(spaeter[0xB0, 0x0A] > b[0xB0, 0x0A], runter, x)
+
+    def test_rec_mode_doppelt_so_schnell(self):
+        import lauflicht
+        l = lauflicht.StandbyTastenAn()
+        bilder = [l.bild(x / 1000) for x in range(0, 5600)]
+        an = lambda n: [i for i in range(1, 5600) if bilder[i][0x90, n] and not bilder[i - 1][0x90, n]]
+        self.assertEqual((len(an(0x2F)), len(an(0x2C))), (4, 2))    # alle 1,4 s und alle 2,8 s
+        self.assertTrue(all(b[0x90, 0x2F] == b[0x91, 0x2F] for b in bilder))
+        for start in an(0x2C):                                      # in der Mitte von Hot Cue 3 leuchten beide
+            self.assertTrue(bilder[start + 490][0x90, 0x2F])
 
     def test_hot_cues_laufen_gleichmaessig(self):
         import lauflicht
@@ -498,7 +507,7 @@ class TrackendeTest(unittest.TestCase):
                 l.aenderungen(0)                        # erstes Bild: alles wird einmal gesetzt
                 for x in range(0, 60000, 20):
                     for s, n, w in l.aenderungen(x / 1000):
-                        if (s, n) in getattr(l, "MIT_DREI", ()):
+                        if (s, n) in getattr(l, "REC_MODE", ()):
                             continue                            # wird staendig nachgesendet, eigener Test
                         if n in (0x0B, 0x0C) and isinstance(l, lauflicht.Standby):
                             self.assertEqual(w, l.TASTEN)       # haelt gegen das Blinken von Serato

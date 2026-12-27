@@ -153,16 +153,18 @@ class StandbyTastenAn(StandbyPunktWeich):
         hin = (self.genau - 0.5) % 18 < 9
         for d in (0, 1):
             an[0x90 | d, 0x1C], an[0x90 | d, 0x1D] = 127 * (not hin), 127 * hin      # oben, unten
-        for taste in self.MIT_DREI:
-            an[taste] = an[0x90, 0x2C]
+        # Doppelt so schnell wie Hot Cue 3, jedes zweite Aufleuchten liegt genau in dessen Mitte (Schritt 5 von 9)
+        rec = 127 * (abs((self.genau - 5 + 2.25) % 4.5 - 2.25) < 0.79)
+        for taste in self.REC_MODE:
+            an[taste] = rec
         return an
 
-    # REC MODE beider Decks blinkt mit Hot Cue 3 und C.F. REV: Man sieht sofort, dass Standby ist
-    MIT_DREI = ((0x90, 0x2F), (0x91, 0x2F))
+    # Blinkt nur im Standby: Man sieht sofort, was los ist
+    REC_MODE = ((0x90, 0x2F), (0x91, 0x2F))
 
     def aenderungen(self, t):
         neu = super().aenderungen(t)
-        return neu + [(s, n, self.jetzt[s, n]) for s, n in self.MIT_DREI]       # staendig, falls Serato sie zuruecksetzt
+        return neu + [(s, n, self.jetzt[s, n]) for s, n in self.REC_MODE]       # staendig, falls Serato sie zuruecksetzt
 
 
 class StandbyWelle(Lauflicht):
