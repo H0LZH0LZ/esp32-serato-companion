@@ -18,8 +18,17 @@ Auftrag, Erkenntnisse und Reihenfolge stehen in [`STARTAUFTRAG.md`](STARTAUFTRAG
 - **VINYL** lässt sich vom PC aus nicht umschalten, nur das Licht. Nicht einbauen, die Anzeige wäre falsch.
 - **Neu starten:** `companion.py --ende` beendet geordnet, der Wächter startet es nach etwa 30 Sekunden neu. Nicht hart beenden, sonst bleiben Lichter stehen.
 
+### Offen (2026-12-28)
+1. **Vier Ansichten auf BOOT kurz** (gewünscht, noch nicht gebaut): automatisch wechselnd, Albumcover mit Titel, QR-Code mit Titel, nur Text. BOOT lang oder doppelt: zurück zu automatisch, ersetzt das Festhalten.
+2. **QR-Code so groß wie das Cover** (gewünscht, noch nicht gebaut), Idee: beide 150 Punkte, also 6 Punkte je Modul.
+3. **Öffentliches Repository vorbereiten** wie bei den anderen ESP-Projekten: Doku in Hilfsprogramm (Serato und Controller) und ESP32-Display teilen, beide auf der Projektseite, LICENSE (MIT) fehlt noch, automatischer Bau. Geprüft: keine persönlichen Daten in der Geschichte. Erst auf ausdrückliches Ja öffentlich schalten.
+4. **Vorladen der Sammlung** (`--vorladen`, rund 3.500 Songtitel an Deezer und Apple): eingebaut, aus, Entscheidung des Nutzers offen.
+5. Am Board noch nie getestet: WLAN, `playlist.local`, Favoriten je Handy, Scannen des schmalen und des weißen QR-Codes.
+- Ausprobieren ohne Board: `laptop/simulator.bat`
+
 ### Wünsche des Nutzers
-- Auf dem Display **nur** QR-Code, Titel und Interpret.
+- Auf dem Display QR-Code oder Albumcover, Titel und Interpret, Adresse klein. Der Text darf beim Wechsel nicht springen.
+- Cover nur vom Album, nie aus den Musikdateien (oft falsch) und keine Fotos der Interpreten.
 - Der QR-Code verbindet mit dem WLAN des Boards, dort öffnet sich die Playlist.
 - **Möglichst wenig auf dem PC, möglichst viel auf dem Board:** Der PC soll Musik spielen. Neue Aufgaben gehören aufs Board, wenn es geht. Gemessen am 2026-12-27: 0,04 % eines Kerns, rund 30 ms je neuem Song.
 - Kein Ausblenden einzelner Songs. Titel mit dem Original im Internet abgleichen (eigene Kommentare entfernen), bei Unsicherheit den besten Treffer nehmen. Cover im Menü der Seite abschaltbar.
