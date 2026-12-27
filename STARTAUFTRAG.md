@@ -4,7 +4,7 @@ Ein Begleiter für **Serato DJ Pro**. Ein Programm auf dem Laptop holt Daten aus
 
 ## Ausgangslage
 - Controller: Pioneer DDJ-S1. Software: Serato DJ Pro **5.0.2**, das ist gesetzt.
-- Betriebssystem vermutlich Windows (Mauszeiger auf einem Foto), **vom Nutzer noch nicht bestätigt**.
+- Betriebssystem: Windows (vom Nutzer bestätigt). Der DDJ-S1 hängt an diesem PC.
 - Auslöser: Die Positionsanzeige an der Nadelsuche blinkt am Trackende nicht mehr. Der Nutzer erinnert sich, dass es nach einem Update von Serato DJ Pro verschwand.
 - Vom Nutzer geprüft: „Am Ende des Tracks warnen“ ist an, „Needle Search während Wiedergabe sperren“ ist aus, das Jogwheel in der Software blinkt. Die Anzeige am Controller zeigt den Fortschritt, blinkt aber nicht.
 
@@ -63,9 +63,8 @@ Die iPad-App „Serato Remote“ ist eingestellt, laut Support zuletzt unterstü
 Vorschlag: Internet für Partys, WLAN für zu Hause. Noch nicht entschieden, auch der Anbieter nicht.
 
 ## Offene Fragen an den Nutzer
-1. Windows bestätigt?
-2. Verlaufsdatei aus `_Serato_\History\Sessions`
-3. Gibt es beim Auflegen WLAN oder Internet?
+1. Verlaufsdatei aus `_Serato_\History\Sessions`
+2. Gibt es beim Auflegen WLAN oder Internet?
 
 ## Umgebung
 Die Cloud-Umgebung „DDJ-S1“ gibt Serato, Pioneer, das Handbuch und Mixxx frei, aber **nicht** die Adressen für PlatformIO. Für die Firmware kommen `api.registry.platformio.org`, `dl.registry.platformio.org`, `espressif.github.io` und `downloads.arduino.cc` dazu.
