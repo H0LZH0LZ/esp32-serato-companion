@@ -289,7 +289,7 @@ class TrackendeTest(unittest.TestCase):
 
     def test_standby_ist_ruhig(self):
         import lauflicht
-        for art in (lauflicht.Standby, lauflicht.StandbySpiegel, lauflicht.StandbyWelle):
+        for art in (lauflicht.Standby, lauflicht.StandbyRuhig, lauflicht.StandbyWelle):
             with self.subTest(art=art.__name__):
                 l, zuletzt, wechsel, ringe = art(), {}, 0, set()
                 l.aenderungen(0)                        # erstes Bild: alles wird einmal gesetzt
@@ -306,10 +306,13 @@ class TrackendeTest(unittest.TestCase):
         punkt = [l.bild(x / 1000)[0xB0, 0x0A] for x in range(5, 2800, 156)]
         cues = lambda t: [i + 1 for i in range(5) if l.bild(t)[0x90, 0x2A + i]]
         self.assertEqual(punkt, [*range(21, 31), *range(29, 21, -1)])       # hin und her, ohne Stocken an den Enden
-        for x in range(5, 2800, 156):                   # Hot Cues und Punkt wechseln im selben Moment
-            ort = l.bild(x / 1000)[0xB0, 0x0A]
-            soll = [3] if ort in (25, 26, 24, 27) else [2, 3, 4] if ort in (23, 28) else [1, 2, 3, 4, 5]
-            self.assertEqual(cues(x / 1000), soll, ort)
+        self.assertEqual([cues(0.7 + k * 1.4) for k in range(5)], [[3], [2, 3, 4], [1, 2, 3, 4, 5], [2, 3, 4], [3]])
+        vorher = None
+        for x in range(0, 11200, 10):                   # Wechsel nur, wenn der Punkt am Rand steht
+            jetzt = cues(x / 1000)
+            if vorher not in (None, jetzt):
+                self.assertIn(l.bild(x / 1000)[0xB0, 0x0A], (21, 30))
+            vorher = jetzt
 
     def test_durchgelaufener_song_ohne_marke(self):
         """Am Ende verschwindet die Marke: keine Hinweis-Blinker, keine falsche Meldung."""

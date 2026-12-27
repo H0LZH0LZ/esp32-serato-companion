@@ -70,26 +70,29 @@ class Lauflicht:
 class Standby(Lauflicht):
     """Ruhiges Licht fuer Pausen, vom Nutzer so gewuenscht.
 
-    Streifen: ein Punkt wandert von links nach rechts und zurueck. Die Hot Cues haengen an ihm: Ist er in der
-    Mitte, leuchtet nur die 3, weiter aussen auch 2 und 4, am Rand alle. Jogwheels: vier stehende Boegen. Nicht erlaubt sind Bilder, die nach einem laufenden Song aussehen: beide Streifen
+    Streifen: ein Punkt wandert von links nach rechts und zurueck. Kehrt er am Rand um,
+    aendern sich die Hot Cues um eine Stufe: 3, dann mit 2 und 4, dann alle, und wieder zurueck. Jogwheels:
+    vier stehende Boegen. Nicht erlaubt sind Bilder, die nach einem laufenden Song aussehen: beide Streifen
     von links gefuellt und die wandernde Luecke im Ring (1 bis 48). Das Geraet kennt nur an und aus.
     """
 
     PUNKT = 2.8                             # Sekunden fuer einmal hin und zurueck, langsamer wirkt es ruckelig
     SPIEGELN = False                        # rechts entgegengesetzt
+    WEGE = 1                                # so viele Wege des Punkts bis zur naechsten Stufe der Hot Cues
 
     def __init__(self, tempo=1.0):
         super().__init__(tempo)
 
     def bild(self, t):
         an = dict.fromkeys(PLAN, 0)
-        k = int(t * self.tempo / self.PUNKT * 18) % 18              # 21 bis 30 und zurueck, die Enden nur einmal
+        schritt = int(t * self.tempo / self.PUNKT * 18)
+        k = schritt % 18                                            # 21 bis 30 und zurueck, die Enden nur einmal
         ort = min(k, 18 - k)
-        aussen = abs(ort - 4.5)                                     # 0,5 in der Mitte bis 4,5 am Rand
+        stufe = (0, 1, 2, 1)[schritt // 9 // self.WEGE % 4]         # wechselt nur, wenn der Punkt am Rand umkehrt
         for i, paar in enumerate(((0x2C,), (0x2B, 0x2D), (0x2A, 0x2E))):
             for d in (0, 1):
                 for n in paar:
-                    an[0x90 | d, n] = 127 if aussen > i * 1.5 else 0
+                    an[0x90 | d, n] = 127 if stufe >= i else 0
         for d in (0, 1):
             an[0xB0 | d, 0x0A] = 30 - ort if d and self.SPIEGELN else 21 + ort
             an[0xB0 | d, 0x39] = RING_BOEGEN
@@ -97,13 +100,8 @@ class Standby(Lauflicht):
 
 
 class StandbyRuhig(Standby):
-    """Der Punkt laeuft langsamer."""
-    PUNKT = 4.2
-
-
-class StandbySpiegel(Standby):
-    """Die Punkte laufen aufeinander zu und wieder auseinander."""
-    SPIEGELN = True
+    """Hot Cues wechseln nur jedes zweite Mal, immer am linken Rand."""
+    WEGE = 2
 
 
 class StandbyWelle(Lauflicht):
