@@ -6,7 +6,7 @@ A playlist for your guests, for Serato DJ Pro: a **LILYGO T-Display-S3** shows a
 
 | Display | Page for guests |
 |:---:|:---:|
-| <img src="docs/img/display-song.png" width="420" alt="Display with QR code, title and artist"> | <img src="docs/img/gaesteliste-handy.jpg" width="220" alt="Playlist on a phone"> |
+| <img src="docs/img/display-song.png" width="420" alt="Display with QR code, title and artist"> | <img src="docs/img/playlist-handy.jpg" width="220" alt="Playlist on a phone"> |
 
 All pictures show made-up tracks and covers.
 
@@ -81,10 +81,15 @@ Quit the program on the PC before flashing new firmware, otherwise the port is i
 - At most ten phones at a time on the board's Wi-Fi. A guest who is gone for a minute frees the slot.
 - The board keeps the covers of the last 130 tracks.
 
+## Try it without a board
+- Double-click `laptop/simulator.bat`: the browser shows the display with its two buttons and next to it the playlist as on a phone, with the real tracks from Serato or with sample tracks.
+- It runs the real drawing and USB code of the firmware, which needs `g++` (for example from Dev-Cpp). Wi-Fi and the chip are not included.
+- Only reachable on this PC.
+
 ## How it works
 - Serato keeps the history in `%LOCALAPPDATA%\Serato\Library\master.sqlite`. The program only reads and always opens a copy.
 - Tests: `python laptop/tests/test_companion.py`, `python laptop/tests/test_trackende.py` and `python tests/test_display.py` (needs g++)
-- After changes to `web/gaeste.html` or the Wi-Fi name: `python tools/make_assets.py`
+- After changes to `web/playlist.html` or the Wi-Fi name: `python tools/make_assets.py`
 
 ## Origin and licences
 - Display pins, buttons and canvas: own projects `esp32-claude-usage` and `esp32-mini-cpu` (MIT)

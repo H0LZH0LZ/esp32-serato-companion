@@ -79,7 +79,7 @@ void draw(uint16_t* picture, const View& v) {
   std::string title = printable(FONT_L, v.title), artist = printable(FONT_S, v.artist);
   if (v.address) {
     title = AP_ADDRESS_TEXT;
-    artist = v.english ? "Page for guests on this Wi-Fi" : "Seite für Gäste in diesem WLAN";
+    artist = v.english ? "Playlist on this Wi-Fi" : "Playlist in diesem WLAN";
   } else if (title.empty() && artist.empty()) {
     title = "Playlist";
     artist = v.english ? "Scan the code" : "Code scannen";

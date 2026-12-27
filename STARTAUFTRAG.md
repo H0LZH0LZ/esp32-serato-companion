@@ -9,7 +9,7 @@ Ein Begleiter für **Serato DJ Pro**. Ein Programm auf dem Laptop holt Daten aus
 - Vom Nutzer geprüft: „Am Ende des Tracks warnen“ ist an, „Needle Search während Wiedergabe sperren“ ist aus, das Jogwheel in der Software blinkt. Die Anzeige am Controller zeigt den Fortschritt, blinkt aber nicht.
 
 ## Ziele in dieser Reihenfolge
-1. **Gästeliste:** laufender und vergangene Songs als Webseite mit QR-Code, danach auf dem ESP.
+1. **Playlist:** laufender und vergangene Songs als Webseite mit QR-Code, danach auf dem ESP.
    - Gäste sehen nur die Liste, die Steuerung ist davon getrennt.
    - Nur wirklich gespielte Songs zeigen, nicht den nächsten geladenen.
    - Titel mit dem Original im Internet abgleichen, Cover zeigen. (Ausblenden einzelner Titel ist gestrichen.)

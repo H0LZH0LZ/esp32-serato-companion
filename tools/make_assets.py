@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Erzeugt playlist_display/webpage.h (Gaesteseite, gzip, und Schrift) und qr_codes.h.
+"""Erzeugt playlist_display/webpage.h (Playlist-Seite, gzip, und Schrift) und qr_codes.h.
 
-  python tools/make_assets.py           nach jeder Aenderung an web/gaeste.html oder AP_NAME
+  python tools/make_assets.py           nach jeder Aenderung an web/playlist.html oder AP_NAME
   python tools/make_assets.py --check   nur pruefen, ob alles aktuell ist
 """
 import gzip
@@ -18,7 +18,7 @@ NOTE = "// ERZEUGT von tools/make_assets.py, nicht von Hand ändern.\n"
 
 
 def page():
-    return (ROOT / "web/gaeste.html").read_bytes().replace(b"\r\n", b"\n")
+    return (ROOT / "web/playlist.html").read_bytes().replace(b"\r\n", b"\n")
 
 
 def array(name, data):
@@ -51,7 +51,7 @@ if "--check" in sys.argv:
     sys.exit(0 if ok else "Veraltet, bitte ausfuehren: python tools/make_assets.py")
 
 gz = gzip.compress(page(), 9, mtime=0)
-web.write_text(NOTE + "// Quelle: web/gaeste.html; Schrift Raleway, SIL Open Font License (web/font-OFL.txt)\n"
+web.write_text(NOTE + "// Quelle: web/playlist.html; Schrift Raleway, SIL Open Font License (web/font-OFL.txt)\n"
                "#pragma once\n#include <Arduino.h>\n\n" + array("PAGE_GZ", gz)
                + array("FONT_WOFF2", (ROOT / "web/font.woff2").read_bytes()), encoding="utf-8", newline="\n")
 (D / "qr_codes.h").write_text(codes, encoding="utf-8", newline="\n")

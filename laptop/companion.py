@@ -1,4 +1,4 @@
-"""Serato-Companion: Gaesteliste. Start: python laptop/companion.py  (Hilfe: --help)"""
+"""Serato-Companion: Playlist. Start: python laptop/companion.py  (Hilfe: --help)"""
 import argparse
 import json
 import os

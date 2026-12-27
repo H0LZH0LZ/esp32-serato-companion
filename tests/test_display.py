@@ -20,11 +20,12 @@ import unittest
 import zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path[:0] = [os.path.join(ROOT, "laptop"), os.path.join(ROOT, "laptop", "tests")]
+sys.path[:0] = [os.path.join(ROOT, "laptop"), os.path.join(ROOT, "laptop", "tests"), os.path.join(ROOT, "tools")]
 import anzeige  # noqa: E402
 import companion  # noqa: E402
 import kuenstlich  # noqa: E402
 import qr  # noqa: E402
+import simulator  # noqa: E402
 import verlauf  # noqa: E402
 
 CXX = next((c for c in (os.environ.get("CXX"), shutil.which("g++"), shutil.which("clang++"),
@@ -236,6 +237,50 @@ class KetteTest(unittest.TestCase):
 
     def test_zufallsdaten(self):
         self.assertEqual(subprocess.run([HOST, "stress"], capture_output=True, text=True).stdout.strip(), "gut")
+
+
+class SimulatorTest(unittest.TestCase):
+    def test_vom_kabel_bis_zum_browser(self):
+        import urllib.error
+        import urllib.request
+
+        class Echt:
+            fehler = None
+            fuer_gaeste = staticmethod(lambda: {"laufend": {"zeit": "20:00", "interpret": "B", "titel": "A", "cover": "0000000a"}, "gespielt": []})
+
+            class info:
+                bild = staticmethod(lambda kennung: b"\xff\xd8bild")
+
+        with tempfile.TemporaryDirectory() as ordner:
+            sim = simulator.Simulation(simulator.uebersetze(ordner), Echt)
+            server = simulator.dienst(sim, 0)
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+
+            def hole(pfad, daten=None, **kopf):
+                a = urllib.request.Request(f"http://127.0.0.1:{server.server_port}/{pfad}", daten, kopf)
+                with urllib.request.urlopen(a, timeout=5) as r:
+                    return r.read()
+            try:
+                leer = hole("bild")
+                self.assertEqual(struct.unpack(f"<{W * H}H", leer), bild("", ""))
+                sim.anzeige.starten()
+                ende = time.time() + 8
+                while hole("bild") == leer and time.time() < ende:
+                    time.sleep(0.1)
+                self.assertEqual(struct.unpack(f"<{W * H}H", hole("bild")), bild("A", "B"))
+                self.assertEqual(json.loads(hole("playlist/api/liste"))["laufend"]["titel"], "A")
+                self.assertEqual(hole("playlist/cover/0000000a.jpg"), b"\xff\xd8bild")
+                hole("boot", b"")
+                self.assertEqual(struct.unpack(f"<{W * H}H", hole("bild")), bild("A", "B", "adresse"))
+                for kopf in ({"Host": "boese.example"}, {"Origin": "http://boese.example"}):
+                    with self.assertRaises(urllib.error.HTTPError):
+                        hole("stand", **kopf)
+            finally:
+                sim.kabel = False
+                server.shutdown()
+                server.server_close()
+                time.sleep(0.2)
+                sim.board.aus()
 
 
 class BildTest(unittest.TestCase):

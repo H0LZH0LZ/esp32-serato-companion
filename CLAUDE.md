@@ -1,12 +1,12 @@
 # CLAUDE.md – esp32-serato-companion
 
-Begleiter für Serato DJ Pro: Gästeliste, Anzeige für den DJ und Steuerung, mit Laptop-Programm, Webseite und ESP32-Display.
+Begleiter für Serato DJ Pro: Playlist, Anzeige für den DJ und Steuerung, mit Laptop-Programm, Webseite und ESP32-Display.
 
 Auftrag, Erkenntnisse und Reihenfolge stehen in [`STARTAUFTRAG.md`](STARTAUFTRAG.md). Vor der Arbeit lesen und den Stand hier nach jedem Schritt aktualisieren.
 
 ## Stand (2026-12-27): Playlist-Display gebaut, noch nicht am Board
 - **`laptop/`** (Python 3.12, nur Standardbibliothek): `verlauf.py` liest Seratos Datenbank, `liste.py` bildet daraus die Liste (reine Logik), `songinfo.py` gleicht Titel mit Deezer/Apple ab und holt Cover, `anzeige.py` schickt alles per USB ans Board, `companion.py` startet alles. Kein Webserver am PC. `qr.py` wird nur von `tools/make_assets.py` benutzt.
-- **`playlist_display/`** (T-Display-S3): `feed.*` nimmt die Liste entgegen, `screen.*` zeichnet QR-Code, Titel und Interpret (beide ohne Arduino), die `.ino` macht WLAN, Umleitung, Webserver und Tasten. Quelle der Seite für Gäste: `web/gaeste.html`.
+- **`playlist_display/`** (T-Display-S3): `feed.*` nimmt die Liste entgegen, `screen.*` zeichnet QR-Code, Titel und Interpret (beide ohne Arduino), die `.ino` macht WLAN, Umleitung, Webserver und Tasten. Quelle der Seite für Gäste: `web/playlist.html`.
 - **Erzeugt, nie von Hand ändern:** `webpage.h`, `qr_codes.h` (`tools/make_assets.py`), `fonts.h` (`tools/make_font.py`).
 - **Tests:** `python laptop/tests/test_companion.py`, `python tests/test_display.py` (Firmware-Code am PC; `--bilder` erneuert `docs/img/display-*.png`).
 - **Noch offen:** Test am Board und mit Handys, Bau mit PlatformIO.
@@ -30,7 +30,7 @@ Auftrag, Erkenntnisse und Reihenfolge stehen in [`STARTAUFTRAG.md`](STARTAUFTRAG
 - Der Schlüssel für die Serato-Remote-Verbindung kommt **nicht** ins Repository.
 - Persönliche Serato-Daten (Verlauf, Datenbank) nie einchecken, Tests mit künstlichen Daten.
 - `_Serato_` immer nur lesen, nie verändern. Ausnahme sind Mappings, und die nur mit Zustimmung und Sicherung.
-- Die Gästeseite kann nichts steuern. Steuern geht nur mit PIN.
+- Die Playlist-Seite kann nichts steuern. Steuern geht nur mit PIN.
 - Nichts darf Serato beim Auflegen stören: Fällt das Programm aus, muss Serato normal weiterlaufen.
 
 ## Gemeinsamer Standard (gilt für alle meine ESP-Projekte)

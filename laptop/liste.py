@@ -1,4 +1,4 @@
-"""Macht aus Verlaufseintraegen die Gaesteliste. Reine Logik, ohne Dateien und Netz."""
+"""Macht aus Verlaufseintraegen die Playlist. Reine Logik, ohne Dateien und Netz."""
 from dataclasses import dataclass
 
 PAUSE_NEUER_ABEND = 4 * 3600    # so lange nichts geladen: neuer Abend

@@ -1,5 +1,5 @@
 // ERZEUGT von tools/make_assets.py, nicht von Hand ändern.
-// Quelle: web/gaeste.html; Schrift Raleway, SIL Open Font License (web/font-OFL.txt)
+// Quelle: web/playlist.html; Schrift Raleway, SIL Open Font License (web/font-OFL.txt)
 #pragma once
 #include <Arduino.h>
 

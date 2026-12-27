@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Playlist-Display: Simulation</title>
+<style>
+@font-face{font-family:Raleway;src:url(font.woff2) format('woff2');font-weight:100 900;font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#111;color:#fff;font:400 16px/1.45 Raleway,system-ui,sans-serif;font-variant-numeric:lining-nums}
+h1{margin:0;padding:18px 24px;background:#222;border-bottom:1px solid #444;font-size:18px;font-weight:600}
+h2{font-size:17px;margin:0 0 10px} p{margin:12px 0;color:#c4c4c4}
+main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,390px);gap:32px;padding:24px;max-width:1240px;margin:auto}
+#board{position:relative} #board svg{display:block;width:100%}
+#bild{position:absolute;left:10.88%;top:7.59%;width:65.97%;height:82.9%;image-rendering:auto}
+#board button{position:absolute;left:90.1%;width:6%;height:17.5%;padding:0;border:0;background:transparent;cursor:pointer;border-radius:8px}
+#board button:hover{background:#fff4} #board button:active{background:#fff8}
+#key{top:6.4%} #boot{top:74.8%} #board span{position:absolute;left:0;right:0;text-align:center;top:100%;font-size:13px;font-weight:700;line-height:1.5;color:#fff}
+.reihe{display:flex;flex-wrap:wrap;gap:10px;margin:28px 0 0}
+.reihe button{min-height:44px;padding:0 16px;font:600 15px Raleway,sans-serif;color:#fff;background:#222;border:1px solid #555;border-radius:4px;cursor:pointer}
+.reihe button:hover{background:#333} .reihe button[aria-pressed=true]{background:#fff;color:#111} [hidden]{display:none!important}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#handy{padding:14px 10px;background:#000;border:2px solid #555;border-radius:34px} iframe{display:block;width:100%;height:min(70vh,680px);border:0;border-radius:22px;background:#111}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr);padding:16px}}
+</style></head><body><h1>Playlist-Display: Simulation ohne Board</h1>
+<main><section><h2>Display</h2>
+<div id="board"><svg viewBox="-4 -4 1590 672" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" font-family="Raleway, Arial, sans-serif"><defs>
+  <linearGradient id="platine11" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2c30"/><stop offset=".06" stop-color="#17181b"/><stop offset="1" stop-color="#0d0e10"/></linearGradient>
+  <linearGradient id="klar11" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".25" stop-color="#fff" stop-opacity=".16"/><stop offset=".8" stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity=".55"/></linearGradient>
+  <linearGradient id="glas11" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14171f"/><stop offset=".5" stop-color="#0a0c11"/><stop offset="1" stop-color="#0d1017"/></linearGradient>
+  <linearGradient id="blau11" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1d4f78"/><stop offset=".5" stop-color="#3a86b4"/><stop offset="1" stop-color="#27658f"/></linearGradient>
+  <linearGradient id="folie11" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5d4526"/><stop offset=".5" stop-color="#8d6a3c"/><stop offset="1" stop-color="#4c3820"/></linearGradient>
+  <linearGradient id="metall11" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a9ea3"/><stop offset=".12" stop-color="#e3e5e7"/><stop offset=".5" stop-color="#f4f5f6"/><stop offset=".88" stop-color="#cfd2d5"/><stop offset="1" stop-color="#868a8f"/></linearGradient>
+  <radialGradient id="kappe11" cx=".45" cy=".4" r=".75"><stop offset="0" stop-color="#f7f6ef"/><stop offset="1" stop-color="#d3d2c7"/></radialGradient>
+ </defs>
+ <rect x="8" y="16" width="1530" height="644" rx="30" fill="#000" opacity=".13"/>
+ <rect x="1246" y="640" width="44" height="20" rx="4" fill="#4a4d52"/>
+ <rect x="0" y="4" width="1530" height="644" rx="30" fill="url(#platine11)"/>
+ <path d="M30 4H104V648H30Q0 648 0 618V34Q0 4 30 4Z" fill="url(#klar11)" stroke="#c9ced3" stroke-width="3"/>
+ <rect x="13" y="131" width="86" height="370" fill="#c5cbd0"/><text transform="translate(80 316) rotate(-90)" text-anchor="middle" font-size="72" letter-spacing="3" fill="#4b4f54">LILYGO</text>
+ <g stroke="#dfe3e6" stroke-width="3"><circle cx="66" cy="68" r="29" fill="#a9afb4"/><circle cx="66" cy="584" r="29" fill="#a9afb4"/></g><g fill="#e9ecee" opacity=".8"><circle cx="60" cy="61" r="13"/><circle cx="60" cy="577" r="13"/></g>
+ <rect x="1364" y="4" width="54" height="644" fill="url(#klar11)" stroke="#c9ced3" stroke-width="2.500"/>
+ <rect x="1320" y="106" width="56" height="452" rx="3" fill="url(#folie11)"/>
+ <rect x="105" y="0" width="1262" height="652" rx="5" fill="url(#glas11)" stroke="#33363d" stroke-width="3"/>
+ <rect x="1330" y="106" width="40" height="452" fill="url(#folie11)"/>
+ <path d="M1274 14H1346L1356 60V592L1346 638H1274Z" fill="url(#blau11)"/><rect x="1294" y="131" width="17" height="394" rx="2" fill="#4f7290" stroke="#1f4a69" stroke-width="2"/>
+ <g><g fill="#8b9095"><rect x="1428" y="50" width="100" height="12" rx="3"/><rect x="1428" y="130" width="100" height="12" rx="3"/></g>
+  <rect x="1436" y="42" width="84" height="108" rx="8" fill="url(#metall11)" stroke="#63676c" stroke-width="2"/><ellipse cx="1478" cy="96" rx="29" ry="40" fill="#8f9290"/><ellipse cx="1478" cy="96" rx="26" ry="37" fill="url(#kappe11)"/></g><g><g fill="#8b9095"><rect x="1428" y="510" width="100" height="12" rx="3"/><rect x="1428" y="590" width="100" height="12" rx="3"/></g>
+  <rect x="1436" y="502" width="84" height="108" rx="8" fill="url(#metall11)" stroke="#63676c" stroke-width="2"/><ellipse cx="1478" cy="556" rx="29" ry="40" fill="#8f9290"/><ellipse cx="1478" cy="556" rx="26" ry="37" fill="url(#kappe11)"/></g>
+ <g fill="#b6babe" stroke="#777b80" stroke-width="2"><rect x="1428" y="205" width="24" height="16" rx="3"/><rect x="1428" y="431" width="24" height="16" rx="3"/></g>
+ <rect x="1392" y="216" width="181" height="220" rx="9" fill="url(#metall11)" stroke="#6b6f74" stroke-width="3"/><path d="M1562 219V433" stroke="#9b9fa4" stroke-width="3"/>
+ <g fill="#c3c6c9" stroke="#85898e" stroke-width="2"><rect x="1438" y="272" width="16" height="20" rx="4"/><rect x="1438" y="360" width="16" height="20" rx="4"/></g>
+ <path d="M1552 263H1512q-10 0-10 10v18q0 10 10 10H1552" fill="none" stroke="#3a3d41" stroke-width="7"/><path d="M1552 351H1512q-10 0-10 10v18q0 10 10 10H1552" fill="none" stroke="#3a3d41" stroke-width="7"/></svg><canvas id="bild" width="320" height="170" role="img" aria-label="Bild des Displays"></canvas>
+<button id="key" data-tue="key" aria-label="Taste KEY: Sprache" title="KEY: Deutsch oder Englisch"><span>KEY</span></button>
+<button id="boot" data-tue="boot" aria-label="Taste BOOT: QR-Code wechseln" title="BOOT: QR-Code für WLAN oder Adresse"><span>BOOT</span></button></div>
+<div class="reihe"><button data-tue="beispiel" id="beispiel" aria-pressed="false">Beispielsongs</button><button data-tue="weiter" id="weiter" hidden>Nächster Song</button>
+<button data-tue="kabel" id="kabel" aria-pressed="false">USB-Kabel abziehen</button></div>
+<p id="stand" aria-live="polite"></p>
+<p>Die beiden Tasten rechts am Board sind anklickbar: KEY wechselt die Sprache, BOOT den QR-Code.</p>
+<p>Das WLAN gibt es in der Simulation nicht. Der QR-Code verbindet dein Handy also erst mit einem echten Board.</p></section>
+<section><h2>Playlist auf dem Handy</h2><div id="handy"><iframe src="playlist/" title="Playlist auf dem Handy"></iframe></div></section></main>
+<script>
+const $=i=>document.getElementById(i),ctx=$('bild').getContext('2d'),rgba=ctx.createImageData(320,170);
+async function bild(){
+  const p=new Uint16Array(await(await fetch('bild')).arrayBuffer());
+  for(let i=0;i<p.length;i++){const v=p[i];rgba.data.set([(v>>11)*255/31,(v>>5&63)*255/63,(v&31)*255/31,255],i*4)}
+  ctx.putImageData(rgba,0,0);
+  const s=await(await fetch('stand')).json();
+  $('beispiel').setAttribute('aria-pressed',s.beispiel);$('weiter').hidden=!s.beispiel;
+  $('kabel').setAttribute('aria-pressed',!s.kabel);$('kabel').textContent=s.kabel?'USB-Kabel abziehen':'USB-Kabel einstecken';
+  $('stand').textContent=!s.kabel?'Kabel abgezogen: Nach 15 Sekunden gilt der Laptop als weg, das Display zeigt dann keinen Song mehr.'
+    :s.fehler?'Serato-Verlauf nicht lesbar: '+s.fehler:s.beispiel?'Erfundene Songs zum Ausprobieren.':'Echte Songs aus Serato. Ein Song erscheint, wenn er mindestens eine Minute läuft und der vorige vorbei ist.';
+}
+(async function lauf(){try{await bild()}catch(e){$('stand').textContent='Die Simulation ist beendet.'}setTimeout(lauf,400)})();
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-tue]');if(b){await fetch(b.dataset.tue,{method:'POST'});bild()}});
+</script></body></html>

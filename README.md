@@ -6,7 +6,7 @@ Playlist für Gäste zu Serato DJ Pro: Ein **LILYGO T-Display-S3** zeigt einen Q
 
 | Display | Seite für Gäste |
 |:---:|:---:|
-| <img src="docs/img/display-song.png" width="420" alt="Display mit QR-Code, Titel und Interpret"> | <img src="docs/img/gaesteliste-handy.jpg" width="220" alt="Playlist am Handy"> |
+| <img src="docs/img/display-song.png" width="420" alt="Display mit QR-Code, Titel und Interpret"> | <img src="docs/img/playlist-handy.jpg" width="220" alt="Playlist am Handy"> |
 
 Alle Bilder zeigen erfundene Songs und Cover.
 
@@ -81,10 +81,15 @@ Zum Aufspielen neuer Firmware das Programm am PC beenden, sonst ist der Anschlus
 - Höchstens zehn Handys gleichzeitig im WLAN des Boards. Wer eine Minute weg ist, macht den Platz frei.
 - Das Board behält die Cover der letzten 130 Songs.
 
+## Ohne Board ausprobieren
+- Doppelklick auf `laptop/simulator.bat`: zeigt im Browser das Display mit seinen beiden Tasten und daneben die Playlist wie auf dem Handy, mit den echten Songs aus Serato oder mit Beispielsongs.
+- Es läuft der echte Zeichen- und USB-Code der Firmware, dafür braucht es `g++` (zum Beispiel aus Dev-Cpp). WLAN und Chip sind nicht dabei.
+- Nur auf diesem PC erreichbar.
+
 ## Technik
 - Serato führt den Verlauf in `%LOCALAPPDATA%\Serato\Library\master.sqlite`. Das Programm liest nur und öffnet stets eine Kopie.
 - Tests: `python laptop/tests/test_companion.py`, `python laptop/tests/test_trackende.py` und `python tests/test_display.py` (braucht g++)
-- Nach Änderungen an `web/gaeste.html` oder am WLAN-Namen: `python tools/make_assets.py`
+- Nach Änderungen an `web/playlist.html` oder am WLAN-Namen: `python tools/make_assets.py`
 
 ## Herkunft und Lizenzen
 - Displaypins, Tasten und Zeichenfläche: eigene Projekte `esp32-claude-usage` und `esp32-mini-cpu` (MIT)
