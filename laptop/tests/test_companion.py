@@ -12,6 +12,7 @@ import kuenstlich
 import liste
 import qr
 import songinfo
+import waechter
 from verlauf import Eintrag, Verlauf
 
 T = 1_800_000_000
@@ -162,6 +163,44 @@ class AnzeigeTest(unittest.TestCase):
         a = anzeige.Anzeige(dict, dict, oeffne=Stumm)
         self.assertFalse(a._sitzung("COM99"))
         self.assertEqual((offen, a.verbunden), (["COM99", "zu"], None))
+
+
+class WaechterTest(unittest.TestCase):
+    def test_folgt_serato(self):
+        class Kind:
+            ende = None
+            def poll(self): return self.ende
+            def terminate(self): self.ende = 1
+
+        da, kinder = [False], []
+        g = waechter.Waechter(lambda: da[0], lambda: kinder.append(Kind()) or kinder[-1])
+        g.schritt(0)
+        self.assertEqual(kinder, [])
+        da[0] = True
+        for t in (4, 8, 12):
+            g.schritt(t)
+        self.assertEqual(len(kinder), 1)
+        da[0] = False
+        g.schritt(16)                               # kurz weg, zum Beispiel beim Neustart
+        self.assertIsNone(kinder[0].ende)
+        g.schritt(22)
+        self.assertEqual(kinder[0].ende, 1)
+        da[0] = True
+        g.schritt(26)
+        self.assertEqual(len(kinder), 2)
+        kinder[1].ende = 3                          # abgestuerzt: nicht sofort wieder und wieder starten
+        g.schritt(30)
+        g.schritt(50)
+        self.assertEqual(len(kinder), 2)
+        g.schritt(61)
+        self.assertEqual(len(kinder), 3)
+
+    @unittest.skipUnless(os.name == "nt", "nur Windows")
+    def test_erkennt_programme_und_doppelstart(self):
+        self.assertTrue(waechter.laeuft(os.path.basename(sys.executable).lower()))
+        self.assertFalse(waechter.laeuft("gibt es nicht.exe"))
+        self.assertTrue(waechter.einmalig("serato-companion-test"))
+        self.assertFalse(waechter.einmalig("serato-companion-test"))
 
 
 class SonginfoTest(unittest.TestCase):

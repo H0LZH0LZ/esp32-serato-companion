@@ -93,6 +93,11 @@ def main():
                    help="Nadelsuche am DDJ-S1 blinkt so lange vor dem Trackende, 0 = aus")
     p.add_argument("--datenbank", help="Pfad zu master.sqlite")
     a = p.parse_args()
+    if os.name == "nt":
+        import waechter
+        if not waechter.einmalig("serato-companion"):
+            print("Das Programm laeuft schon, zum Beispiel ueber den automatischen Start.")
+            return
     leise()
     quelle = verlauf.Verlauf(a.datenbank)
     c = Companion(quelle, netz=None if a.ohne_internet else songinfo.Netz())

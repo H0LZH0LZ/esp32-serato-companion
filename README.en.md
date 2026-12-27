@@ -27,6 +27,11 @@ You need Windows, Serato DJ Pro 4 or later, Python 3.12 and a T-Display-S3 (not 
    - **Arduino IDE:** open `playlist_display/playlist_display.ino`, core esp32 3.3.x, library LovyanGFX 1.3.1, board "LilyGo T-Display-S3", *USB CDC On Boot* enabled, a *Partition Scheme* with a 3 MB app
 2. Leave the board plugged into the PC and double-click `laptop/start.bat`. The program finds it on its own.
 
+## Automatic start
+- **Set up:** right-click `laptop/autostart.ps1`, "Run with PowerShell". An invisible watcher then starts with Windows, launches the program as soon as Serato runs, and ends it together with Serato.
+- **Turn off:** `powershell -ExecutionPolicy Bypass -File laptop/autostart.ps1 -Aus`
+- Messages are in `privat/protokoll.txt`. It cannot run twice; `start.bat` then only reports that it is already running.
+
 ## Usage
 - **Guests:** scan the QR code and join. The playlist opens by itself, on some phones only after tapping "Sign in to network".
 - **BOOT, short press:** QR code with the address, in case the page does not open

@@ -1,0 +1,83 @@
+"""Startet companion.py, sobald Serato DJ Pro laeuft, und beendet es, wenn Serato zu ist.
+
+Laeuft unsichtbar (pythonw) und schaut nur alle paar Sekunden nach dem Programm. Eingerichtet wird er
+mit autostart.ps1. Meldungen stehen in privat/protokoll.txt, Songtitel sind nicht dabei.
+"""
+import ctypes
+import os
+import subprocess
+import sys
+import time
+from ctypes import wintypes as w
+
+HIER = os.path.dirname(os.path.abspath(__file__))
+PROTOKOLL = os.path.join(os.path.dirname(HIER), "privat", "protokoll.txt")
+SERATO = "serato dj pro.exe"
+
+
+def einmalig(name):
+    """True, wenn es dieses Programm noch nicht gibt. Der Name bleibt belegt, bis der Prozess endet."""
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.CreateMutexW.restype, k.CreateMutexW.argtypes = ctypes.c_void_p, [ctypes.c_void_p, w.BOOL, w.LPCWSTR]
+    einmalig.halter = getattr(einmalig, "halter", []) + [k.CreateMutexW(None, False, name)]
+    return ctypes.get_last_error() != 183
+
+
+class _Prozess(ctypes.Structure):
+    _fields_ = [("groesse", w.DWORD), ("nutzung", w.DWORD), ("pid", w.DWORD), ("heap", ctypes.c_size_t), ("modul", w.DWORD),
+                ("threads", w.DWORD), ("eltern", w.DWORD), ("prio", w.LONG), ("flags", w.DWORD), ("name", w.WCHAR * 260)]
+
+
+def laeuft(name=SERATO):
+    k = ctypes.WinDLL("kernel32")
+    k.CreateToolhelp32Snapshot.restype = ctypes.c_void_p
+    k.Process32FirstW.argtypes = k.Process32NextW.argtypes = [ctypes.c_void_p, ctypes.POINTER(_Prozess)]
+    k.CloseHandle.argtypes = [ctypes.c_void_p]
+    h, p = k.CreateToolhelp32Snapshot(2, 0), _Prozess(groesse=ctypes.sizeof(_Prozess))
+    try:
+        gefunden = k.Process32FirstW(h, ctypes.byref(p))
+        while gefunden:
+            if p.name.lower() == name:
+                return True
+            gefunden = k.Process32NextW(h, ctypes.byref(p))
+        return False
+    finally:
+        k.CloseHandle(h)
+
+
+class Waechter:
+    """Reine Logik: entscheidet, wann gestartet und beendet wird."""
+
+    def __init__(self, serato, starten):
+        self.serato, self.starten = serato, starten
+        self.kind, self.weg_seit, self.ab = None, None, 0
+
+    def schritt(self, t):
+        if self.serato():
+            self.weg_seit = None
+            if self.kind and self.kind.poll() is not None:      # abgestuerzt oder von Hand beendet
+                self.kind, self.ab = None, t + 30
+            if not self.kind and t >= self.ab:
+                self.kind = self.starten()
+        elif self.kind:
+            self.weg_seit = self.weg_seit or t
+            if t - self.weg_seit >= 5:                          # Serato startet bei Updates kurz neu
+                self.kind.terminate()
+                self.kind, self.ab = None, 0
+
+
+def starte_companion():
+    os.makedirs(os.path.dirname(PROTOKOLL), exist_ok=True)
+    f = open(PROTOKOLL, "w", encoding="utf-8")                  # nur die letzte Sitzung
+    python = os.path.join(os.path.dirname(sys.executable), "python.exe")
+    return subprocess.Popen([python, "-u", os.path.join(HIER, "companion.py"), *sys.argv[1:]], stdout=f, stderr=f, stdin=subprocess.DEVNULL,
+                            creationflags=0x08000000, env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+
+
+if __name__ == "__main__":
+    if not einmalig("serato-companion-waechter"):
+        sys.exit()
+    waechter = Waechter(laeuft, starte_companion)
+    while True:
+        waechter.schritt(time.monotonic())
+        time.sleep(4)

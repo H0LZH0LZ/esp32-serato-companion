@@ -3,6 +3,8 @@
 
   python tools/assistent.py            alles
   python tools/assistent.py tasten     nur Bedienelemente anlernen (oder: blinken, lichter)
+  python tools/assistent.py ring       Ring am Jogwheel suchen
+  python tools/assistent.py lauflicht  Lauflicht ansehen, Tempo waehlen
   python tools/assistent.py anzeigen   Pegel, Tempo-Pfeile, Ring am Jogwheel suchen
   python tools/assistent.py mitte      nur Mixer, Effekte, Browser und Stichproben rechts
   python tools/assistent.py nachfrage  sechs Elemente, die beim ersten Mal unklar blieben
@@ -19,6 +21,8 @@ import time
 import tkinter as tk
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "laptop"))
+from lauflicht import Lauflicht
 from led_finder import Finder
 from midi_led import gruppe
 from midi_mitschnitt import CB, finde, m
@@ -297,6 +301,95 @@ class Fenster:
         self.knoepfe(("Ja", lambda: druck(True)), ("Nein", lambda: druck(False)),
                      ("Diese Anzeige überspringen", lambda: self.teil_anzeigen(i + 1)), ("Beenden", self.weiter_teil))
         zeige()
+
+    # --- Ring am Jogwheel
+    def teil_ring(self):
+        self.kopf.set("Ring am Jogwheel")
+        self.text.set("Bitte links einen Song laden und pausieren.\nEs blinkt gleich etwas am linken Deck.")
+        self.info.set("")
+
+        def los():
+            self.text.set("Was blinkt jetzt am linken Deck?")
+            self.blinkt = [(0x90, 0x1D, 127)]
+            self.knoepfe(*[(a, lambda a=a: erste(a)) for a in ("Nur der Pfeil am Tempo-Fader", "Nur der Ring", "Beides", "Nichts davon")])
+
+        def erste(a):
+            print("90 1D:", a, flush=True)
+            self.aus()
+            if "Ring" in a or a == "Beides":
+                return ende("90 1D")
+            suche()
+
+        def suche():
+            raus = {(0x90, 0x1C), (0x90, 0x1D), (0xB0, 0x0A)}
+            self.finder = Finder([[k for k in gruppe(x) if k[:2] not in raus] for x in
+                                  ("90:0-127", "B0:0-119", "B0:0-119@64", "B0:0-119@10", "B0:0-119@1", "90:0-127@1", "92-9F:0-127", "B2-BF:0-119")])
+            zeige()
+
+        def zeige():
+            self.kopf.set(f"Ring suchen, Schritt {self.finder.schritt + 1}")
+            self.text.set("Ändert sich der RING am linken Jogwheel im Takt?\nAlle anderen Lichter bitte ignorieren.")
+            self.blinkt = list(self.finder.probe)
+            self.knoepfe(("Ja, der Ring", lambda: druck(True)), ("Nein", lambda: druck(False)), ("Aufhören", lambda: ende("nicht gefunden")))
+
+        def druck(ja):
+            r = self.finder.antwort(ja)
+            self.aus()
+            if r is None:
+                return zeige()
+            if len(self.finder.kandidaten) != 1 or not self.finder.sicher:
+                return ende("nicht gefunden: " + r)
+            self.blinkt = list(self.finder.kandidaten)
+            self.kopf.set("Gegenprobe: " + r)
+            self.text.set("Jetzt sende ich nur noch diesen einen Befehl.\nBlinkt wirklich der Ring?")
+            self.knoepfe(("Ja", lambda: ende(r)), ("Nein, noch mal suchen", lambda: (self.aus(), suche())))
+
+        def ende(r):
+            self.aus()
+            print("RING:", r, flush=True)
+            self.daten.setdefault("anzeigen", {})["Ring links"] = r
+            self.info.set("Ring: " + r)
+            self.sichern()
+            self.weiter_teil()
+        self.knoepfe(("Song liegt links, los", los), ("Teil überspringen", self.weiter_teil))
+
+    # --- Lauflicht ansehen
+    def teil_lauflicht(self, dauer=1.8):
+        self.kopf.set("Lauflicht für Pausen")
+        self.text.set("Die Welle läuft hin und zurück.\nWie gefällt dir das Tempo?")
+        self.info.set(f"{dauer:.1f} Sekunden für einen Weg")
+        licht, lauf = Lauflicht(dauer), object()
+        self.lauf, start = lauf, time.time()
+
+        def bild():
+            if self.lauf is not lauf or not self.an:
+                return
+            for s, n, w in licht.aenderungen(time.time() - start):
+                self.g.sende(s, n, w)
+            self.w.after(25, bild)
+
+        def tempo(a, neu):
+            print("Lauflicht", f"{dauer:.1f} s:", a, flush=True)
+            if neu:
+                return self.teil_lauflicht(neu)
+            self.lauf = None
+            for (s, n), w in licht.jetzt.items():
+                if w:
+                    self.g.sende(s, n, 0)
+            self.text.set("Das Lauflicht ist aus.\nLeuchten wieder die richtigen Tasten, so wie vorher?")
+            self.info.set("")
+            self.knoepfe(*[(b, lambda b=b: danach(b)) for b in ("Ja, alles richtig", "Nein, einige sind dunkel")])
+
+        def danach(b):
+            print("Lichter danach:", b, flush=True)
+            if b.startswith("Ja"):
+                return self.weiter_teil()
+            self.text.set("Drück bitte einmal kurz SHIFT links\nund danach VINYL links zweimal. Kommen die Lichter zurück?")
+            self.knoepfe(*[(c, lambda c=c: (print("Nach SHIFT und VINYL:", c, flush=True), self.weiter_teil()))
+                           for c in ("Alle sind zurück", "Nur VINYL", "Nein")])
+        self.knoepfe(("Passt so", lambda: tempo("passt", None)), ("Zu schnell", lambda: tempo("zu schnell", dauer * 1.4)),
+                     ("Zu langsam", lambda: tempo("zu langsam", dauer / 1.4)))
+        bild()
 
     def aus(self):
         alt, self.blinkt = self.blinkt, []
