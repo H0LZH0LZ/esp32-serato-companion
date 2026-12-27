@@ -91,6 +91,8 @@ def main():
     p.add_argument("--ohne-internet", action="store_true", help="Titel nicht abgleichen, keine Cover holen")
     p.add_argument("--warnung", type=int, default=20, metavar="SEKUNDEN",
                    help="Nadelsuche am DDJ-S1 blinkt so lange vor dem Trackende, 0 = aus")
+    p.add_argument("--pause", type=float, default=0, metavar="MINUTEN",
+                   help="Lauflicht am DDJ-S1 nach so vielen Minuten ohne Song, 0 = aus")
     p.add_argument("--datenbank", help="Pfad zu master.sqlite")
     a = p.parse_args()
     if os.name == "nt":
@@ -105,8 +107,8 @@ def main():
     c.pruefen()
     d = anzeige.Anzeige(c.fuer_gaeste, c.info.bild, a.display)
     d.starten()
-    ende = trackende.Warnung(c.auf_den_decks, a.warnung)
-    if a.warnung > 0 and os.name == "nt":
+    ende = trackende.Warnung(c.auf_den_decks, a.warnung, pause=a.pause)
+    if (a.warnung > 0 or a.pause > 0) and os.name == "nt":
         ende.starten()
     print("Playlist laeuft. Beenden mit Strg+C", flush=True)
     gemeldet = None

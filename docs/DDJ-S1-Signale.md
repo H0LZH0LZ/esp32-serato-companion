@@ -80,8 +80,10 @@ Weitere Anzeigen, mit dem Nutzer durch Eingrenzen gefunden:
 | Pegel MASTER | nicht gefunden | `B4 6A` läge dazwischen, ist aber nur eine Vermutung |
 | C.F. REV | `94 66` | gefunden |
 | Tempo-Pfeil oben, links | `90 1C` | gefunden |
-| Tempo-Pfeil unten, links | `90 1D` | gefunden |
-| Ring am linken Jogwheel | unklar | Die Suche ergab ebenfalls `90 1D`. Beides zugleich ist unwahrscheinlich, bitte nachprüfen. |
+| Tempo-Pfeil unten, links | `90 1D` | bestätigt, einzeln geprüft |
+| Ring am linken Jogwheel | noch offen | nicht `90 1D`, das ist nur der Pfeil |
+
+**Startanimation** (Video des Nutzers, 2026-12-27): eine Lichtwelle von links nach rechts in rund 2,2 s, jedes Licht leuchtet etwa 0,25 s. In den Ringen und Streifen wandert dabei nur ein Abschnitt. Am Ende leuchten beide Streifen und beide Ringe gemeinsam auf. `laptop/lauflicht.py` baut sie nach.
 
 Zur Nadelsuche:
 - Werte über 10 (geprüft: 64 und 127) bewirken nichts. Darum blieb der Streifen in den ersten Versuchen still.

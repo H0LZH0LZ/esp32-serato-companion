@@ -105,7 +105,10 @@ class Serato:
 
 class Streifen:
     def __init__(self):
-        self.log = []
+        self.log, self.licht = [], []
+
+    def sende(self, *x):
+        self.licht.append(x)
 
     def setze(self, deck, stufe):
         self.log.append((deck, stufe))
@@ -114,7 +117,7 @@ class Streifen:
 
 class Controller:
     def __init__(self):
-        self.post = []
+        self.post, self.beruehrt = [], 0.0
 
     def signale(self, zeit):
         alles, self.post = self.post, []
@@ -224,6 +227,42 @@ class TrackendeTest(unittest.TestCase):
         self.zeit, self.s.sichtbar = 100.0, False
         self.c.post = [(0, t.NADEL, 100)]               # sagt die Position genau, 42 s vor dem Ende
         self.assertAlmostEqual(self.warte(50)[0][0], 22.5, delta=2)
+
+    def test_lauflicht_in_der_pause(self):
+        self.w = t.Warnung(lambda: [(1, 200, True), None], 20, self.s, self.st, self.c, pause=3)
+        self.spiele(60, 90)
+        self.assertEqual(self.st.licht, [])
+        self.dreht, start = 0, self.zeit                # Song steht
+        while self.zeit < start + 179:
+            self.w.schritt(self.zeit)
+            self.zeit += 1
+        self.assertEqual(self.st.licht, [])
+        for _ in range(200):
+            self.w.schritt(self.zeit)
+            self.zeit += 0.05
+        self.assertGreater(len(self.st.licht), 300)
+        self.assertIsNotNone(self.w.licht)
+        self.c.beruehrt = self.zeit                     # jemand fasst den Controller an: sofort aus
+        self.w.schritt(self.zeit)
+        self.assertIsNone(self.w.licht)
+        an = {}
+        for status, nummer, wert in self.st.licht:
+            an[status, nummer] = wert
+        self.assertEqual(sum(an.values()), 0)           # nichts bleibt haengen
+        self.assertEqual(self.st.log[-2:], [(0, 5), (1, 0)])
+        n = len(self.st.licht)
+        self.spiele(90, 120)
+        self.assertEqual(len(self.st.licht), n)
+
+    def test_welle_laeuft_hin_und_zurueck(self):
+        import lauflicht
+        l = lauflicht.Lauflicht()
+        links, rechts = (0x90, 0x2A), (0x91, 0x2A)
+        erste = lambda k, von: next(x / 50 for x in range(int(von * 50), 999) if l.bild(x / 50)[k])
+        self.assertLess(erste(links, 0), erste(rechts, 0))
+        zurueck = l.dauer + lauflicht.BLITZ
+        self.assertLess(erste(rechts, zurueck), erste(links, zurueck))
+        self.assertEqual([l.bild(l.dauer + 0.1)[s, 0x0A] for s in (0xB0, 0xB1)], [10, 10])
 
     def test_durchgelaufener_song_ohne_marke(self):
         """Am Ende verschwindet die Marke: keine Hinweis-Blinker, keine falsche Meldung."""

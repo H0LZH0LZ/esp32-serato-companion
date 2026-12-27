@@ -22,6 +22,8 @@ import threading
 import time
 from dataclasses import dataclass
 
+from lauflicht import Lauflicht, Pause
+
 HELL = rb"[\xd2-\xff]{3}."                      # ein (fast) weisser Bildpunkt, BGRX
 LAUF = re.compile(rb"(?:" + HELL + rb"){5,30}", re.S)
 RAND = 0.93                                     # Mitte des Rahmens, 1 = Kante des Ausschnitts
@@ -371,9 +373,12 @@ if os.name == "nt":
             self.h = None
 
         def setze(self, deck, stufe):
+            return self.sende(0xB0 | deck, 0x0A, stufe)
+
+        def sende(self, status, nummer, wert):
             if self.h is None and not self._oeffnen():
                 return False
-            if _m.midiOutShortMsg(self.h, 0xB0 | deck | 10 << 8 | stufe << 16):
+            if _m.midiOutShortMsg(self.h, status | nummer << 8 | wert << 16):
                 self.zu()                       # abgezogen
                 return False
             return True
@@ -399,20 +404,26 @@ if os.name == "nt":
         """Hoert die wenigen wichtigen Signale mit. Sendet nichts, Serato bekommt alles wie immer."""
 
         def __init__(self):
-            self.post, self.offen, self.versuch = queue.SimpleQueue(), False, 0.0
+            self.post, self.offen, self.versuch, self.beruehrt = queue.SimpleQueue(), False, 0.0, 0.0
+            self.da_um = 0.0
             self.rueckruf = ctypes.WINFUNCTYPE(None, _H, w.UINT, _H, _H, _H)(self._empfang)
 
         def _empfang(self, h, art, nutzer, a, b):       # laeuft in einem Thread von Windows: nur vormerken
             if art == 0x3C3 and a:
                 s, n = a & 0xFF, a >> 8 & 0x7F
+                if s < 0xF0 and (s & 0xF0, n) not in ((0xB0, 0x01), (0xB0, 0x21)):  # das Jogwheel zittert schon beim Vorbeigehen
+                    self.beruehrt = time.monotonic()
                 if s & 0x0F < 2 and (s & 0xF0, n) in WICHTIG:
                     self.post.put((s & 0x0F, (s & 0xF0, n), a >> 16 & 0x7F, time.monotonic()))
             elif art == 0x3C2:
                 self.offen = False                      # abgezogen
 
         def signale(self, t):
+            if self.offen and t >= self.da_um:          # abgezogen? Dann spaeter neu oeffnen
+                self.da_um = t + 2
+                self.offen = _m.midiInGetNumDevs() > 0
             if not self.offen and t >= self.versuch:
-                self.versuch = t + 10
+                self.versuch = t + 3
                 for i in range(_m.midiInGetNumDevs()):
                     caps = ctypes.create_string_buffer(76)
                     if not _m.midiInGetDevCapsW(i, caps, 76) and "DDJ-S1" in caps.raw[8:72].decode("utf-16-le"):
@@ -432,7 +443,8 @@ class Warnung:
 
     TAKT = 0.35
 
-    def __init__(self, songs, sekunden=20, fenster=None, streifen=None, controller=None):
+    def __init__(self, songs, sekunden=20, fenster=None, streifen=None, controller=None, pause=0):
+        self.pause, self.licht, self.licht_ab = Pause(pause), None, 0
         self.songs, self.fenster, self.streifen, self.controller = songs, fenster, streifen, controller
         self.schaetzer, self.eigen = [Schaetzer(), Schaetzer()], [False, False]
         self.sekunden, self.decks = sekunden, [Deck(sekunden), Deck(sekunden)]
@@ -458,7 +470,7 @@ class Warnung:
             except Exception as e:                      # nie Serato oder die Playlist stoeren
                 self.stand, nah = f"Trackende-Warnung: {type(e).__name__}: {e}", False
                 time.sleep(5)
-            time.sleep(0.06 if nah else 1)
+            time.sleep(0.025 if self.licht else 0.06 if nah else 1)
 
     def schritt(self, t):
         """Einmal nachsehen. True, solange ein Song kurz vor dem Ende ist."""
@@ -486,7 +498,7 @@ class Warnung:
                 nah = self._hinweis(t, i) or nah
                 continue
             self.hinweis_ab[i] = None
-            if d.rest is None or d.rest > self.sekunden + 5:
+            if not self.sekunden or d.rest is None or d.rest > self.sekunden + 5:
                 self._loslassen(i)              # weggesprungen oder leer: sofort die echte Position zeigen
                 continue
             nah = True
@@ -502,6 +514,7 @@ class Warnung:
                 self._loslassen(i)
                 continue
             self._setze(i, STUFEN if an else 0)
+        self._pausenlicht(t, nah)
         return nah
 
     def _hinweis(self, t, i):
@@ -530,6 +543,22 @@ class Warnung:
             d.rest = (laenge - stelle) / z.tempo
             vorlauf = 0 if t - z.bild_um < 4 else VORSICHT      # gerade erst abgelesen: genau
             self.eigen[i] = z.laeuft and 0 < d.rest <= self.sekunden + vorlauf
+
+    def _pausenlicht(self, t, nah):
+        spielt = nah or any(l and z.laeuft and (z.position(t) is None or z.position(t) < l)
+                            for l, z in zip(self.lange, self.schaetzer))
+        if self.pause.zeigen(t, spielt, self.controller.beruehrt):
+            if not self.licht:
+                self.licht, self.licht_ab = Lauflicht(), t
+            for s, n, w in self.licht.aenderungen(t - self.licht_ab):
+                self.streifen.sende(s, n, w)
+        elif self.licht:
+            for (s, n), w in self.licht.jetzt.items():
+                if w:
+                    self.streifen.sende(s, n, 0)
+            for i, d in enumerate(self.decks):
+                self.streifen.setze(i, d.stufe())
+            self.licht = None
 
     def _setze(self, i, stufe):
         if self.gesendet[i] != stufe:

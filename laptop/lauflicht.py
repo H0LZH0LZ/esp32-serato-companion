@@ -1,5 +1,8 @@
 """Lauflicht fuer den Pioneer DDJ-S1: eine Lichtwelle wandert quer ueber das Geraet, hin und zurueck.
 
+Nachgebaut nach der Startanimation des Geraets (Video des Nutzers vom 2026-12-27): Ein Weg dauert
+rund 2,2 s, jedes Licht leuchtet etwa 0,25 s, zum Schluss blitzen beide Streifen gemeinsam auf.
+
 Reine Logik: bild(t) sagt, welches Licht zum Zeitpunkt t an ist. Die Lage der Lichter (0 = links,
 1 = rechts) ist am Produktbild abgemessen, die Befehle stehen in docs/DDJ-S1-Signale.md.
 """
@@ -13,20 +16,31 @@ _MITTE = [(820, 0x90, 0x3D), (930, 0x94, 0x45), (968, 0x92, 0x40), (1005, 0x94, 
 LICHTER = ([(x / _B, 0x90, n) for x, n in _DECK] + [(x / _B, s, n) for x, s, n in _MITTE]
            + [((x + _RECHTS) / _B, 0x91, n) for x, n in _DECK])
 STREIFEN = [(270 / _B, 690 / _B, 0xB0), (1790 / _B, 2205 / _B, 0xB1)]       # Nadelsuche, 0A mit 0 bis 10
-BREIT = 0.09                    # halbe Breite der Welle
+BREIT = 0.065                   # halbe Breite der Welle
+BLITZ = 0.45                    # am Ende jedes Wegs: 0,3 s Blitz, 0,15 s dunkel
+RINGE = []                      # Ringe der Jogwheels: [(Status, Nummer, Wert)], sobald der Befehl bekannt ist
 
 
 class Lauflicht:
-    def __init__(self, dauer=1.8):
+    def __init__(self, dauer=2.2):
         self.dauer, self.jetzt = dauer, {}          # Sekunden fuer einen Weg; was gerade leuchtet
 
     def front(self, t):
-        """Mitte der Welle; laeuft auf beiden Seiten etwas ueber den Rand hinaus."""
-        p = t / self.dauer % 2
-        return -BREIT + (p if p < 1 else 2 - p) * (1 + 2 * BREIT)
+        """Mitte der Welle, oder None waehrend des Blitzes. Laeuft beiderseits etwas ueber den Rand hinaus."""
+        weg, rest = divmod(t, self.dauer + BLITZ)
+        if rest >= self.dauer:
+            return None
+        p = rest / self.dauer
+        return -BREIT + (1 - p if weg % 2 else p) * (1 + 2 * BREIT)
 
     def bild(self, t):
         f = self.front(t)
+        if f is None:
+            hell = t % (self.dauer + BLITZ) - self.dauer < 0.3
+            an = {(s, n): 0 for _, s, n in LICHTER}
+            an.update({(s, 0x0A): 10 * hell for _, _, s in STREIFEN})
+            an.update({(s, n): w * hell for s, n, w in RINGE})
+            return an
         an = {(s, n): 127 if abs(x - f) < BREIT else 0 for x, s, n in LICHTER}
         for x0, x1, s in STREIFEN:                  # fuellt sich nach rechts und leert sich nach links
             an[(s, 0x0A)] = max(0, min(10, round((f + BREIT / 2 - x0) / (x1 - x0) * 10))) if f < x1 + BREIT else 0
@@ -38,3 +52,17 @@ class Lauflicht:
         diff = [(s, n, w) for (s, n), w in neu.items() if self.jetzt.get((s, n)) != w]
         self.jetzt = neu
         return diff
+
+
+class Pause:
+    """Wann laeuft das Lauflicht? Nach einigen Minuten ohne Song und ohne Beruehrung des Controllers."""
+
+    def __init__(self, minuten):
+        self.warten, self.seit = minuten * 60, None
+
+    def zeigen(self, t, spielt, beruehrt):
+        if not self.warten or spielt:
+            self.seit = t
+            return False
+        self.seit = max(t if self.seit is None else self.seit, beruehrt)
+        return t - self.seit >= self.warten
