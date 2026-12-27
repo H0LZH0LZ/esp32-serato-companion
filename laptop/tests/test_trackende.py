@@ -165,6 +165,18 @@ class TrackendeTest(unittest.TestCase):
         self.assertTrue(all(a != b for a, b in zip(stufen, stufen[1:])))
         self.assertAlmostEqual(stufen.count(10), 19 / 0.8, delta=3)     # jeder Blitz genau einmal
 
+    def test_ring_blitzt_mit(self):
+        self.spiele(170, 199, lambda rest: rest <= 20 and rest % 0.8 < 0.2)
+        ring = [x for x in self.st.licht if x[:2] == (0xB0, 0x39)]
+        self.assertEqual({w for _, _, w in ring}, {0, 127})
+        self.assertEqual(ring[-1][2] if self.w.ring_an[0] else ring[-1], 127 if self.w.ring_an[0] else (0xB0, 0x39, 0))
+        aus = sum(a[2] == 127 and b[2] == 0 for a, b in zip(ring, ring[1:]))
+        self.assertAlmostEqual(aus, 19 / 0.8, delta=3)
+        self.st.licht.clear()
+        self.w.ring = False
+        self.spiele(170, 199, lambda rest: rest <= 20 and rest % 0.8 < 0.2)
+        self.assertEqual(self.st.licht, [])
+
     def test_ohne_warnung_in_serato_eigener_takt(self):
         self.assertEqual(self.spiele(170, 180), [])
         self.assertGreater(len(self.spiele(180, 198)), 30)
@@ -256,7 +268,7 @@ class TrackendeTest(unittest.TestCase):
 
     def test_lauflicht_wie_im_original(self):
         import lauflicht
-        l = lauflicht.Lauflicht()
+        l = lauflicht.Lauflicht(1)
         an = lambda t, status, nummern: [l.bild(t)[status, n] > 0 for n in nummern]
         cues = (0x2A, 0x2B, 0x2C, 0x2D, 0x2E)
         self.assertEqual(an(0.10, 0x90, cues), [True, True, True, False, False])        # links einzeln von oben
@@ -265,11 +277,26 @@ class TrackendeTest(unittest.TestCase):
         self.assertEqual(an(1.60, 0x91, cues), [False] * 5)
         self.assertEqual(an(1.62, 0x91, cues), [True] * 5)                              # rechts alle auf einmal
         self.assertEqual([l.bild(3.0)[0xB0 | d, 0x0A] for d in (0, 1)], [10, 10])
+        ring = [l.bild(x / 100)[0xB0, 0x39] for x in range(41, 108)]
+        self.assertEqual((ring[0], ring[-1], ring == sorted(ring)), (13, 37, True))
         zurueck = lauflicht.RUNDE + lauflicht.WEG
         self.assertEqual(an(zurueck - 0.10, 0x90, cues), an(0.10, 0x90, cues))          # Rueckweg rueckwaerts
         self.assertEqual(sum(l.bild(lauflicht.RUNDE - 0.05).values()), 0)
         gesehen = {k for x in range(340) for k, w in l.bild(x / 100).items() if w}
         self.assertEqual(gesehen, set(l.bild(0)))                                       # jedes Licht kommt vor
+
+    def test_eigenes_standby(self):
+        import lauflicht
+        l, leer, n = lauflicht.Standby(), 0, 0
+        for x in range(0, 3000, 5):                     # 30 s
+            b = l.bild(x / 100)
+            n += len(l.aenderungen(x / 100))
+            for d in (0, 1):
+                cues = [i for i, k in enumerate(lauflicht._REIHE) if b[0x90 | d, k]]
+                self.assertIn(len(cues), (1, 2))        # ein ruhig wanderndes Licht
+                self.assertTrue(49 <= b[0xB0 | d, 0x39] <= 60)
+                self.assertTrue(0 <= b[0xB0 | d, 0x0A] <= 10)
+        self.assertLess(n / 30, 60)                     # wenige Nachrichten je Sekunde
 
     def test_durchgelaufener_song_ohne_marke(self):
         """Am Ende verschwindet die Marke: keine Hinweis-Blinker, keine falsche Meldung."""

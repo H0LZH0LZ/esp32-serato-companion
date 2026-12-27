@@ -5,7 +5,10 @@
   python tools/assistent.py tasten     nur Bedienelemente anlernen (oder: blinken, lichter)
   python tools/assistent.py ring       Ring am Jogwheel suchen
   python tools/assistent.py feinheiten Werte des Rings, Ring rechts, Pegel MASTER
+  python tools/assistent.py master     Pegel MASTER gruendlich suchen
   python tools/assistent.py ringlage   welcher Wert wo auf dem Ring leuchtet
+  python tools/assistent.py streifen   Muster der Nadelsuche
+  python tools/assistent.py standby    eigenes Standby-Licht ansehen
   python tools/assistent.py lauflicht  Lauflicht ansehen, Tempo waehlen
   python tools/assistent.py anzeigen   Pegel, Tempo-Pfeile, Ring am Jogwheel suchen
   python tools/assistent.py mitte      nur Mixer, Effekte, Browser und Stichproben rechts
@@ -403,6 +406,43 @@ class Fenster:
         self.knoepfe(*[(a, lambda a=a: antwort(a)) for a in ("Ein Abschnitt wandert", "Er füllt sich", "Er wird heller", "Nur an und aus")])
         wert()
 
+    # --- Pegel MASTER, gruendliche Suche
+    def teil_master(self):
+        bekannt = {(0xB4, 0x69), (0xB4, 0x6B)}      # A und B
+        stufen = [("Kanal 5, Regler, Wert 127", "B4:0-119"), ("Kanal 5, Regler, Wert 100", "B4:0-119@100"), ("Kanal 5, Regler, Wert 64", "B4:0-119@64"),
+                  ("Kanal 5, Regler, Wert 32", "B4:0-119@32"), ("Kanal 5, Regler, Wert 7", "B4:0-119@7"), ("Kanal 5, Tasten", "94:0-127"),
+                  ("Kanal 5, Tasten, Wert 64", "94:0-127@64"), ("Kanal 6 bis 16, Regler", "B5-BF:0-119"), ("Kanal 6 bis 16, Regler, Wert 64", "B5-BF:0-119@64"),
+                  ("Kanal 6 bis 16, Regler, Wert 7", "B5-BF:0-119@7"), ("Kanal 6 bis 16, Tasten", "95-9F:0-127"), ("Kanal 1 bis 4", "B0-B3:0-119+90-93:0-127"),
+                  ("Druck und Pitch", "D0-DF:0+E0-EF:0+A0-AF:0-127")]
+        self.finder = f = Finder([[k for k in gruppe(x) if k[:2] not in bekannt] for _, x in stufen])
+
+        def zeige():
+            self.kopf.set("Pegel MASTER: " + (f"eingrenzen, noch {len(f.kandidaten)}" if f.sicher else f"{stufen[f.phase][0]} ({f.phase + 1} von {len(stufen)})"))
+            self.text.set("Ändert sich die MITTLERE Pegelspalte (MASTER)?\nA, B und alles andere bitte ignorieren.")
+            self.blinkt = list(f.probe)
+            self.knoepfe(("Ja, MASTER", lambda: druck(True)), ("Nein", lambda: druck(False)), ("Aufhören", lambda: ende("abgebrochen")))
+
+        def druck(ja):
+            e = f.antwort(ja)
+            self.aus()
+            if e is None:
+                return zeige()
+            if len(f.kandidaten) != 1 or not f.sicher:
+                return ende(e)
+            self.blinkt = list(f.kandidaten)
+            self.kopf.set("Gegenprobe: " + e)
+            self.text.set("Jetzt sende ich nur noch diesen einen Befehl.\nBlinkt MASTER?")
+            self.knoepfe(("Ja", lambda: ende(e)), ("Nein", lambda: ende("Gegenprobe gescheitert: " + e)))
+
+        def ende(e):
+            self.aus()
+            print("MASTER:", e, flush=True)
+            self.daten.setdefault("anzeigen", {})["Pegel MASTER"] = e
+            self.sichern()
+            self.weiter_teil()
+        self.info.set("")
+        zeige()
+
     # --- Welcher Wert leuchtet wo auf dem Ring?
     def teil_ringlage(self, i=0):
         werte = (0, 1, 16, 32, 48, 64, 96, 127)
@@ -422,12 +462,36 @@ class Fenster:
             self.teil_ringlage(i + 1)
         self.knoepfe(*[(a, lambda a=a: antwort(a)) for a in ("Oben", "Rechts", "Unten", "Links", "Dunkel", "Ganzer Ring")])
 
+    # --- Kann der Streifen der Nadelsuche mehr als von links fuellen?
+    def teil_streifen(self, i=0):
+        werte = (5, 11, 12, 14, 16, 18, 20, 21, 24, 28, 32, 40, 48, 56)
+        if i == len(werte):
+            self.g.sende(0xB0, 0x0A, 0)
+            return self.weiter_teil()
+        w = werte[i]
+        self.kopf.set(f"Streifen der Nadelsuche links ({i + 1} von {len(werte)})")
+        self.text.set("Bitte links einen Song laden und pausieren.\nWie leuchtet der Streifen jetzt?")
+        self.info.set(f"Wert {w}")
+        self.g.sende(0xB0, 0x0A, 0)
+        self.w.after(250, lambda: self.g.sende(0xB0, 0x0A, w))
+
+        def antwort(a):
+            print("Streifen Wert", w, a, flush=True)
+            self.teil_streifen(i + 1)
+        self.knoepfe(*[(a, lambda a=a: antwort(a)) for a in ("Dunkel", "Von links gefüllt", "Um die Mitte", "Nur ein Abschnitt", "Ganz voll", "Von rechts gefüllt")])
+
+    # --- Eigene Standby-Animation ansehen
+    def teil_standby(self, takt=1.0):
+        self.teil_lauflicht(takt, lauflicht.Standby)
+        self.kopf.set("Dein Standby-Licht")
+        self.text.set("Jogwheels viergeteilt, Hot Cues hoch und runter,\nStreifen und Mitte atmen. Wie gefällt es dir?")
+
     # --- Lauflicht ansehen
-    def teil_lauflicht(self, takt=1.0):
+    def teil_lauflicht(self, takt=1.0, art=Lauflicht):
         self.kopf.set("Lauflicht für Pausen")
         self.text.set("Die Welle läuft hin und zurück.\nWie gefällt dir das Tempo?")
         self.info.set("Tempo wie im Original" if takt == 1 else f"{takt:.0%} des Originaltempos")
-        licht, lauf = Lauflicht(takt), object()
+        licht, lauf = art(takt), object()
         self.lauf, start = lauf, time.time()
 
         def bild():
@@ -438,9 +502,9 @@ class Fenster:
             self.w.after(25, bild)
 
         def tempo(a, neu):
-            print("Lauflicht", f"Tempo {takt:.2f}:", a, flush=True)
+            print(art.__name__, f"Tempo {takt:.2f}:", a, flush=True)
             if neu:
-                return self.teil_lauflicht(neu)
+                return self.teil_standby(neu) if art is lauflicht.Standby else self.teil_lauflicht(neu)
             self.lauf = None
             for (s, n), w in licht.jetzt.items():
                 if w:
