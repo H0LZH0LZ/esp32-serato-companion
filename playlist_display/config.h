@@ -18,7 +18,8 @@
 #define AP_HOST "playlist"                       // im WLAN des Boards: http://playlist.local
 static constexpr int AP_GUESTS = 10;             // mehr kann der ESP32-S3 nicht gleichzeitig
 
-static constexpr size_t   COVERS = 130;          // Cover im Speicher, wie PLATZ in laptop/anzeige.py
+static constexpr size_t   COVERS = 250;          // Cover im Speicher, wie PLATZ in laptop/anzeige.py
+static constexpr size_t   COVER_BYTES = 5000000; // hoechstens so viel vom PSRAM (8 MB); ein Cover hat rund 7 KB
 static constexpr uint32_t PC_LOST_MS = 15000;    // so lange kein Lebenszeichen: PC gilt als weg
 static constexpr uint32_t ADDRESS_MS = 6000;     // Wechsel: QR-Code mit Name, QR-Code mit IP-Adresse, Cover
 static constexpr uint32_t FRAME_MS = 30;         // Lauftext

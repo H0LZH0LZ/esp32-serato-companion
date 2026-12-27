@@ -18,8 +18,8 @@ import zlib
 
 BLOCK = 1024
 MAX_DATEN = 60000
-MAX_COVER = 100             # so viele der neuesten Songs bekommen ein Cover
-PLATZ = 130                 # so viele Cover behaelt der ESP, die aeltesten fallen heraus (COVERS in config.h)
+MAX_COVER = 250             # so viele der neuesten Songs bekommen ein Cover
+PLATZ = 250                 # so viele Cover behaelt der ESP, die aeltesten fallen heraus (COVERS in config.h)
 
 
 def daten(liste):

@@ -302,11 +302,13 @@ class BildTest(unittest.TestCase):
     def code(self, px, text):
         soll = qr.matrix(text)
         n = len(soll)
-        m = (H - 4) // (n + 8)
-        rand = (H - m * (n + 8)) // 2
-        ist = [[px[(rand + (y + 4) * m + m // 2) * W + rand + (x + 4) * m + m // 2] == 0 for x in range(n)] for y in range(n)]
+        m = (H - 4 - 14) // n
+        rand = (H - m * n) // 2
+        ist = [[px[(rand + y * m + m // 2) * W + rand + x * m + m // 2] == 0 for x in range(n)] for y in range(n)]
         self.assertEqual(ist, soll)
-        self.assertGreaterEqual(m, 4)       # gross genug zum Scannen
+        self.assertGreaterEqual(m, 6)       # gross genug zum Scannen
+        for i in range(6, n * m + 6 + 2):   # rundherum weiss
+            self.assertEqual({px[(rand - 4) * W + i], px[i * W + rand - 4], px[(rand + n * m + 3) * W + i], px[i * W + rand + n * m + 3]}, {0xFFFF})
 
     def test_qr_codes(self):
         self.code(bild("A", "B"), "WIFI:T:nopass;S:Playlist;;")

@@ -146,10 +146,11 @@ bool draw(uint16_t* picture, const View& v) {
     return pair(c, fit(c, v.title, w, {{&FONT_XL, 2}, {&FONT_XM, 2}}), fit(c, v.artist, w, {{&FONT_L, 1}, {&FONT_M, 1}}), x, w, H, 4, age);
   }
 
-  // QR-Code: weisse Karte mit vier Modulen Rand, so gross wie moeglich
+  // QR-Code so gross wie moeglich. Der weisse Rand ist schmaler als die vier Module der Norm (Wunsch des Nutzers)
+  constexpr int EDGE = 7;
   const uint8_t* bits = QR_WIFI;
   const int n = QR_WIFI_SIZE;
-  const int m = (H - 4) / (n + 8), card = m * (n + 8), top = (H - card) / 2;
+  const int m = (H - 4 - 2 * EDGE) / n, card = m * n + 2 * EDGE, top = (H - card) / 2;
   const bool art = v.step == 2 && v.cover;
   if (art) {
     const int edge = (H - COVER_SIZE) / 2;
@@ -161,7 +162,7 @@ bool draw(uint16_t* picture, const View& v) {
       const int i = y * n + x;
       if (!(bits[i >> 3] >> (7 - (i & 7)) & 1)) continue;
       for (int b = 0; b < m; b++) for (int a = 0; a < m; a++)
-        picture[(top + (y + 4) * m + b) * W + top + (x + 4) * m + a] = 0;
+        picture[(top + EDGE + y * m + b) * W + top + EDGE + x * m + a] = 0;
     }
   }
 

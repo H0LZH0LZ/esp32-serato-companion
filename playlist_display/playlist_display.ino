@@ -58,7 +58,13 @@ static void sendCover(const std::string& id) {
   xSemaphoreTake(mutex, portMAX_DELAY);
   for (const Cover& c : covers) if (c.id == id) { jpeg = c.jpeg; size = c.size; }
   xSemaphoreGive(mutex);
-  if (!jpeg) { server.send(404, "text/plain", ""); return; }
+  if (!jpeg) {
+    File kept = favorites::cover(id.c_str());    // von einem frueheren Abend
+    if (!kept) { server.send(404, "text/plain", ""); return; }
+    server.sendHeader("Cache-Control", "max-age=86400");
+    server.streamFile(kept, "image/jpeg");
+    return;
+  }
   server.sendHeader("Cache-Control", "max-age=86400");
   server.send_P(200, "image/jpeg", reinterpret_cast<const char*>(jpeg.get()), size);
 }
@@ -70,7 +76,9 @@ static void keepCover(const std::string& id, const std::string& jpeg) {
   memcpy(data.get(), jpeg.data(), jpeg.size());
   xSemaphoreTake(mutex, portMAX_DELAY);
   covers.push_back({id, data, jpeg.size()});
-  if (covers.size() > COVERS) covers.pop_front();
+  size_t used = 0;
+  for (const Cover& c : covers) used += c.size;
+  while (covers.size() > COVERS || used > COVER_BYTES) { used -= covers.front().size; covers.pop_front(); }
   xSemaphoreGive(mutex);
 }
 
@@ -98,7 +106,15 @@ static void sendFavorites() {
 }
 
 static void keepFavorites() {
-  server.send(favorites::save(server.client().remoteIP(), server.arg("plain")) ? 204 : 400);
+  const String json = server.arg("plain");
+  const bool good = favorites::save(server.client().remoteIP(), json);
+  server.send(good ? 204 : 400);
+  if (!good) return;
+  std::deque<Cover> wanted;                      // nur Zeiger kopieren, damit der Flash niemanden aufhaelt
+  xSemaphoreTake(mutex, portMAX_DELAY);
+  for (const Cover& c : covers) if (json.indexOf(c.id.c_str()) >= 0) wanted.push_back(c);
+  xSemaphoreGive(mutex);
+  for (const Cover& c : wanted) favorites::keepCover(c.id.c_str(), c.jpeg.get(), c.size);
 }
 
 // Handys fragen nach dem Verbinden eine bekannte Adresse ab. Die Umleitung laesst sie die Seite oeffnen.

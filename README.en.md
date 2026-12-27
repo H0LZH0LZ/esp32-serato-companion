@@ -35,7 +35,7 @@ You need Windows, Serato DJ Pro 4 or later, Python 3.12 and a T-Display-S3 (not 
 ## Usage
 - **Guests:** scan the QR code and join. The playlist opens by itself, on some phones only after tapping "Sign in to network".
 - **Playlist does not open by itself?** Type `http://playlist.local` or `http://192.168.4.1` into the browser, both are shown in turn next to the QR code.
-- **Favourites:** tap the heart. The board remembers the favourites per phone, also until the next evening. It stores only a fingerprint of the Wi-Fi identifier. If a phone changes its private Wi-Fi address, it starts afresh. Favourites can be copied, saved as a file or taken along by e-mail. A tap on the title shows links to Spotify, YouTube Music and Apple Music, which need internet on the phone.
+- **Favourites:** tap the star. The board remembers the favourites per phone, also until the next evening. It stores only a fingerprint of the Wi-Fi identifier. If a phone changes its private Wi-Fi address, it starts afresh. They can be taken along as a file or e-mail, with links to Spotify, YouTube Music, Apple Music, Deezer and Amazon Music. The same links are shown as logos next to every track and need internet on the phone.
 - **BOOT:** switches between the QR code and the current track in large letters
 - **KEY, short press:** display in English or German
 
@@ -83,7 +83,7 @@ Quit the program on the PC before flashing new firmware, otherwise the port is i
 
 ## Limits
 - At most ten phones at a time on the board's Wi-Fi. A guest who is gone for a minute frees the slot.
-- The board keeps the covers of the last 130 tracks.
+- The board keeps the covers of the last 250 tracks, about twelve hours. Six hours need about 1 of 8 MB.
 
 ## Try it without a board
 - Double-click `laptop/simulator.bat`: the browser shows the display with its two buttons and next to it the playlist as on a phone, with the real tracks from Serato or with sample tracks.

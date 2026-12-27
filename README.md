@@ -35,7 +35,7 @@ Nötig sind Windows, Serato DJ Pro ab Version 4, Python 3.12 und ein T-Display-S
 ## Bedienung
 - **Gäste:** QR-Code scannen und verbinden. Die Playlist öffnet sich von selbst, bei manchen Handys erst nach einem Tipp auf „Im Netzwerk anmelden“.
 - **Playlist öffnet sich nicht von selbst?** Im Browser `http://playlist.local` oder `http://192.168.4.1` eintippen, beides steht im Wechsel neben dem QR-Code.
-- **Favoriten:** Herz antippen. Das Board merkt sich die Favoriten je Handy, auch bis zum nächsten Abend. Dafür speichert es nur einen Fingerabdruck der WLAN-Kennung. Wechselt ein Handy seine private WLAN-Adresse, beginnt es von vorn. Die Favoriten lassen sich kopieren, als Datei speichern oder per E-Mail mitnehmen. Ein Tipp auf den Titel zeigt Links zu Spotify, YouTube Music und Apple Music, dafür braucht das Handy Internet.
+- **Favoriten:** Stern antippen. Das Board merkt sich die Favoriten je Handy, auch bis zum nächsten Abend. Dafür speichert es nur einen Fingerabdruck der WLAN-Kennung. Wechselt ein Handy seine private WLAN-Adresse, beginnt es von vorn. Als Datei oder E-Mail lassen sie sich mitnehmen, mit Links zu Spotify, YouTube Music, Apple Music, Deezer und Amazon Music. Die gleichen Links stehen als Logos bei jedem Song, dafür braucht das Handy Internet.
 - **BOOT:** wechselt zwischen QR-Code und laufendem Song in groß
 - **KEY kurz:** Display auf Englisch oder Deutsch
 
@@ -83,7 +83,7 @@ Zum Aufspielen neuer Firmware das Programm am PC beenden, sonst ist der Anschlus
 
 ## Grenzen
 - Höchstens zehn Handys gleichzeitig im WLAN des Boards. Wer eine Minute weg ist, macht den Platz frei.
-- Das Board behält die Cover der letzten 130 Songs.
+- Das Board behält die Cover der letzten 250 Songs, das sind rund zwölf Stunden. Sechs Stunden brauchen etwa 1 von 8 MB.
 
 ## Ohne Board ausprobieren
 - Doppelklick auf `laptop/simulator.bat`: zeigt im Browser das Display mit seinen beiden Tasten und daneben die Playlist wie auf dem Handy, mit den echten Songs aus Serato oder mit Beispielsongs.

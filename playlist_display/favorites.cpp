@@ -44,13 +44,13 @@ String pathOf(IPAddress ip) {
   return name;
 }
 
-void makeRoom() {
-  File dir = LittleFS.open("/f");
+void makeRoom(const char* folder, int most) {
+  File dir = LittleFS.open(folder);
   int count = 0;
   String first;
-  for (File f = dir.openNextFile(); f; f = dir.openNextFile()) if (!count++) first = String("/f/") + f.name();
+  for (File f = dir.openNextFile(); f; f = dir.openNextFile()) if (!count++) first = String(folder) + "/" + f.name();
   dir.close();
-  if (count >= MAX_GUESTS) LittleFS.remove(first);
+  if (count >= most) LittleFS.remove(first);
 }
 
 }  // namespace
@@ -61,6 +61,7 @@ void begin() {
   if (!p) p = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_FAT, nullptr);
   if (!p || !LittleFS.begin(true, "/littlefs", 4, p->label)) return;
   LittleFS.mkdir("/f");
+  LittleFS.mkdir("/c");
   Preferences prefs;
   prefs.begin("playlist");
   salt = prefs.getULong64("salt", 0);
@@ -84,9 +85,28 @@ bool save(IPAddress guest, const String& json) {
   const String path = pathOf(guest);
   if (path.isEmpty()) return false;
   if (json == "[]") { LittleFS.remove(path); return true; }        // alle Herzen weg: nichts aufheben
-  if (!LittleFS.exists(path)) makeRoom();
+  if (!LittleFS.exists(path)) makeRoom("/f", MAX_GUESTS);
+  // Erst daneben schreiben: Bei vollem Speicher oder Stromausfall bleibt die alte Liste heil
+  File f = LittleFS.open("/neu", "w");
+  const bool good = f && f.print(json) == json.length();
+  f.close();
+  return good && LittleFS.rename("/neu", path);
+}
+
+void keepCover(const char* id, const uint8_t* jpeg, size_t size) {
+  const String path = String("/c/") + id;
+  if (!ready || LittleFS.exists(path)) return;
+  makeRoom("/c", MAX_COVERS);
+  if (LittleFS.totalBytes() - LittleFS.usedBytes() < 300000) return;       // Platz fuer die Listen lassen
   File f = LittleFS.open(path, "w");
-  return f && f.print(json) == json.length();
+  const bool good = f && f.write(jpeg, size) == size;
+  f.close();
+  if (!good) LittleFS.remove(path);
+}
+
+File cover(const char* id) {
+  const String path = String("/c/") + id;
+  return ready && strlen(id) == 8 && strspn(id, "0123456789abcdef") == 8 && LittleFS.exists(path) ? LittleFS.open(path) : File();
 }
 
 }  // namespace favorites
