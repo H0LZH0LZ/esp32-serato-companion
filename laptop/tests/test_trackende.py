@@ -296,10 +296,16 @@ class TrackendeTest(unittest.TestCase):
 
     def test_lebenszeichen(self):
         an = lambda x, gearbeitet=None, rev=False: t.lebenszeichen(x, x if gearbeitet is None else gearbeitet, rev)
-        self.assertEqual([an(x) for x in (0, 1.9, 2.1, 3.9, 4.1)], [True, True, False, False, True])
+        import lauflicht
+        l = lauflicht.StandbyTastenAn()
+        for x in range(0, 9000, 7):                     # genau im Takt von Hot Cue 3, egal wann das Standby-Licht begann
+            z = x / 1000 + 1e-6
+            self.assertEqual(t.lebenszeichen(50 + z, 50 + z, False, 50), l.bild(z)[0x90, 0x2C] > 0, x)
+        wechsel = [an(x / 100) for x in range(1400)]
+        self.assertEqual(sum(a != b for a, b in zip(wechsel, wechsel[1:])), 20)     # normaler Betrieb: 10 Mal in 14 s
         self.assertFalse(an(100, gearbeitet=93))        # Programm haengt: kein Zeichen
         self.assertFalse(an(0, gearbeitet=float("-inf")))
-        self.assertTrue(an(3, rev=True))                # Schalter umgelegt: Licht bleibt an
+        self.assertTrue(an(0, rev=True))                # Schalter umgelegt: Licht bleibt an
         c = t.Controller()
         folge = []
         for signal in (0x0165B4, 0x7F0B90, 0x0065B4):   # Schalter an, andere Taste, Schalter aus

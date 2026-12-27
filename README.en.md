@@ -69,11 +69,11 @@ Quit the program on the PC before flashing new firmware, otherwise the port is i
 - **Start right away:** double-click `laptop/standby.bat`
 - Different delay: `laptop/start.bat --pause 5` (minutes), turn it off with `--pause 0`
 - **Status:** confirmed by the user on the DDJ-S1: look, automatic start and waking up by briefly turning a platter.
-- **Afterwards** the lights are right again: the program restores hot cues, needle search and platters itself and does not touch any other button (loops, SYNC, VINYL, effects). It reads from the music file which hot cues a track has. Hot cues set with the mouse in Serato may be missing until SHIFT is pressed. Not yet checked on the device.
+- **Afterwards** the lights are right again: the program restores hot cues, needle search and platters itself and does not touch any other button (loops, SYNC, VINYL, effects). It reads from the music file which hot cues a track has. Hot cues set with the mouse in Serato may be missing until SHIFT is pressed. Confirmed by the user on the device.
 - MASTER LEVEL and the two headphone knobs do not wake it, they send nothing to the PC.
 
 ## Is the program running?
-- The **C.F. REV** light on the DDJ-S1 slowly turns on and off as long as the program is working. If it hangs or crashes, the light goes off after a few seconds.
+- The **C.F. REV** light on the DDJ-S1 blinks as long as the program is working, in standby in time with hot cue 3. If it hangs or crashes, the light goes off after a few seconds.
 - If the C.F. REV switch is on, the light stays lit. Turn this off: `laptop/start.bat --ohne-zeichen`
 - **Status:** blinking confirmed by the user on the DDJ-S1, the priority of the switch is checked in tests only.
 

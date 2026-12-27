@@ -69,11 +69,11 @@ Zum Aufspielen neuer Firmware das Programm am PC beenden, sonst ist der Anschlus
 - **Sofort starten:** Doppelklick auf `laptop/standby.bat`
 - Andere Wartezeit: `laptop/start.bat --pause 5` (Minuten), ausschalten mit `--pause 0`
 - **Stand:** am DDJ-S1 vom Nutzer bestätigt: Aussehen, automatischer Start und Aufwecken durch kurzes Drehen am Jogwheel.
-- **Danach** stimmen die Lichter wieder: Hot Cues, Nadelsuche und Jogwheels stellt das Programm selbst her, alle anderen Tasten (Loops, SYNC, VINYL, Effekte) fasst es nicht an. Welche Hot Cues ein Song hat, liest es aus der Musikdatei. Mit der Maus in Serato gesetzte Hot Cues fehlen eventuell, bis SHIFT gedrückt wird. Am Gerät noch nicht geprüft.
+- **Danach** stimmen die Lichter wieder: Hot Cues, Nadelsuche und Jogwheels stellt das Programm selbst her, alle anderen Tasten (Loops, SYNC, VINYL, Effekte) fasst es nicht an. Welche Hot Cues ein Song hat, liest es aus der Musikdatei. Mit der Maus in Serato gesetzte Hot Cues fehlen eventuell, bis SHIFT gedrückt wird. Am Gerät vom Nutzer bestätigt.
 - MASTER LEVEL und die beiden Kopfhörerregler wecken nicht, sie senden nichts an den PC.
 
 ## Läuft das Programm?
-- Das Licht von **C.F. REV** geht am DDJ-S1 langsam an und aus, solange das Programm arbeitet. Hängt es oder stürzt es ab, geht das Licht nach wenigen Sekunden aus.
+- Das Licht von **C.F. REV** blinkt am DDJ-S1, solange das Programm arbeitet, im Standby im Takt von Hot Cue 3. Hängt es oder stürzt es ab, geht das Licht nach wenigen Sekunden aus.
 - Ist der Schalter C.F. REV umgelegt, leuchtet es durchgehend. Abschalten: `laptop/start.bat --ohne-zeichen`
 - **Stand:** Blinken am DDJ-S1 vom Nutzer bestätigt, der Vorrang des Schalters nur in Tests geprüft.
 

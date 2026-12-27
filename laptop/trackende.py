@@ -190,11 +190,12 @@ def ringwert(ort):
     return 1 + int(ort / 1.8 % 1 * 48) % 48
 
 
-def lebenszeichen(t, gearbeitet, cf_rev):
-    """Licht von C.F. REV: langsam an und aus, solange das Programm arbeitet. gearbeitet = letzter gelungener Durchgang."""
+def lebenszeichen(t, gearbeitet, cf_rev, ab=0.0):
+    """Licht von C.F. REV: an und aus, solange das Programm arbeitet. gearbeitet = letzter gelungener Durchgang.
+    Im Takt von Hot Cue 3 im Standby-Licht (je Weg des Punkts die Schritte 3 bis 6 von 9), ab = Beginn dieses Lichts."""
     if cf_rev:
         return True                             # Crossfader ist umgedreht: durchgehend an, wie von Serato
-    return t - gearbeitet < 6 and t % 4 < 2
+    return t - gearbeitet < 6 and 3 <= (t - ab) / StandbyTastenAn.PUNKT * 18 % 9 < 7
 
 
 class Schaetzer:
@@ -511,10 +512,10 @@ class Warnung:
     def _zeigen(self):
         alt = None
         while not self.schluss:
-            an = lebenszeichen(time.monotonic(), self.gearbeitet, self.controller.cf_rev)
+            an = lebenszeichen(time.monotonic(), self.gearbeitet, self.controller.cf_rev, self.licht_ab)
             if an != alt:
                 alt = an if self.streifen.sende(*CF_REV, 127 * an) else None
-            time.sleep(0.1 if alt is not None else 1)          # nicht verbunden: gemaechlich weiterversuchen
+            time.sleep(0.015 if alt is not None else 1)          # nicht verbunden: gemaechlich weiterversuchen
 
     def _lauf(self):
         self.fenster = self.fenster or Fenster()        # die DPI-Einstellung gilt je Thread
