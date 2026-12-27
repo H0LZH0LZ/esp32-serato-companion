@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="data:,"><title>Playlist</title>
+<link rel="icon" href="data:,"><title>Was läuft?</title>
 <style>
 /* Farben: Grautoene von Serato DJ Pro (dunkel abgelesen, hell davon abgeleitet), Akzent weiss, im hellen Modus schwarz. Aufbau wie bei den anderen ESP32-Projekten. */
 @font-face{font-family:Raleway;src:url(font.woff2) format('woff2');font-weight:100 900;font-display:swap}
@@ -23,7 +23,6 @@ main{display:grid;gap:clamp(16px,3vw,40px);padding:clamp(16px,2vw,32px) max(16px
 #marke{color:var(--mute);font-weight:600;font-size:clamp(.95rem,1.4vw,1.6rem)}
 #titel{font-weight:800;font-size:clamp(1.9rem,5vw,6rem);line-height:1.1;margin:.25em 0!important;text-wrap:balance}
 #interpret{font-size:clamp(1.2rem,2.6vw,3rem);color:var(--mute)}
-h2{font-size:clamp(1.05rem,1.6vw,1.8rem);margin:0 0 .5em}
 ol{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:var(--rad)} ol:empty{display:none}
 ol{container-type:inline-size}
 li{display:grid;grid-template-columns:56px 1fr 48px;align-items:center;gap:0 12px;padding:12px 4px 0 12px;font-size:18px} li:nth-child(even){background:var(--card2)}
@@ -40,8 +39,12 @@ li .song{min-width:0;overflow-wrap:anywhere;line-height:1.3} li b{font-weight:70
 details.auf>summary{display:flex;align-items:center;gap:12px;min-height:52px;cursor:pointer;list-style:none;font-weight:700;font-size:clamp(1.05rem,1.6vw,1.8rem)} details.auf>summary::-webkit-details-marker{display:none}
 details.auf>summary::after{content:'';width:9px;height:9px;margin:0 8px 0 auto;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .2s} details.auf[open]>summary::after{transform:rotate(45deg)}
 .knopf{display:inline-flex;flex:1;justify-content:center;align-items:center;min-height:48px;padding:0 14px;font:600 15px Raleway,system-ui,sans-serif;color:var(--fg);background:var(--card);border:1px solid var(--mute);border-radius:var(--rad);text-decoration:none;cursor:pointer} .knopf:hover{background:var(--hov)}
+.eq{display:inline-flex;align-items:flex-end;gap:2px;height:.85em;margin-left:10px} .eq b{width:3px;height:100%;background:var(--fg);border-radius:1px;transform-origin:bottom;transform:scaleY(.3);animation:eq 1.1s ease-in-out infinite}
+.eq b:nth-child(2){animation-duration:.8s;animation-delay:-.5s} .eq b:nth-child(3){animation-duration:1.3s;animation-delay:-.9s} .eq b:nth-child(4){animation-duration:.95s;animation-delay:-.3s}
+@keyframes eq{0%,100%{transform:scaleY(.25)}30%{transform:scaleY(1)}55%{transform:scaleY(.45)}75%{transform:scaleY(.8)}}
+@media(prefers-reduced-motion:reduce){.eq b{animation:none} .eq b:nth-child(even){transform:scaleY(.8)}}
 #still{display:block;width:clamp(96px,14vw,200px);margin:8px auto;color:var(--mute)}
-.hinweis{margin:10px 0!important;font-size:14px;color:var(--mute)} #meine{margin-bottom:clamp(16px,3vw,40px)} #mit{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.hinweis{margin:10px 0!important;font-size:14px;color:var(--mute)} details.auf+details.auf{margin-top:8px} details.auf[open]:not(:last-child){margin-bottom:20px} #tipp{margin-top:0!important} #mit{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
 #weg,#leer{margin:0 0 .5em;color:var(--mute)}
 @media(min-width:1000px){main{grid-template-columns:3fr 2fr;align-items:start}#links{position:sticky;top:96px}}
 </style></head><body>
@@ -51,15 +54,15 @@ details.auf>summary::after{content:'';width:9px;height:9px;margin:0 8px 0 auto;b
 <label><span data-t="thema"></span><select id="thema"><option value="auto" data-t="auto"></option><option value="light" data-t="light"></option><option value="dark" data-t="dark"></option></select></label>
 <label><span data-t="cover"></span><select id="bilder"><option value="an" data-t="an"></option><option value="aus" data-t="aus"></option></select></label>
 </nav><div id="shade"></div>
-<main><div id="links"><section id="jetzt" aria-live="polite"><img id="cover" class="cover" alt="" hidden><p data-t="laeuft" id="marke"></p><svg id="still" viewBox="0 0 120 120" role="img" hidden><path d="M8 46h20l34-26v80L28 74H8z" fill="currentColor"/><path d="M76 44a20 20 0 0 1 0 32M90 28a40 40 0 0 1 0 64" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><path d="M14 112 104 8" stroke="var(--card)" stroke-width="21"/><path d="M14 112 104 8" stroke="var(--fg)" stroke-width="8" stroke-linecap="round"/></svg><p id="titel"></p><p id="interpret"></p><div id="jetztmehr"></div></section>
+<main><div id="links"><section id="jetzt" aria-live="polite"><img id="cover" class="cover" alt="" hidden><p id="marke"><span data-t="laeuft"></span><i class="eq" aria-hidden="true"><b></b><b></b><b></b><b></b></i></p><svg id="still" viewBox="0 0 120 120" role="img" hidden><path d="M8 46h20l34-26v80L28 74H8z" fill="currentColor"/><path d="M76 44a20 20 0 0 1 0 32M90 28a40 40 0 0 1 0 64" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><path d="M14 112 104 8" stroke="var(--card)" stroke-width="21"/><path d="M14 112 104 8" stroke="var(--fg)" stroke-width="8" stroke-linecap="round"/></svg><p id="titel"></p><p id="interpret"></p><div id="jetztmehr"></div></section>
 </div>
-<div><details id="meine" class="auf" hidden><summary id="meinekopf"></summary><ol id="meineliste" class="ohne"></ol>
+<div><p id="weg" data-t="weg" hidden></p><details id="meine" class="auf" hidden><summary id="meinekopf"></summary><ol id="meineliste" class="ohne"></ol>
 <p class="hinweis" data-t="bleiben"></p><div id="mit"><button type="button" class="knopf" id="datei" data-t="datei"></button><a class="knopf" id="mail" data-t="mail"></a></div></details>
-<section><h2 data-t="gespielt"></h2><p id="weg" data-t="weg" hidden></p><p id="leer" data-t="leer" hidden></p><p id="tipp" class="hinweis" data-t="tipp"></p><ol id="liste"></ol></section></div></main>
+<details id="verlauf" class="auf" open><summary data-t="gespielt"></summary><p id="leer" data-t="leer" hidden></p><p id="tipp" class="hinweis" data-t="tipp"></p><ol id="liste"></ol></details></div></main>
 <script>
 const TEXTE={
- de:{kopf:'Playlist',laeuft:'Läuft gerade',nichts:'Gerade läuft nichts',gespielt:'Verlauf',leer:'Noch keine Songs.',weg:'Keine Verbindung. Neuer Versuch läuft.',ohne:'Unbekannter Titel',thema:'Darstellung',auto:'Automatisch',light:'Hell',dark:'Dunkel',cover:'Cover',an:'Anzeigen',aus:'Ausblenden',meine:'Meine Favoriten',merken:'Zu den Favoriten',datei:'Als Datei speichern',mail:'Per E-Mail',tipp:'Stern: zu deinen Favoriten. Logo: beim Streaming-Anbieter öffnen, dafür braucht dein Handy Internet.',dateiname:'meine-favoriten',bleiben:'Bleiben für dein Handy gespeichert. Datei und E-Mail enthalten die Links für daheim.'},
- en:{kopf:'Playlist',laeuft:'Now playing',nichts:'Nothing playing right now',gespielt:'History',leer:'No songs yet.',weg:'Not connected. Trying again.',ohne:'Unknown track',thema:'Appearance',auto:'Automatic',light:'Light',dark:'Dark',cover:'Cover art',an:'Show',aus:'Hide',meine:'My favourites',merken:'Add to favourites',datei:'Save as file',mail:'By e-mail',tipp:'Star: add to your favourites. Logo: open at the streaming service, which needs internet on your phone.',dateiname:'my-favourites',bleiben:'Kept for your phone. The file and the e-mail contain the links for at home.'}};
+ de:{kopf:'Was läuft?',laeuft:'Läuft gerade',nichts:'Gerade läuft nichts',gespielt:'Verlauf',leer:'Noch keine Songs.',weg:'Keine Verbindung. Neuer Versuch läuft.',ohne:'Unbekannter Titel',thema:'Darstellung',auto:'Automatisch',light:'Hell',dark:'Dunkel',cover:'Cover',an:'Anzeigen',aus:'Ausblenden',meine:'Meine Favoriten',merken:'Zu den Favoriten',datei:'Als Datei speichern',mail:'Per E-Mail',tipp:'Stern: zu deinen Favoriten. Logo: beim Streaming-Anbieter öffnen, dafür braucht dein Handy Internet.',dateiname:'meine-favoriten',bleiben:'Bleiben für dein Handy gespeichert. Datei und E-Mail enthalten die Links für daheim.'},
+ en:{kopf:'What’s playing?',laeuft:'Now playing',nichts:'Nothing playing right now',gespielt:'History',leer:'No songs yet.',weg:'Not connected. Trying again.',ohne:'Unknown track',thema:'Appearance',auto:'Automatic',light:'Light',dark:'Dark',cover:'Cover art',an:'Show',aus:'Hide',meine:'My favourites',merken:'Add to favourites',datei:'Save as file',mail:'By e-mail',tipp:'Star: add to your favourites. Logo: open at the streaming service, which needs internet on your phone.',dateiname:'my-favourites',bleiben:'Kept for your phone. The file and the e-mail contain the links for at home.'}};
 // Zeichen der Anbieter, einfarbig grau nachgezeichnet (Wunsch des Nutzers); sie verlinken nur auf die Suche dort
 const DIENSTE=[
  ['Spotify','https://open.spotify.com/search/','<path transform="translate(1.500 1.500) scale(1.125)" d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>'],
@@ -126,7 +129,7 @@ try{meine=pruefe(JSON.parse(hole('meine')))}catch(e){}
 let geaendert=0;
 function sichern(){clearTimeout(geaendert);geaendert=setTimeout(async()=>{geaendert=0;try{await fetch('api/favoriten',{method:'POST',body:JSON.stringify(meine)})}catch(e){}},400)}
 (async()=>{try{const r=await fetch('api/favoriten',{cache:'no-store'});if(r.status===200&&!geaendert){meine=pruefe(await r.json());merke('meine',JSON.stringify(meine));zeichne()}else if(r.status===204&&meine.length)sichern()}catch(e){}})();
-$('meine').open=hole('meineauf')==='auf'; $('meine').ontoggle=()=>merke('meineauf',$('meine').open?'auf':'zu');
+for(const [id,anfangs] of [['meine','zu'],['verlauf','auf']]){const d=$(id);d.open=(hole(id+'auf')||anfangs)==='auf';d.ontoggle=()=>merke(id+'auf',d.open?'auf':'zu')}
 $('datei').onclick=()=>{              // eigene kleine Seite: laesst sich spaeter mit Internet oeffnen und antippen
   const b=el('body'),stil=el('style','','body{font:17px/1.5 sans-serif;margin:20px;max-width:700px}li{margin:0 0 18px}a{display:inline-block;margin:6px 14px 0 0}'),l=el('ol');
   b.append(el('h1','',t('meine')),l);meine.forEach(s=>{const li=el('li','',zeile(s));li.append(el('br'));l.append(links(s,li))});
