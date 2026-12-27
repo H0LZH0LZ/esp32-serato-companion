@@ -29,7 +29,7 @@ Firmware aufspielen, dann QR-Code und Playlist mit echten Handys prüfen.
 - `History\Sessions` gibt es nicht mehr. Der Verlauf steht in `%LOCALAPPDATA%\Serato\Library\master.sqlite` (SQLite mit WAL), Tabellen `history_entry` und `history_session`. Der Ordner `_Serato_` liegt im Musikordner des Nutzers (nicht unter `%USERPROFILE%`), ein zweiter auf `D:`.
 - Die Abfragen aus `serato-connect` 1.4.6 (`historyParserV4`) passen zu dieser Datenbank. Das Paket selbst lief nicht (kein Node.js auf dem PC).
 - Ein Eintrag entsteht **beim Laden**, mit `played = 0` und der Ladezeit als `start_time`. Später wird `played = 1`, `start_time` bleibt die Ladezeit. `end_time` kommt, wenn der Song das Deck verlässt.
-- `played` kam in zwei Fällen eine bis zwei Sekunden nach dem Laden, in einem erst gegen Ende des Songs. Der genaue Auslöser ist offen.
+- `played` wird etwa eine Sekunde nach dem Druck auf PLAY gesetzt (einmal genau gemessen, MIDI und Verlauf gleichzeitig mitgeschrieben). Ein früherer Fall kam deutlich später, die Ursache ist ungeklärt.
 - `played` heißt nicht „lief für die Gäste“: Auch Vorgehörtes wird markiert. Von 421 Songs lagen 86 unter einer Minute auf dem Deck, 317 über drei Minuten, dazwischen fast nichts. Daher die Grenze von 60 Sekunden.
 - `length_sec` ist oft leer, `length_ms` war bei allen geprüften Einträgen gefüllt.
 - Neues steht zuerst nur in `master.sqlite-wal`, und der Zeitstempel der Dateien hinkt nach. Darum vergleicht `verlauf.py` den Inhalt.
@@ -60,7 +60,8 @@ Die iPad-App „Serato Remote“ ist eingestellt, laut Support zuletzt unterstü
 - Im Serato-Forum beschreiben zwei Nutzer (2014/2015) genau das: In ITCH blinkte der Streifen bei 20 Sekunden, in Serato DJ nicht.
 - Laut Handbuch hat das Gerät eine zehnstufige Positionsanzeige. Pioneers Liste der MIDI-Befehle war nicht mehr abrufbar (`faq.pioneerdj.com` gibt es nicht mehr).
 - `tools/ddj-s1-led-test.html` sucht den Befehl durch Eingrenzen (Chrome oder Edge, Serato vorher schließen). Geprüft nur mit simuliertem Controller, **nicht am echten DDJ-S1**.
-- **Befehl gefunden (2026-12-27):** `B0 0A` mit Wert 0 bis 10 setzt den Streifen links, auch während Serato offen ist. Alle Messungen: `docs/DDJ-S1-Signale.md`.
+- **Nachrüsten ist möglich (2026-12-27 am Gerät geprüft):** `B0 0A` (links) und `B1 0A` (rechts) mit Wert 0 bis 10 setzen den Streifen, und er blinkt auch, während Serato spielt. Alle Messungen: `docs/DDJ-S1-Signale.md`.
+- **Es fehlt noch die Restzeit.** Zwei Wege: Serato Remote (Bonjour nötig, Schlüsselfrage offen) oder schätzen aus PLAY, Nadelsuche (absolute Position), Tempo-Fader und Songlänge aus dem Verlauf. Beim Schätzen fehlen Sprünge über Hot Cues und Loops.
 
 ## Wie Gäste auf die Liste kommen
 | Weg | Vorteil | Nachteil |

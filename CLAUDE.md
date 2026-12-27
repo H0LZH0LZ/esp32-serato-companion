@@ -9,8 +9,8 @@ Auftrag, Erkenntnisse und Reihenfolge stehen in [`STARTAUFTRAG.md`](STARTAUFTRAG
 - **`playlist_display/`** (T-Display-S3): `feed.*` nimmt die Liste entgegen, `screen.*` zeichnet QR-Code, Titel und Interpret (beide ohne Arduino), die `.ino` macht WLAN, Umleitung, Webserver und Tasten. Quelle der Seite für Gäste: `web/gaeste.html`.
 - **Erzeugt, nie von Hand ändern:** `webpage.h`, `qr_codes.h` (`tools/make_assets.py`), `fonts.h` (`tools/make_font.py`).
 - **Tests:** `python laptop/tests/test_companion.py`, `python tests/test_display.py` (Firmware-Code am PC; `--bilder` erneuert `docs/img/display-*.png`).
-- **Noch offen:** Test am Board und mit Handys, Bau mit PlatformIO, wann genau Serato `played` setzt.
-- **Controller:** gemessene Signale in `docs/DDJ-S1-Signale.md`, Mitschnitt mit `tools/midi_mitschnitt.py`, LED-Suche mit `tools/ddj-s1-led-test.html` (nur mit simuliertem Controller geprüft).
+- **Noch offen:** Test am Board und mit Handys, Bau mit PlatformIO.
+- **Controller:** gemessene Signale in `docs/DDJ-S1-Signale.md`, Mitschnitt mit `tools/midi_mitschnitt.py`, angelernt mit `tools/assistent.py` (Fenster mit Knöpfen, vom Nutzer so gewünscht). Der Streifen der Nadelsuche lässt sich neben laufendem Serato blinken lassen (`B0 0A`/`B1 0A`, Wert 0 bis 10, am Gerät bestätigt); für die Warnung am Trackende fehlt noch die Restzeit.
 
 ### Wünsche des Nutzers
 - Auf dem Display **nur** QR-Code, Titel und Interpret.

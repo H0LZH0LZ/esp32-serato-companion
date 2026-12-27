@@ -1,0 +1,269 @@
+#!/usr/bin/env python3
+"""Gefuehrter Test des DDJ-S1 in einem Fenster, neben laufendem Serato.
+
+  python tools/assistent.py            alles
+  python tools/assistent.py tasten     nur Bedienelemente anlernen (oder: blinken, lichter)
+  python tools/assistent.py mitte      nur Mixer, Effekte, Browser und Stichproben rechts
+
+Teil 1: Blinkt die Nadelsuche bei laufender Musik?  Teil 2: nennt Bedienelemente und lernt ihr Signal.
+Teil 3: laesst die gelernten Tasten leuchten.  Ergebnis: privat/midi/zuordnung.json
+"""
+import ctypes
+import json
+import queue
+import sys
+import threading
+import time
+import tkinter as tk
+from pathlib import Path
+
+from midi_mitschnitt import CB, finde, m
+
+ZIEL = Path(__file__).resolve().parent.parent / "privat" / "midi" / "zuordnung.json"
+JOG = {(s, n) for s in (0xB0, 0xB1) for n in (1, 2, 33, 34)} | {(0x90, 54), (0x91, 54)}
+
+LEER = "Bitte jetzt BEIDE DECKS LEEREN (⏏ in Serato).\nSonst setzen die Hot-Cue-Tasten Cue-Punkte in deinen Songs."
+DECK = ["PLAY/PAUSE", "CUE (große Taste)", "SHIFT (kurz drücken)", "SYNC", "HOT CUE 1", "HOT CUE 2", "HOT CUE 3", "HOT CUE 4",
+        "HOT CUE 5", "REC MODE", "LOOP IN", "LOOP OUT", "RELOOP/EXIT", "LOOP SELECT", "LOOP AUTO drehen", "LOOP AUTO drücken",
+        "REV", "SLIP", "VINYL (JOG MODE)", "TEMPO RANGE", "MASTER TEMPO", "TEMPO-Fader ganz hoch und runter",
+        "Jogwheel außen am Rand drehen", "Jogwheel oben berühren und drehen", "SHIFT halten + PLAY/PAUSE", "SHIFT halten + SYNC",
+        "SHIFT halten + LOOP IN"]
+MITTE = ["CRATES", "FILES", "BACK", "Browse-Regler drehen", "Browse-Regler drücken", "LOAD PREPARE", "BROWSE (Taste)", "PREPARE",
+         "AREA MOVE", "FX1: FX CH SELECT", "FX1: EFFECT SELECT", "FX1: PARAMETER", "FX1: LEVEL/DEPTH", "FX1: ON/OFF", "FX1: TAP",
+         "Kanal A: TRIM", "Kanal A: HI", "Kanal A: MID", "Kanal A: LOW", "Kanal A: CUE (Kopfhörer)", "Kanal A: Lautstärke-Fader",
+         "Crossfader", "FADER START links", "C.F. REV (Schalter)", "Crossfader-Kurve (Schalter)", "MASTER LEVEL",
+         "HEADPHONES MIXING", "HEADPHONES LEVEL"]
+RECHTS = ["PLAY/PAUSE", "HOT CUE 1", "SYNC", "TEMPO-Fader"]
+ENDE = ["FX2: ON/OFF", "Kanal B: HI", "Kanal B: CUE (Kopfhörer)", "Kanal B: Lautstärke-Fader", "LOAD A", "LOAD B"]
+ELEMENTE = ([f"LINKS: {x}" for x in DECK] + [f"MITTE: {x}" for x in MITTE] + [f"RECHTS: {x}" for x in RECHTS]
+            + [f"MITTE: {x}" for x in ENDE])
+
+FRAGEN = [  # (Text, was blinkt)
+    ("Lade LINKS einen Song und spiel ihn ab.\nBlinkt der Streifen links gleichmäßig weiter?", [0]),
+    ("Spring LINKS ein paar Mal mit der Nadelsuche.\nBlinkt der Streifen danach weiter?", [0]),
+    ("Spiel jetzt auch RECHTS einen Song ab.\nBlinken beide Streifen gleichmäßig?", [0, 1]),
+    ("Das Blinken ist jetzt aus. Lass die Songs ca. 30 Sekunden laufen.\nZeigen die Streifen wieder die richtige Position?", []),
+]
+
+
+class Sammler:
+    """Sammelt die Signale zu einem Bedienelement. Kennt weder Fenster noch MIDI."""
+
+    def __init__(self, name, vorher=()):
+        self.jog, self.vorher = "Jogwheel" in name, set(vorher)
+        self.shift = "SHIFT halten" in name
+        self.werte, self.zuletzt, self.start = {}, None, None
+
+    def neu(self, t, s, n, w):
+        k = (s, n)
+        if self.start is None:
+            self.start = t
+        if k in JOG and not self.jog:
+            return                              # das Jogwheel zittert schon bei Beruehrung des Tellers
+        if k not in self.werte and s >> 4 == 9 and w == 0:
+            return                              # Loslassen der vorigen Taste
+        if k in self.vorher and k not in self.werte and t - self.start < 0.6 and s >> 4 == 0xB:
+            return                              # Fader vom vorigen Schritt wackelt nach
+        self.werte.setdefault(k, []).append(w)
+        self.zuletzt = t
+
+    def fertig(self, t):
+        if self.zuletzt is None or t - self.zuletzt < (1.4 if self.shift else 0.9):
+            return False
+        # bei gehaltener Taste (letzter Wert nicht 0) aufs Loslassen warten
+        return all(w[-1] == 0 for (s, _), w in self.werte.items() if s >> 4 == 9)
+
+    def ergebnis(self):
+        return [{"status": f"{s:02X}", "nummer": n, "min": min(w), "max": max(w), "anzahl": len(w),
+                 "stufen": len(set(w)), "erste": w[:6]} for (s, n), w in self.werte.items()]
+
+
+class Geraet:
+    def __init__(self):
+        self.post = queue.SimpleQueue()
+        ein, _ = finde(m.midiInGetNumDevs, m.midiInGetDevCapsW)
+        aus, _ = finde(m.midiOutGetNumDevs, m.midiOutGetDevCapsW)
+        self.rueckruf = CB(lambda h, art, u, a, b: self.post.put((time.time(), a or 0)) if art == 0x3C3 else None)
+        self.i, self.o, self.schloss = ctypes.c_void_p(), ctypes.c_void_p(), threading.Lock()
+        m.midiOutShortMsg.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+        if (ein is None or aus is None or m.midiInOpen(ctypes.byref(self.i), ein, self.rueckruf, None, 0x30000)
+                or m.midiOutOpen(ctypes.byref(self.o), aus, None, None, 0)):
+            sys.exit("DDJ-S1 nicht erreichbar")
+        m.midiInStart(self.i)
+
+    def lesen(self):
+        while True:
+            try:
+                t, a = self.post.get_nowait()
+            except queue.Empty:
+                return
+            if a & 0xFF < 0xF0:
+                yield t, a & 255, a >> 8 & 127, a >> 16 & 127
+
+    def sende(self, s, n, w):
+        with self.schloss:
+            m.midiOutShortMsg(self.o, s | n << 8 | w << 16)
+
+    def zu(self):
+        for f in (m.midiInStop, m.midiInReset, m.midiInClose):
+            f(self.i)
+        m.midiOutClose(self.o)
+
+
+class Fenster:
+    def __init__(self, geraet, teile):
+        self.g, self.teile = geraet, list(teile)
+        self.daten = {"blinken": {}, "elemente": {}, "lichter": {}}
+        try:
+            self.daten.update(json.loads(ZIEL.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            pass
+        self.blinkt, self.an, self.sammler = [], True, None
+        w = self.w = tk.Tk()
+        w.title("DDJ-S1: Assistent")
+        w.attributes("-topmost", True)
+        w.configure(bg="#111", padx=24, pady=18)
+        self.kopf, self.text, self.info = tk.StringVar(), tk.StringVar(), tk.StringVar()
+        tk.Label(w, textvariable=self.kopf, bg="#111", fg="#c4c4c4", font=("Segoe UI", 12)).pack()
+        tk.Label(w, textvariable=self.text, bg="#111", fg="#fff", font=("Segoe UI", 19, "bold"), width=46, height=4, wraplength=760).pack()
+        tk.Label(w, textvariable=self.info, bg="#111", fg="#7fd48a", font=("Segoe UI", 13), height=2).pack()
+        self.reihe = tk.Frame(w, bg="#111")
+        self.reihe.pack(pady=(8, 0))
+        w.protocol("WM_DELETE_WINDOW", self.schluss)
+        threading.Thread(target=self._blinken, daemon=True).start()
+        self.weiter_teil()
+
+    def knoepfe(self, *liste):
+        for k in self.reihe.winfo_children():
+            k.destroy()
+        for i, (t, f) in enumerate(liste):
+            tk.Button(self.reihe, text=t, command=f, font=("Segoe UI", 14, "bold"), padx=14, pady=8, relief="flat",
+                      bg="#fff" if i == 0 else "#444", fg="#111" if i == 0 else "#fff").pack(side="left", padx=7)
+
+    def sichern(self):
+        ZIEL.parent.mkdir(parents=True, exist_ok=True)
+        ZIEL.write_text(json.dumps(self.daten, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    def _blinken(self):
+        an = True
+        while self.an:
+            for s, n, w in list(self.blinkt):
+                self.g.sende(s, n, w if an else 0)
+            an = not an
+            time.sleep(0.35)
+
+    def weiter_teil(self):
+        self.blinkt = []
+        if not self.teile:
+            self.kopf.set("")
+            self.text.set("Geschafft, vielen Dank!")
+            self.info.set("Das Fenster schließt sich gleich.")
+            self.knoepfe()
+            self.w.after(2500, self.schluss)
+            return
+        getattr(self, "teil_" + self.teile.pop(0))()
+
+    # --- Teil 1
+    def teil_blinken(self, i=0):
+        if i == len(FRAGEN):
+            return self.weiter_teil()
+        text, decks = FRAGEN[i]
+        self.kopf.set(f"Teil 1: Blinken bei laufender Musik ({i + 1} von {len(FRAGEN)})")
+        self.text.set(text)
+        self.info.set("")
+        self.blinkt = [(0xB0 | d, 10, 10) for d in decks]
+
+        def antwort(a):
+            self.daten["blinken"][text.replace("\n", " ")] = a
+            print("Blinken", i + 1, a, flush=True)
+            self.sichern()
+            self.teil_blinken(i + 1)
+        self.knoepfe(*[(a, lambda a=a: antwort(a)) for a in ("Ja", "Ja, aber es stockt", "Nein")])
+
+    # --- Teil 2
+    def teil_tasten(self):
+        self.kopf.set("Teil 2: Bedienelemente anlernen")
+        self.text.set(LEER)
+        self.info.set("Danach nennt das Fenster ein Element, du bedienst es, und es geht von selbst weiter.")
+        self.knoepfe(("Decks sind leer, los", lambda: self.element(0)), ("Teil überspringen", self.weiter_teil))
+
+    def element(self, i):
+        if i < 0:
+            i = 0
+        if i == len(ELEMENTE):
+            self.sammler = None
+            return self.weiter_teil()
+        name = ELEMENTE[i]
+        self.nr = i
+        self.kopf.set(f"Teil 2: Element {i + 1} von {len(ELEMENTE)}")
+        self.text.set(name)
+        vorher = self.sammler.werte if self.sammler else ()
+        self.sammler = Sammler(name, vorher)
+        self.knoepfe(("Überspringen / reagiert nicht", lambda: self.fertig(None)), ("Zurück", lambda: self.element(i - 1)),
+                     ("Teil beenden", self.weiter_teil))
+        self.lauf = object()
+        self.pruefe(self.lauf)
+
+    def pruefe(self, lauf):
+        if lauf is not self.lauf or not self.an:
+            return
+        for t, s, n, w in self.g.lesen():
+            self.sammler.neu(t, s, n, w)
+        if self.sammler.fertig(time.time()):
+            return self.fertig(self.sammler.ergebnis())
+        self.w.after(40, self.pruefe, lauf)
+
+    def fertig(self, e):
+        self.lauf = None
+        name = ELEMENTE[self.nr]
+        self.daten["elemente"][name] = e
+        kurz = ", ".join(f"{x['status']} {x['nummer']:02X}" for x in e) if e else "übersprungen"
+        self.info.set(f"✓ {name}: {kurz}")
+        print(f"{name}: {kurz}", [(x["min"], x["max"], x["anzahl"], x["erste"]) for x in e or []], flush=True)
+        self.sichern()
+        self.element(self.nr + 1)
+
+    def teil_mitte(self):
+        self.kopf.set("Mixer, Effekte und Browser")
+        self.text.set(LEER)
+        self.info.set("Lautstärke und Kopfhörer vorher leise drehen.")
+        self.knoepfe(("Decks sind leer, los", lambda: self.element(len(DECK))), ("Abbrechen", self.weiter_teil))
+
+    # --- Teil 3
+    def teil_lichter(self, i=0):
+        tasten = [(n, e[0]) for n, e in self.daten["elemente"].items()
+                  if e and e[0]["status"][0] == "9" and "SHIFT" not in n and "Jog" not in n]
+        if i >= len(tasten):
+            return self.weiter_teil()
+        name, e = tasten[i]
+        self.kopf.set(f"Teil 3: Lichter ({i + 1} von {len(tasten)})")
+        self.text.set(f"Blinkt jetzt genau diese Taste?\n{name}")
+        self.info.set("")
+        s, n = int(e["status"], 16), e["nummer"]
+        for a, b, _ in self.blinkt:
+            self.g.sende(a, b, 0)
+        self.blinkt = [(s, n, 127)]
+
+        def antwort(a):
+            self.daten["lichter"][name] = a
+            print("Licht", name, f"{s:02X} {n:02X}", a, flush=True)
+            self.sichern()
+            self.teil_lichter(i + 1)
+        self.knoepfe(*[(a, lambda a=a: antwort(a)) for a in ("Ja", "Nein", "Eine andere")], ("Teil beenden", self.weiter_teil))
+
+    def schluss(self):
+        self.an = False
+        self.sichern()
+        self.w.destroy()
+
+
+if __name__ == "__main__":
+    g = Geraet()
+    f = Fenster(g, sys.argv[1:] or ("blinken", "tasten", "lichter"))
+    f.w.mainloop()
+    f.an = False
+    time.sleep(0.5)
+    for a in f.blinkt:
+        g.sende(a[0], a[1], 0)
+    g.zu()
+    print("Fertig", flush=True)
