@@ -783,7 +783,9 @@ class Warnung:
         orte = [None, None]
         if t < self.sichtbar_ab:                        # gerade aufgetaucht: noch das alte Bild
             return orte
-        if any(laengen) and not self.fenster.frei(x + breite // 2, y + hoehe // 5):
+        # Wellenformen in der Mitte und beide Jogwheels: Schon ein halb davor liegendes Fenster stoert das Ablesen
+        if any(laengen) and not all(self.fenster.frei(x + int(breite * a), y + int(hoehe * b)) for a, b in
+                                    ((0.5, 0.2), (0.34, 0.08), (0.42, 0.08), (0.58, 0.08), (0.66, 0.08), (0.34, 0.43), (0.66, 0.43), (0.24, 0.25), (0.76, 0.25))):
             if t >= self.malen_ab:
                 nah = any(d.rest is not None and d.rest < self.sekunden + 20 for d in self.decks)
                 self.malen_ab = t + (1 if nah else 3)
@@ -792,6 +794,10 @@ class Warnung:
                     if laengen[i] and gemalt.get(i) is not None:
                         dreht = teller[i] != self.teller[i] if self.teller[i] else z.laeuft
                         z.gemessen(t, gemalt[i] * laengen[i], dreht)
+                    elif laengen[i] and teller and self.teller[i] == teller[i] and rahmen(teller[i]) is not None:
+                        if z.position(t) is None:       # keine Marke, und das Jogwheel steht: Der Song ist durchgelaufen
+                            z.gemessen(t, laengen[i], False)
+                        z.laeuft = False
                 self.teller = teller or [None, None]
             self.stand = "Trackende-Warnung bereit (Serato ist verdeckt)"
             return orte

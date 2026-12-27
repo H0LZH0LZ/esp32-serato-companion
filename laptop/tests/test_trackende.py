@@ -503,6 +503,12 @@ class TrackendeTest(unittest.TestCase):
         self.assertEqual(self.warte(60), [])
         self.assertEqual(self.w.stand, "Trackende-Warnung bereit")
 
+    def test_durchgelaufen_und_verdeckt(self):
+        """Programmstart mit zu Ende gelaufenem Song, Serato halb verdeckt: gilt als stehend, sonst kaeme nie das Standby-Licht."""
+        self.zeit, self.s.ort[0], self.s.verdeckt, self.dreht, self.s.dreht = 100.0, None, True, 0, 0
+        self.warte(20)
+        self.assertFalse(self.w.schaetzer[0].laeuft)
+
     def test_nur_geladen_und_nie_gesehen(self):
         self.zeit, self.s.sichtbar, self.gespielt = 100.0, False, False
         self.assertEqual(self.warte(60), [])
