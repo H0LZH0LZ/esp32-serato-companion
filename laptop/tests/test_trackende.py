@@ -252,7 +252,7 @@ class TrackendeTest(unittest.TestCase):
         for _ in range(200):
             self.w.schritt(self.zeit)
             self.zeit += 0.05
-        self.assertGreater(len(self.st.licht), 300)
+        self.assertGreater(len(self.st.licht), 60)
         self.assertIsNotNone(self.w.licht)
         self.c.beruehrt = self.zeit                     # jemand fasst den Controller an: sofort aus
         self.w.schritt(self.zeit)
@@ -287,26 +287,23 @@ class TrackendeTest(unittest.TestCase):
         gesehen = {k for x in range(340) for k, w in l.bild(x / 100).items() if w}
         self.assertEqual(gesehen, set(l.bild(0)))                                       # jedes Licht kommt vor
 
-    def test_eigenes_standby_ist_weich(self):
+    def test_standby_ist_ruhig(self):
         import lauflicht
-        l, n, summe = lauflicht.Standby(), 0, {}
-        for x in range(200):                            # 0,8 s: Mittelwert der schnellen Schaltungen
-            b = l.bild(2.0 + x * 0.001)
-            for k in lauflicht._REIHE:
-                self.assertEqual(b[0x90, k], b[0x91, k])
-                summe[k] = summe.get(k, 0) + (b[0x90, k] > 0) / 200
-        soll = l.ziel(2.1)[0]
-        for k, h in zip(lauflicht._REIHE, soll):
-            self.assertAlmostEqual(summe[k], h, delta=0.15)
-        self.assertLess(sum(h > 0 for h in soll), 3)
-        punkte, ringe = set(), []
-        for x in range(0, 12000, 4):
-            n += len(l.aenderungen(x / 1000))
-            punkte.add(l.jetzt[0xB0, 0x0A])
-            ringe.append(l.jetzt[0xB0, 0x39])
-        self.assertEqual(punkte, set(range(21, 31)))    # beide Punkte erreichen Mitte und Rand
-        self.assertEqual((min(ringe), max(ringe)), (1, 48))
-        self.assertTrue(all((b - a) % 48 in (0, 1, 47) for a, b in zip(ringe, ringe[1:])))
+        for art in (lauflicht.Standby, lauflicht.StandbySchlicht, lauflicht.StandbyWelle):
+            with self.subTest(art=art.__name__):
+                l, zuletzt, wechsel, ringe = art(), {}, 0, set()
+                l.aenderungen(0)                        # erstes Bild: alles wird einmal gesetzt
+                for x in range(0, 60000, 20):
+                    for s, n, w in l.aenderungen(x / 1000):
+                        if s >> 4 == 9 and w in (0, 127):       # keine Taste flackert
+                            self.assertGreater(x - zuletzt.get((s, n), -9999), 200)
+                            zuletzt[s, n] = x
+                        wechsel += 1
+                    ringe.add(l.jetzt[0xB0, 0x39])
+                self.assertFalse(ringe & set(range(1, 49)))     # nie die Luecke: die bedeutet 'Song laeuft'
+                self.assertLess(wechsel / 60, 40)
+        l = lauflicht.Standby()
+        self.assertEqual([l.bild(t)[0xB0, 0x0A] for t in (0, 1.1, 3, 5.8, 8)], [0, 5, 10, 5, 0])
 
     def test_durchgelaufener_song_ohne_marke(self):
         """Am Ende verschwindet die Marke: keine Hinweis-Blinker, keine falsche Meldung."""

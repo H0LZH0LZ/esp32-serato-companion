@@ -472,7 +472,7 @@ class Warnung:
             except Exception as e:                      # nie Serato oder die Playlist stoeren
                 self.stand, nah = f"Trackende-Warnung: {type(e).__name__}: {e}", False
                 time.sleep(5)
-            time.sleep(getattr(self.licht, "TAKT", 0.025) if self.licht else 0.015 if any(self.ring_an) else 0.06 if nah else 1)
+            time.sleep(0.02 if self.licht else 0.015 if any(self.ring_an) else 0.06 if nah else 1)
 
     def schritt(self, t):
         """Einmal nachsehen. True, solange ein Song kurz vor dem Ende ist."""
@@ -553,7 +553,6 @@ class Warnung:
         if self.pause.zeigen(t, spielt, self.controller.beruehrt):
             if not self.licht:
                 self.licht, self.licht_ab = self.art(), t
-                self._vorrang(True)
             for s, n, w in self.licht.aenderungen(t - self.licht_ab):
                 self.streifen.sende(s, n, w)
         elif self.licht:
@@ -563,15 +562,6 @@ class Warnung:
             for i, d in enumerate(self.decks):
                 self.streifen.setze(i, d.stufe())
             self.licht = None
-            self._vorrang(False)
-
-    @staticmethod
-    def _vorrang(an):
-        """Fuer weiches Licht braucht es einen gleichmaessigen Takt. Nur in Pausen, sonst hat Serato Vorrang."""
-        if os.name == "nt":
-            k = ctypes.windll.kernel32
-            k.GetCurrentProcess.restype = ctypes.c_void_p
-            k.SetPriorityClass(ctypes.c_void_p(k.GetCurrentProcess()), 0x00200000 if an else 0x00100000)
 
     def _setze(self, i, stufe):
         if self.gesendet[i] != stufe:

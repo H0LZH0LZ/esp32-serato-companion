@@ -10,7 +10,8 @@
   python tools/assistent.py ringlage   welcher Wert wo auf dem Ring leuchtet
   python tools/assistent.py streifen   Muster der Nadelsuche
   python tools/assistent.py streifenmitte  Werte um die Mitte
-  python tools/assistent.py flackern   Teile des Standby-Lichts einzeln beurteilen
+  python tools/assistent.py helligkeit Bestimmt der Wert die Helligkeit der Tasten?
+  python tools/assistent.py entwuerfe  Entwuerfe fuer das Standby-Licht vergleichen
   python tools/assistent.py standby    eigenes Standby-Licht ansehen
   python tools/assistent.py lauflicht  Lauflicht ansehen, Tempo waehlen
   python tools/assistent.py anzeigen   Pegel, Tempo-Pfeile, Ring am Jogwheel suchen
@@ -522,40 +523,72 @@ class Fenster:
         self.kopf.set("Dein Standby-Licht")
         self.text.set("Ruhige Fassung: Alles atmet langsam gemeinsam.\nWie gefällt es dir?")
 
-    # --- Welcher Teil des Standby-Lichts flackert?
-    def teil_flackern(self, i=0):
-        hart = dict(CUES_WEICH=False, ZWEI_PUNKTE=False, PUNKTE_WEICH=False, RING_WEICH=False)
-        proben = [("Hot Cues, weich überblendet", ("cues",), {"CUES_WEICH": True}),
-                  ("Streifen, zwei Punkte", ("streifen",), {"ZWEI_PUNKTE": True}),
-                  ("Streifen, zwei Punkte, zusätzlich gleitend", ("streifen",), {"ZWEI_PUNKTE": True, "PUNKTE_WEICH": True}),
-                  ("Streifen, ein einzelner Punkt", ("streifen",), {}),
-                  ("Ring mit wandernder Lücke, einfach", ("ring",), {}),
-                  ("Ring mit wandernder Lücke, zusätzlich geglättet", ("ring",), {"RING_WEICH": True})]
+    # --- Bestimmt der gesendete Wert die Helligkeit?
+    def teil_helligkeit(self, i=0):
+        proben = [("Hot Cue 1 bis 5 links bekommen die Werte 1, 16, 32, 64 und 127.\nLeuchten sie unterschiedlich hell?",
+                   [(0x90, 0x2A + k, w) for k, w in enumerate((1, 16, 32, 64, 127))]),
+                  ("Jetzt Hot Cue 1 bis 5 links mit 2, 4, 8, 12 und 127.\nLeuchten sie unterschiedlich hell?",
+                   [(0x90, 0x2A + k, w) for k, w in enumerate((2, 4, 8, 12, 127))])]
+        self.aus()
         if i == len(proben):
             return self.weiter_teil()
-        name, teile, extra = proben[i]
-        art = type("Probe", (lauflicht.Standby,), {**hart, **extra, "TEILE": teile})
+        text, self.gesetzt = proben[i]
+        self.kopf.set(f"Helligkeit ({i + 1} von {len(proben)})")
+        self.text.set(text)
+        self.info.set("Am besten auch ein Foto davon machen.")
+        for x in self.gesetzt:
+            self.g.sende(*x)
+
+        def antwort(a):
+            print("Helligkeit", [x[2] for x in self.gesetzt], "->", a, flush=True)
+            for s_, n, _ in self.gesetzt:
+                self.g.sende(s_, n, 0)
+            self.w.after(300, self.teil_helligkeit, i + 1)
+        self.knoepfe(*[(a, lambda a=a: antwort(a)) for a in ("Ja, unterschiedlich hell", "Alle gleich hell", "Einige bleiben dunkel")])
+
+    # --- Entwuerfe fuer das Standby-Licht vergleichen
+    def teil_entwuerfe(self, i=0):
+        arten = [("A: Füllen und leeren, mit Hot Cues", lauflicht.Standby), ("B: Schlicht, nur Streifen und Bögen", lauflicht.StandbySchlicht),
+                 ("C: Welle wie beim Einschalten, mit Pausen", lauflicht.StandbyWelle)]
+        name, art = arten[i]
+        self.kopf.set("Standby-Licht: Welcher Entwurf gefällt dir?")
+        self.text.set(name)
+        self.info.set("Du kannst beliebig oft hin und her schalten.")
         licht, start = art(), time.time()
         lauf = self.lauf = object()
-        self.kopf.set(f"Was flackert? ({i + 1} von {len(proben)})")
-        self.text.set(f"{name}\nWie sieht das aus?")
-        self.info.set("")
 
-        def schnell():
-            while self.lauf is lauf and self.an:
-                for x in licht.aenderungen(time.time() - start):
-                    self.g.sende(*x)
-                time.sleep(art.TAKT)
+        def bild():
+            if self.lauf is not lauf or not self.an:
+                return aus()
+            for x in licht.aenderungen(time.time() - start):
+                self.g.sende(*x)
+            self.w.after(20, bild)
+
+        def aus():
             for (s, n), w in licht.jetzt.items():
                 if w:
                     self.g.sende(s, n, 0)
+            licht.jetzt = {}
 
-        def antwort(a):
-            print("Probe", i + 1, name, "->", a, flush=True)
+        def nimm():
             self.lauf = None
-            self.w.after(80, self.teil_flackern, i + 1)
-        self.knoepfe(*[(a, lambda a=a: antwort(a)) for a in ("Schön ruhig", "Flackert", "Zu ruckelig")])
-        threading.Thread(target=schnell, daemon=True).start()
+            aus()
+            print("GEWAEHLT:", name, flush=True)
+            self.weiter_teil()
+
+        def keiner():
+            self.lauf = None
+            aus()
+            print("GEWAEHLT: keiner", flush=True)
+            self.weiter_teil()
+
+        def zeig(k):
+            self.lauf = None
+            aus()
+            print("angesehen", arten[k][0], flush=True)
+            self.teil_entwuerfe(k)
+        self.knoepfe(("Den nehme ich", nimm), *[(f"{a[0][0]} ansehen", lambda k=k: zeig(k)) for k, a in enumerate(arten) if k != i], ("Keiner davon", keiner))
+        bild()
 
     # --- Lauflicht ansehen
     def teil_lauflicht(self, takt=1.0, art=Lauflicht):
@@ -600,7 +633,7 @@ class Fenster:
         def schnell():                              # weiches Licht braucht rund 200 Bilder je Sekunde
             while self.lauf is lauf and self.an:
                 bild()
-                time.sleep(art.TAKT)
+                time.sleep(0.02)
         threading.Thread(target=schnell, daemon=True).start()
 
     def aus(self):
@@ -616,6 +649,8 @@ class Fenster:
 
 if __name__ == "__main__":
     g = Geraet()
+    for kanal in (0, 1):                    # Reste eines abgebrochenen Fensters
+        g.sende(0xB0 | kanal, 0x39, 0)
     f = Fenster(g, sys.argv[1:] or ("blinken", "tasten", "lichter"))
     f.w.mainloop()
     f.an = False
