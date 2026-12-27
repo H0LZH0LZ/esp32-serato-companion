@@ -6,6 +6,17 @@ ALT = 12 * 3600                 # danach verschwindet der letzte Abend
 LAENGE_UNBEKANNT = 4 * 60
 MINDESTENS = 60                 # kuerzer gelaufen gilt als angespielt
 UEBERGANG = 30                  # so lange vor dem Ende darf der naechste uebernehmen
+NACHKLANG = 75                  # so lange bleibt ein verstummter Song stehen, falls noch keiner uebernommen hat
+
+
+@dataclass
+class Gehoert:
+    """Was das Programm selbst beobachtet hat, siehe hoeren.py. Zeiten in Unixsekunden."""
+    beginn: float
+    zuletzt: float
+    sekunden: float = 0         # so lange war der Song zu hoeren
+    stumm: float = 0            # so lange lief er nur bei geschlossenem Fader
+    jetzt: bool = False
 
 
 @dataclass(frozen=True)
@@ -28,7 +39,7 @@ def abend(eintraege, jetzt):
     return sortiert[i:]
 
 
-def bilde(eintraege, beobachtet, name, jetzt):
+def bilde(eintraege, beobachtet, name, jetzt, gehoert={}):
     """(laufend oder None, gespielte Songs, neueste zuerst).
 
     beobachtet: id -> Zeitpunkt, zu dem der Eintrag auf 'gespielt' sprang. Fehlt er
@@ -38,13 +49,19 @@ def bilde(eintraege, beobachtet, name, jetzt):
     Serato markiert auch, was nur kurz angespielt oder auf dem zweiten Deck vorgehoert wird.
     Darum zaehlt ein Song erst, wenn er MINDESTENS lief und der vorige vorbei ist: vom Deck
     genommen oder nach seiner Laenge zu Ende. So verraet die Liste nie den naechsten Song.
+
+    gehoert: id -> Gehoert. Serato vergisst die Markierung manchmal ganz, darum zaehlt vor allem, was das
+    Programm selbst gehoert hat. Dann ist ein Song vorbei, sobald er verstummt (Pause, Ende oder Fader zu).
     """
-    gespielt = sorted(((beobachtet.get(e.id, e.start), e.id, e)
-                       for e in abend(eintraege, jetzt) if e.gespielt), key=lambda x: x[:2])
+    genug = lambda e: e.id in gehoert and gehoert[e.id].sekunden >= MINDESTENS
+    nur_vorgehoert = lambda e: e.id in gehoert and gehoert[e.id].stumm > gehoert[e.id].sekunden
+    gespielt = sorted(((gehoert[e.id].beginn if genug(e) else beobachtet.get(e.id, e.start), e.id, e)
+                       for e in abend(eintraege, jetzt) if genug(e) or e.gespielt and not nur_vorgehoert(e)), key=lambda x: x[:2])
     songs = []          # [Schluessel, Song, zuletzt gestartet, Eintrag]
     frei = 0            # ab hier ist der vorige Song vorbei
     for marke, _, e in gespielt:
-        if e.ende and e.ende - marke < MINDESTENS:
+        g = gehoert[e.id] if genug(e) else None
+        if not g and e.ende and e.ende - marke < MINDESTENS:
             continue    # nur angespielt
         info = name(e)
         schluessel = tuple(t.casefold() for t in info[:2])
@@ -52,20 +69,28 @@ def bilde(eintraege, beobachtet, name, jetzt):
         zeit = marke if doppelt else max(marke, frei)
         if e.ende and e.ende <= zeit:
             zeit = marke
-        if jetzt < max(zeit, marke + MINDESTENS):
+        if jetzt < (zeit if g else max(zeit, marke + MINDESTENS)):
             continue    # vorgehoert oder gerade erst gestartet
         if doppelt:
+            if marke - songs[-1][2] > (e.laenge or LAENGE_UNBEKANNT):       # spaeter noch einmal gespielt: neueste Zeit
+                songs[-1][1] = Song(e.id, zeit, *info)
             songs[-1][2:] = [zeit, e]
         else:
             songs.append([schluessel, Song(e.id, zeit, *info), zeit, e])
         frei = zeit + (e.laenge or LAENGE_UNBEKANNT) - UEBERGANG
         if e.ende:
             frei = min(frei, e.ende)
+        if g:
+            frei = float("inf") if g.jetzt else g.zuletzt
     laufend = None
     if songs:
         _, song, zeit, e = songs[-1]
         # Bleibt ein Song nach dem Ende auf dem Deck liegen, laeuft er nicht mehr.
-        if not e.ende and jetzt - zeit <= (e.laenge or LAENGE_UNBEKANNT) * 1.5 + 60:
+        if genug(e):
+            laeuft = gehoert[e.id].jetzt or jetzt - gehoert[e.id].zuletzt < NACHKLANG
+        else:
+            laeuft = not e.ende and jetzt - zeit <= (e.laenge or LAENGE_UNBEKANNT) * 1.5 + 60
+        if laeuft:
             laufend = song
             songs.pop()
     return laufend, [s[1] for s in reversed(songs)]

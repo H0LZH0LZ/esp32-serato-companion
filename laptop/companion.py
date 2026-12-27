@@ -6,6 +6,7 @@ import threading
 import time
 
 import anzeige
+import hoeren
 import hotcues
 import liste
 import songinfo
@@ -17,12 +18,13 @@ PRIVAT = os.path.join(os.path.dirname(HIER), "privat")      # von Git ausgenomme
 
 
 class Companion:
-    def __init__(self, quelle, ordner=PRIVAT, uhr=time.time, netz=None):
+    def __init__(self, quelle, ordner=PRIVAT, uhr=time.time, netz=None, gehoert=None):
         self.quelle, self.uhr = quelle, uhr
         self.datei = os.path.join(ordner, "zeiten.json")
+        self.gehoert = gehoert or hoeren.Hoeren(os.path.join(ordner, "gehoert.json"), uhr)
         self.info = songinfo.Songinfo(ordner, netz, uhr)
         self.eintraege, self.beobachtet = None, {}
-        self.fehler = None
+        self.fehler, self.vorgemerkt = None, set()
         self.schloss = threading.Lock()
         try:
             with open(self.datei, encoding="utf-8") as f:
@@ -42,6 +44,7 @@ class Companion:
             neu = self.quelle.neu()
             if neu is not None:
                 self._uebernehmen(neu)
+            self._vormerken()
             self.fehler = None
         except Exception as e:      # Datei fehlt, gesperrt, neues Format nach einem Update ...
             self.fehler = f"{type(e).__name__}: {e}"
@@ -57,11 +60,19 @@ class Companion:
                     self.beobachtet.update((i, self.uhr()) for i in frisch)
                     self._sichern()
             self.eintraege = neu
-        self.info.vormerken(e for e in liste.abend(neu, self.uhr()) if e.gespielt)
+
+    def _vormerken(self):
+        """Nur nach Songs im Internet suchen, die wirklich liefen."""
+        gehoert = self.gehoert.stand()
+        faellig = {e.id: e for e in liste.abend(self.eintraege or [], self.uhr())
+                   if e.gespielt or e.id in gehoert and gehoert[e.id].sekunden > 10}
+        if faellig.keys() != self.vorgemerkt:
+            self.vorgemerkt = set(faellig)
+            self.info.vormerken(faellig.values())
 
     def _liste(self):
         with self.schloss:
-            return liste.bilde(self.eintraege or [], self.beobachtet, self.info.name, self.uhr())
+            return liste.bilde(self.eintraege or [], self.beobachtet, self.info.name, self.uhr(), self.gehoert.stand())
 
     def auf_den_decks(self):
         """Je Deck (Kennung, Laenge in Sekunden, gespielt) des Songs, der jetzt dort liegt, sonst None."""
@@ -131,7 +142,7 @@ def main():
     d.starten()
     ende = trackende.Warnung(c.auf_den_decks, a.warnung, pause=a.pause, ring=not a.ohne_ring, zeichen=not a.ohne_zeichen,
                              original=a.original, ausloeser=standby.geklingelt if os.name == "nt" else None,
-                             cues=c.hotcues)
+                             cues=c.hotcues, hoeren=c.gehoert.melden)
     if (a.warnung > 0 or a.pause > 0) and os.name == "nt":
         ende.starten()
     print("Playlist laeuft. Beenden mit Strg+C", flush=True)

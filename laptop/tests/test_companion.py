@@ -12,6 +12,7 @@ import kuenstlich
 import liste
 import qr
 import songinfo
+import hoeren
 import waechter
 from verlauf import Eintrag, Verlauf
 
@@ -163,6 +164,84 @@ class AnzeigeTest(unittest.TestCase):
         a = anzeige.Anzeige(dict, dict, oeffne=Stumm)
         self.assertFalse(a._sitzung("COM99"))
         self.assertEqual((offen, a.verbunden), (["COM99", "zu"], None))
+
+
+class HoerenTest(unittest.TestCase):
+    """Zwei Decks und ein Mixer: Was sieht das Publikum?"""
+
+    def setUp(self):
+        self.ordner = tempfile.TemporaryDirectory()
+        self.datei = os.path.join(self.ordner.name, "gehoert.json")
+        self.jetzt = T
+        self.h = hoeren.Hoeren(self.datei, lambda: self.jetzt)
+
+    def tearDown(self):
+        self.ordner.cleanup()
+
+    def spiele(self, sekunden, *decks):
+        for _ in range(sekunden):
+            self.jetzt += 1
+            self.h.melden(decks)
+
+    def sicht(self, *eintraege, stand=None):
+        lauf, alt = liste.bilde(eintraege, {}, lambda x: (x.interpret, x.titel, ""), self.jetzt, stand or self.h.stand())
+        return lauf and lauf.id, [s.id for s in alt]
+
+    def test_serato_markiert_nichts(self):
+        a = e(1, T, gespielt=False)
+        self.spiele(50, (1, True, True), (None, False, True))
+        self.assertEqual(self.sicht(a), (None, []))
+        self.spiele(15, (1, True, True), (None, False, True))
+        self.assertEqual(self.sicht(a), (1, []))
+        self.spiele(300, (1, False, True), (None, False, True))     # angehalten
+        self.assertEqual(self.sicht(a), (None, [1]))
+
+    def test_beide_laufen_ein_fader_offen(self):
+        a, b = e(1, T), e(2, T + 60)                                # Serato markiert beide
+        self.spiele(100, (1, True, True), (None, False, True))
+        self.spiele(200, (1, True, True), (2, True, False))         # rechts laeuft stumm mit
+        self.assertEqual(self.sicht(a, b), (1, []))
+        self.spiele(5, (1, True, False), (2, True, True))           # Fader hinueber, links laeuft stumm weiter
+        self.assertEqual(self.sicht(a, b), (1, []))
+        self.spiele(60, (1, True, False), (2, True, True))
+        self.assertEqual(self.sicht(a, b), (2, [1]))
+        zeit = liste.bilde([a, b], {}, lambda x: (x.interpret, x.titel, ""), self.jetzt, self.h.stand())[0].zeit
+        self.assertAlmostEqual(zeit, T + 301, delta=2)              # ab dem Moment, in dem er zu hoeren war
+
+    def test_langer_uebergang(self):
+        a, b = e(1, T), e(2, T + 60)
+        self.spiele(150, (1, True, True), (None, False, True))
+        self.spiele(90, (1, True, True), (2, True, True))
+        self.assertEqual(self.sicht(a, b), (1, []))                 # der alte ist noch zu hoeren
+        self.spiele(2, (1, False, True), (2, True, True))
+        self.assertEqual(self.sicht(a, b), (2, [1]))
+
+    def test_nur_vorgehoert_erscheint_nie(self):
+        a, b = e(1, T), e(2, T + 60, ende=T + 300)
+        self.spiele(400, (1, True, True), (2, True, False))
+        self.assertEqual(self.sicht(a, b), (1, []))
+
+    def test_fader_falsch_verstanden(self):
+        self.spiele(70, (1, True, False), (None, False, True))      # nur ein Song laeuft: Dann ist er auch zu hoeren
+        self.assertEqual(self.sicht(e(1, T)), (1, []))
+
+    def test_neustart_und_simulation(self):
+        a = e(1, T, gespielt=False)
+        self.spiele(90, (1, True, True), (None, False, True))
+        os.utime(self.datei, (self.jetzt, self.jetzt))
+        leser = hoeren.Hoeren(self.datei, lambda: self.jetzt, nur_lesen=True)
+        self.assertEqual(self.sicht(a, stand=leser.stand()), (1, []))
+        self.jetzt += 120                                           # Programm ist weg
+        self.assertEqual(self.sicht(a, stand=leser.stand()), (None, [1]))
+        self.h = hoeren.Hoeren(self.datei, lambda: self.jetzt)
+        self.assertEqual(self.sicht(a), (None, [1]))
+        self.spiele(3, (1, True, True), (None, False, True))        # derselbe Song laeuft noch
+        self.assertEqual(self.sicht(a), (1, []))
+
+    def test_wiederholung_zeigt_neueste_zeit(self):
+        lauf, alt = liste.bilde([e(1, T, ende=T + 200, t="X"), e(2, T + 3000, ende=T + 3240, t="X")], {},
+                                lambda x: (x.interpret, x.titel, ""), T + 4000)
+        self.assertEqual([(s.id, s.zeit) for s in alt], [(2, T + 3000)])
 
 
 class WaechterTest(unittest.TestCase):

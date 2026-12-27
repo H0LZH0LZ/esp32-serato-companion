@@ -28,6 +28,7 @@ ROOT = os.path.dirname(HIER)
 sys.path[:0] = [os.path.join(ROOT, "laptop"), os.path.join(ROOT, "laptop", "tests")]
 import anzeige  # noqa: E402
 import companion  # noqa: E402
+import hoeren  # noqa: E402
 import kuenstlich  # noqa: E402
 import songinfo  # noqa: E402
 import verlauf  # noqa: E402
@@ -212,7 +213,8 @@ def main():
         if os.path.isdir(os.path.join(companion.PRIVAT, "cover")):
             shutil.copytree(os.path.join(companion.PRIVAT, "cover"), os.path.join(privat, "cover"))
         quelle = verlauf.Verlauf(None)
-        echt = companion.Companion(quelle, privat, netz=None if a.ohne_internet else songinfo.Netz())
+        echt = companion.Companion(quelle, privat, netz=None if a.ohne_internet else songinfo.Netz(),
+                                   gehoert=hoeren.Hoeren(os.path.join(companion.PRIVAT, "gehoert.json"), time.time, nur_lesen=True))
         echt.info.starten()
         echt.pruefen()
         sim = Simulation(exe, echt)

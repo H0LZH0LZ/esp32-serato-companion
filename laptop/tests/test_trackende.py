@@ -337,6 +337,28 @@ class TrackendeTest(unittest.TestCase):
         w.schritt(140)
         self.assertEqual(self.c.cues[0], [])            # neuer Song: von vorn
 
+    def test_fader(self):
+        c = t.Controller()
+        auf = lambda *signale: ([c._empfang(None, 0x3C3, None, x, 0) for x in signale], [c.offen_fuer(0), c.offen_fuer(1)])[1]
+        self.assertEqual(auf(), [True, True])                       # noch nichts bewegt
+        self.assertEqual(auf(0x000AB4), [True, False])              # Crossfader ganz links
+        self.assertEqual(auf(0x400AB4), [True, True])
+        self.assertEqual(auf(0x7F0AB4), [False, True])
+        self.assertEqual(auf(0x0165B4), [True, False])              # C.F. REV dreht um
+        self.assertEqual(auf(0x0065B4, 0x400AB4, 0x0008B4), [False, True])      # Kanalfader links zu
+
+    def test_meldet_was_laeuft(self):
+        gemeldet = []
+        self.c.offen_fuer = lambda deck: True
+        self.w.hoeren = gemeldet.append
+        self.spiele(60, 70)
+        self.assertEqual(gemeldet[-1][0], (1, True, True))
+        self.dreht = 0
+        for _ in range(60):
+            self.w.schritt(self.zeit)
+            self.zeit += 0.1
+        self.assertEqual((gemeldet[-1][0], gemeldet[-1][1]), ((1, False, True), (None, False, True)))
+
     def test_hot_cue_tasten(self):
         c = t.Controller()
         for x in (0x7F2A90, 0x002A90, 0x7F6A91, 0x7F3690):      # Hot Cue 1 links, loslassen, SHIFT + 5 rechts, Teller

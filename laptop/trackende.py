@@ -423,6 +423,7 @@ if os.name == "nt":
             self.post, self.offen, self.versuch, self.beruehrt = queue.SimpleQueue(), False, 0.0, 0.0
             self.da_um, self.cf_rev = 0.0, False
             self.rand, self.grob = [[], []], [0, 0]
+            self.fader = {}                     # Kanalfader 08 links, 09 rechts, Crossfader 0A; unbekannt bis zur ersten Bewegung
             self.cues = [[], []]                # je Deck (Hot Cue 1 bis 5, True gesetzt oder False geloescht) seit dem Laden
             self.rueckruf = ctypes.WINFUNCTYPE(None, _H, w.UINT, _H, _H, _H)(self._empfang)
 
@@ -435,12 +436,21 @@ if os.name == "nt":
                     for ab, an in ((0x2A, True), (0x66, False)):        # mit SHIFT: Nummer + 3C, loescht
                         if ab <= n < ab + 5:
                             self.cues[s & 1].append((n - ab + 1, an))
+                if s == 0xB4 and n in (0x08, 0x09, 0x0A):
+                    self.fader[n] = a >> 16 & 0x7F
                 if (s, n) == CF_SCHALTER:
                     self.cf_rev = bool(a >> 16 & 0x7F)
                 if s & 0x0F < 2 and (s & 0xF0, n) in WICHTIG:
                     self.post.put((s & 0x0F, (s & 0xF0, n), a >> 16 & 0x7F, time.monotonic()))
             elif art == 0x3C2:
                 self.offen = False                      # abgezogen
+
+        def offen_fuer(self, deck):
+            """Kommt das Deck durch den Mixer? Unbekannte Fader gelten als offen."""
+            kreuz = self.fader.get(0x0A, 64)
+            if deck ^ self.cf_rev:
+                kreuz = 127 - kreuz
+            return self.fader.get(0x08 + deck, 127) > 1 and kreuz < 126
 
         def _geweckt(self, t, s, n, wert):
             """Jede Taste, jeder Regler und der Druck auf den Teller zaehlen sofort. Der Rand des Jogwheels zittert
@@ -482,7 +492,7 @@ class Warnung:
 
     TAKT = 0.35
 
-    def __init__(self, songs, sekunden=20, fenster=None, streifen=None, controller=None, pause=0, ring=True, original=False, zeichen=True, ausloeser=None, cues=None):
+    def __init__(self, songs, sekunden=20, fenster=None, streifen=None, controller=None, pause=0, ring=True, original=False, zeichen=True, ausloeser=None, cues=None, hoeren=None):
         self.art = Lauflicht if original else StandbyTastenAn
         self.ring, self.ring_an = ring, [False, False]
         self.pause, self.licht, self.licht_ab = Pause(pause), None, 0
@@ -499,6 +509,7 @@ class Warnung:
         self.marke_ab = self.blick_ab = self.malen_ab = 0
         self.stand = ""
         self.faeden, self.schluss, self.ring_fremd, self.jetzt = [], False, [False, False], 0.0
+        self.hoeren = hoeren                            # bekommt je Deck (Song, laeuft, Fader offen)
         self.cues = cues                                # Deck -> Nummern der Hot Cues im geladenen Song
         self.ausloeser = ausloeser                      # liefert True, wenn jemand das Standby-Licht von Hand startet
         self.zeichen, self.gearbeitet = zeichen, float("-inf")
@@ -557,6 +568,9 @@ class Warnung:
                 d = self.decks[i]
                 if t < self.nachziehen[i] and d.rest is not None and d.rest > self.sekunden + 5 and not self.licht:
                     self.streifen.setze(i, d.stufe())   # Serato schickt erst beim naechsten Zehntel wieder etwas
+            if self.hoeren:
+                self.hoeren([(z.lied, z.laeuft and (z.position(t) is None or z.position(t) < l), self.controller.offen_fuer(i))
+                             for i, (z, l) in enumerate(zip(self.schaetzer, self.lange))])
         nah = False
         for i, d in enumerate(self.decks):
             z = self.schaetzer[i]
