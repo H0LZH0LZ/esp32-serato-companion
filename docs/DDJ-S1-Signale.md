@@ -92,6 +92,14 @@ Zur Nadelsuche:
 - Tasten ohne LED (laut Bild des Geräts): BACK, LOAD PREPARE, TAP, LOOP SELECT, LOOP AUTO, TEMPO RANGE, SHIFT.
 - Werkzeuge: `tools/led_finder.py` (Fenster mit Ja und Nein, für weitere Lichter), `tools/nadel_blinken.py` (Blinktest neben Serato).
 
+## Meldet Serato das Trackende per MIDI?
+Am 2026-12-27 mit einem USB-Mitschnitt geprüft (45 s, nur Zeitpunkte und Größen sichtbar), gleichzeitig der blitzende Rahmen in Serato protokolliert (27 Blitze). **Kein Hinweis darauf:**
+- Beim ersten Blitz ändert sich nichts: vorher wie nachher rund 65 Übertragungen je Sekunde.
+- Beim letzten Blitz ebenso: 30 bis 34 je Sekunde davor und danach. Ein Blinkbefehl hätte vorher mindestens 2 bis 3 zusätzliche je Sekunde gebracht.
+- Nicht ausgeschlossen: eine einzelne Nachricht bei 20 s oder Befehle, die in anderen Übertragungen mitfahren. Gezählt wurden Übertragungen, nicht der Inhalt. Sicher zeigt das nur USBPcap.
+
+Ein eigenes MIDI-Gerät (ESP32 oder virtueller Anschluss) bekäme von Serato nur, was in der Belegung zugewiesen ist. Eine Funktion für Trackende oder Restzeit ist dort nicht bekannt. Darum liest `laptop/trackende.py` den Bildschirm.
+
 ## Weitere Schnittstellen von Serato 5.2.0
 - **Serato Remote ist noch enthalten:** Im Programm stehen `_SeratoIOSRemote._tcp`, `StreamMgmt` und das Laden von `dnssd.dll`. Über WLAN braucht es Apples Bonjour, das auf dem PC fehlt.
 - **iPhone-Weg:** Serato verbindet sich etwa alle paar Sekunden mit `127.0.0.1:27015` (Dienst `usbmuxd`) und fragt mit `ListDevices` nach Geräten am USB-Kabel, danach mit `Listen`. Beantwortet wurde das nicht.
