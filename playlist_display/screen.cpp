@@ -1,4 +1,5 @@
 #include "screen.h"
+#include <algorithm>
 #include <initializer_list>
 #include <utility>
 #include <vector>
@@ -9,8 +10,11 @@
 namespace sc {
 namespace {
 
-// Farben von Serato DJ Pro, abgelesen an der Oberflaeche
-constexpr Rgb BACK = {0x11, 0x11, 0x11}, WHITE = {255, 255, 255}, SOFT = {0xC4, 0xC4, 0xC4};
+// Farben von Serato DJ Pro, abgelesen an der Oberflaeche; hell davon abgeleitet, wie auf der Playlist-Seite
+struct Theme { Rgb back, fore, soft; };
+constexpr Theme DARK = {{0x11, 0x11, 0x11}, {255, 255, 255}, {0xC4, 0xC4, 0xC4}}, LIGHT = {{255, 255, 255}, {0x11, 0x11, 0x11}, {0x44, 0x44, 0x44}},
+                GREY = {{0x48, 0x48, 0x48}, {255, 255, 255}, {0xDC, 0xDC, 0xDC}};
+Theme look = DARK;                               // gilt fuer das Bild, das draw() gerade malt
 
 // Zeichen ohne Vorlage (z. B. Emojis) weglassen, Leerraum zusammenfassen
 std::string printable(const Font& f, const std::string& s) {
@@ -82,13 +86,18 @@ Block fit(const Canvas& c, const std::string& s, int w, std::initializer_list<st
   return b;
 }
 
-int put(Canvas& c, const Block& b, int x, int y, int w, Rgb color, uint32_t age) {
-  constexpr uint32_t WAIT = 2500, SPEED = 32;     // ms Pause vor jeder Runde, Punkte je Sekunde
-  constexpr int GAP = 48;
+constexpr uint32_t WAIT = 2500, SPEED = 32;       // ms Pause vor jeder Runde, Punkte je Sekunde
+constexpr int GAP = 48;
+
+int roundOf(const Canvas& c, const Block& b) { return b.runs ? width(c, *b.font, b.lines[0]) + GAP : 0; }
+
+// longest: Laenge der laengsten Runde. Titel und Interpret starten gemeinsam, der kuerzere wartet am Ende
+int put(Canvas& c, const Block& b, int x, int y, int w, Rgb color, uint32_t age, int longest) {
   if (b.runs) {
-    const int round = width(c, *b.font, b.lines[0]) + GAP;
-    const uint32_t t = age % (WAIT + uint32_t(round) * 1000 / SPEED);
-    const int shift = t < WAIT ? 0 : int((t - WAIT) * SPEED / 1000);
+    const int round = roundOf(c, b);
+    const uint32_t t = age % (WAIT + uint32_t(longest) * 1000 / SPEED);
+    int shift = t < WAIT ? 0 : int((t - WAIT) * SPEED / 1000);
+    if (shift >= round) shift = 0;               // schon wieder am Anfang
     c.clip0 = x;
     c.clip1 = x + w;
     c.text(*b.font, x - shift, y, b.lines[0].c_str(), color);
@@ -104,74 +113,97 @@ int put(Canvas& c, const Block& b, int x, int y, int w, Rgb color, uint32_t age)
 // Durchgestrichener Lautsprecher: Gerade laeuft nichts
 void drawSilence(Canvas& c) {
   const float cy = H / 2.f;
-  c.roundRect(97, cy - 22, 40, 44, 5, SOFT, SOFT);
+  c.roundRect(97, cy - 22, 40, 44, 5, look.soft, look.soft);
   for (int i = 0; i < 44; i++) {                 // Trichter, wird nach rechts breiter
     const float half = 20 + i * 0.86f;
-    c.fill(128 + i, int(cy - half), 1, int(half * 2), SOFT);
+    c.fill(128 + i, int(cy - half), 1, int(half * 2), look.soft);
   }
   for (int ring = 0; ring < 2; ring++) {         // zwei Schallwellen
     const float r = 26 + ring * 24;
     float px = 0, py = 0;
     for (int k = 0; k <= 20; k++) {
       const float a = (k / 10.f - 1) * 0.9f, x = 172 + r * cosf(a), y = cy + r * sinf(a);
-      if (k) c.line(px, py, x, y, 8, SOFT);
+      if (k) c.line(px, py, x, y, 8, look.soft);
       px = x;
       py = y;
     }
   }
-  c.line(100, cy + 66, 224, cy - 66, 21, BACK);  // Abstand zum Strich
-  c.line(100, cy + 66, 224, cy - 66, 9, WHITE);
+  c.line(100, cy + 66, 224, cy - 66, 21, look.back);  // Abstand zum Strich
+  c.line(100, cy + 66, 224, cy - 66, 9, look.fore);
+}
+
+// Kein Cover gefunden: Rahmen mit X
+void drawNoCover(Canvas& c, int x, int y, int size) {
+  const float a = x + 2, b = y + 2, e = x + size - 3, f = y + size - 3;
+  c.line(a, b, e, b, 3, look.soft);
+  c.line(a, f, e, f, 3, look.soft);
+  c.line(a, b, a, f, 3, look.soft);
+  c.line(e, b, e, f, 3, look.soft);
+  const float in = size * 0.3f;
+  c.line(x + in, y + in, x + size - in, y + size - in, 5, look.soft);
+  c.line(x + in, y + size - in, x + size - in, y + in, 5, look.soft);
 }
 
 // Titel und Interpret untereinander, mit weissem Balken links, in der Hoehe zwischen 0 und bottom mittig
-bool pair(Canvas& c, const Block& title, const Block& artist, int x, int w, int bottom, int bar, uint32_t age) {
+Motion pair(Canvas& c, const Block& title, const Block& artist, int x, int w, int bottom, int bar, uint32_t age) {
   const int gap = title.lines.empty() || artist.lines.empty() ? 0 : 6, high = title.height() + gap + artist.height();
   int y = (bottom - high) / 2;
-  c.fill(x - bar * 3, y, bar, high, WHITE);
-  y = put(c, title, x, y, w, WHITE, age) + gap;
-  put(c, artist, x, y, w, SOFT, age);
-  return title.runs || artist.runs;
+  c.fill(x - bar * 3, y, bar, high, look.fore);
+  const int longest = std::max(roundOf(c, title), roundOf(c, artist));
+  y = put(c, title, x, y, w, look.fore, age, longest) + gap;
+  put(c, artist, x, y, w, look.soft, age, longest);
+  if (!longest) return Motion::None;
+  return age % (WAIT + uint32_t(longest) * 1000 / SPEED) < WAIT ? Motion::Rest : Motion::Run;
 }
 
 }  // namespace
 
-bool draw(uint16_t* picture, const View& v) {
+Motion draw(uint16_t* picture, const View& v) {
+  look = v.white() ? LIGHT : v.grey() ? GREY : DARK;
   Canvas c(picture);
-  c.fill(0, 0, W, H, BACK);
+  c.fill(0, 0, W, H, look.back);
   const uint32_t age = v.now - v.since;
   const bool none = printable(FONT_L, v.title).empty() && printable(FONT_L, v.artist).empty();
   if (v.song) {                                  // nur der laufende Song, auch von weitem lesbar
-    if (none) { drawSilence(c); return false; }
+    if (none) { drawSilence(c); return Motion::None; }
     const int x = 18, w = W - x - 12;
     return pair(c, fit(c, v.title, w, {{&FONT_XL, 2}, {&FONT_XM, 2}}), fit(c, v.artist, w, {{&FONT_L, 1}, {&FONT_M, 1}}), x, w, H, 4, age);
   }
 
-  // QR-Code so gross wie moeglich. Der weisse Rand ist schmaler als die vier Module der Norm (Wunsch des Nutzers)
-  constexpr int EDGE = 7;
-  const uint8_t* bits = QR_WIFI;
-  const int n = QR_WIFI_SIZE;
-  const int m = (H - 4 - 2 * EDGE) / n, card = m * n + 2 * EDGE, top = (H - card) / 2;
-  const bool art = v.step == 2 && v.cover;
-  if (art) {
-    const int edge = (H - COVER_SIZE) / 2;
-    for (int y = 0; y < COVER_SIZE; y++) for (int x = 0; x < COVER_SIZE; x++)
-      picture[(edge + y) * W + edge + x] = v.cover[y * COVER_SIZE + x];
+  // Links QR-Code oder Cover im selben Feld, damit der Text beim Wechsel nicht springt.
+  // Um den Code bleibt der Hintergrund frei, das ist der ruhige Rand
+  constexpr int BOX = 139, X0 = 8, Y0 = (H - BOX) / 2, M = 5, OFF = (BOX - QR_WIFI_SIZE * M) / 2;
+  const bool art = v.step == 2 && !none;
+  if (art && v.cover) {
+    for (int y = 0; y < BOX; y++) for (int x = 0; x < BOX; x++) {      // verkleinern: zwischen vier Punkten mitteln
+      const int fx = x * (COVER_SIZE - 1) * 16 / (BOX - 1), fy = y * (COVER_SIZE - 1) * 16 / (BOX - 1);
+      const int a = fx >> 4, b = fy >> 4, u = fx & 15, w = fy & 15, a2 = std::min(a + 1, COVER_SIZE - 1), b2 = std::min(b + 1, COVER_SIZE - 1);
+      const Rgb p[4] = {unpack(v.cover[b * COVER_SIZE + a]), unpack(v.cover[b * COVER_SIZE + a2]),
+                        unpack(v.cover[b2 * COVER_SIZE + a]), unpack(v.cover[b2 * COVER_SIZE + a2])};
+      const int k[4] = {(16 - u) * (16 - w), u * (16 - w), (16 - u) * w, u * w};
+      int r = 0, g = 0, l = 0;
+      for (int i = 0; i < 4; i++) { r += p[i].r * k[i]; g += p[i].g * k[i]; l += p[i].b * k[i]; }
+      picture[(Y0 + y) * W + X0 + x] = packDither(x, y, r >> 8, g >> 8, l >> 8);
+    }
+  } else if (art) {
+    drawNoCover(c, X0, Y0, BOX);
   } else {
-    for (int y = top; y < top + card; y++) for (int x = top; x < top + card; x++) picture[y * W + x] = 0xFFFF;
-    for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
-      const int i = y * n + x;
-      if (!(bits[i >> 3] >> (7 - (i & 7)) & 1)) continue;
-      for (int b = 0; b < m; b++) for (int a = 0; a < m; a++)
-        picture[(top + EDGE + y * m + b) * W + top + EDGE + x * m + a] = 0;
+    // Schwarz und Grau: weisse Punkte. Sehr alte Handys lesen das nicht, dafuer gibt es Weiss
+    const uint16_t dot = v.white() ? 0 : 0xFFFF;
+    for (int y = 0; y < QR_WIFI_SIZE * M; y++) for (int x = 0; x < QR_WIFI_SIZE * M; x++) {
+      const int i = y / M * QR_WIFI_SIZE + x / M;
+      if (QR_WIFI[i >> 3] >> (7 - (i & 7)) & 1) picture[(Y0 + OFF + y) * W + X0 + OFF + x] = dot;
     }
   }
 
-  const int x = top + card + 14, w = W - x - 6, foot = H - FONT_S.height - 4;
+  const int x = X0 + BOX + 14, w = W - x - 6, foot = H - FONT_S.height - 4;
   // Unten die Adresse zum Eintippen, falls ein Handy die Playlist nach dem Verbinden nicht von selbst oeffnet
-  if (!art) c.text(FONT_S, x, foot, v.step == 1 ? "http://" AP_ADDRESS : "http://" AP_HOST ".local", SOFT);
+  static const char* const NOTES[2][3] = {{"Changing again", "Wechselt wieder", "Cambia de nuevo"}, {"Fixed", "Bleibt stehen", "Fijado"}};
+  if (v.noted) c.text(FONT_S, x - 6, foot, NOTES[v.fixed][v.lang], look.fore);
+  else c.text(FONT_S, x - 6, foot, v.step == 1 ? "http://" AP_ADDRESS "/" : "http://" AP_HOST ".local/", look.soft);
   const std::string title = none ? "Playlist" : v.title;
-  const std::string artist = none ? (v.english ? "Scan the code" : "Code scannen") : v.artist;
-  return pair(c, fit(c, title, w, {{&FONT_XM, 1}}), fit(c, artist, w, {{&FONT_M, 1}, {&FONT_S, 2}}), x, w, art ? H : foot, 2, age);
+  const std::string artist = none ? (v.lang == 1 ? "Code scannen" : v.lang == 2 ? "Escanea el código" : "Scan the code") : v.artist;
+  return pair(c, fit(c, title, w, {{&FONT_XM, 1}}), fit(c, artist, w, {{&FONT_M, 1}, {&FONT_S, 2}}), x, w, foot, 2, age);
 }
 
 }  // namespace sc

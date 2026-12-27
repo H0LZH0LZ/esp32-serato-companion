@@ -268,7 +268,7 @@ class SimulatorTest(unittest.TestCase):
                     return r.read()
             try:
                 def zeigt(*a):          # Name und IP-Adresse wechseln sich ab
-                    return struct.unpack(f"<{W * H}H", hole("bild")) in (bild(*a), bild(*a, "ip"))
+                    return struct.unpack(f"<{W * H}H", hole("bild")) in (bild(*a), bild(*a, "ip"), bild(*a, "platzhalter"))
                 self.assertNotEqual(bild("", ""), bild("", "", "ip"))
                 self.assertTrue(zeigt("", ""))
                 sim.anzeige.starten()
@@ -278,7 +278,8 @@ class SimulatorTest(unittest.TestCase):
                 self.assertTrue(zeigt("A", "B"))
                 self.assertEqual(json.loads(hole("playlist/api/liste"))["laufend"]["titel"], "A")
                 self.assertEqual(hole("playlist/cover/0000000a.jpg"), b"\xff\xd8bild")
-                for taste, *ansicht in (("boot", "song"), ("key", "song", "en"), ("boot", "en")):
+                for taste, *ansicht in (("boot", "song"), ("key-lang", "song", "grau"), ("key-lang", "song", "hell"), ("boot", "hell"),
+                                        ("key", "hell", "de"), ("key-lang", "grau", "de"), ("key-lang", "de")):
                     hole(taste, b"")
                     self.assertTrue(zeigt("A", "B", *ansicht), (taste, ansicht))
                 hole("playlist/api/favoriten", b'[{"titel":"A","interpret":"B"}]')
@@ -299,19 +300,20 @@ class SimulatorTest(unittest.TestCase):
 
 
 class BildTest(unittest.TestCase):
-    def code(self, px, text):
-        soll = qr.matrix(text)
+    def code(self, px, text, punkt):
+        soll, m, links, oben = qr.matrix(text), 5, 15, 22       # 5 Punkte je Modul, gross genug zum Scannen
         n = len(soll)
-        m = (H - 4 - 14) // n
-        rand = (H - m * n) // 2
-        ist = [[px[(rand + y * m + m // 2) * W + rand + x * m + m // 2] == 0 for x in range(n)] for y in range(n)]
+        ist = [[px[(oben + y * m + m // 2) * W + links + x * m + m // 2] == punkt for x in range(n)] for y in range(n)]
         self.assertEqual(ist, soll)
-        self.assertGreaterEqual(m, 6)       # gross genug zum Scannen
-        for i in range(6, n * m + 6 + 2):   # rundherum weiss
-            self.assertEqual({px[(rand - 4) * W + i], px[i * W + rand - 4], px[(rand + n * m + 3) * W + i], px[i * W + rand + n * m + 3]}, {0xFFFF})
+        for i in range(-10, n * m + 10):                        # ruhiger Rand: zwei Module rundherum frei
+            for d in range(1, 11):
+                for x, y in ((links + i, oben - d), (links + i, oben + n * m + d - 1), (links - d, oben + i), (links + n * m + d - 1, oben + i)):
+                    self.assertNotEqual(px[y * W + x], punkt)
 
     def test_qr_codes(self):
-        self.code(bild("A", "B"), "WIFI:T:nopass;S:Playlist;;")
+        self.code(bild("A", "B"), "WIFI:T:nopass;S:Playlist;;", 0xFFFF)
+        self.code(bild("A", "B", "hell"), "WIFI:T:nopass;S:Playlist;;", 0)
+        self.code(bild("A", "B", "grau"), "WIFI:T:nopass;S:Playlist;;", 0xFFFF)
 
     def test_nichts_ragt_hinaus(self):
         leer = bild("", "")
@@ -329,8 +331,9 @@ class BildTest(unittest.TestCase):
                 px = bild(t, i, "song")
                 grund = {px[y * W + x] for y in range(H) for x in range(4)}         # leicht gerastert, darum mehrere Werte
                 self.assertLessEqual(rand(px), grund, (t, i))                       # nichts ragt an den Rand
-        self.assertEqual(bild("", "", "song"), bild("", "", "song", "en"))      # Lautsprecher statt Text
+        self.assertEqual(bild("", "", "song"), bild("", "", "song", "de"))      # Lautsprecher statt Text
         self.assertGreater(len(set(bild("", "", "song"))), 8)
+        self.assertEqual(len({bild("", ""), bild("", "", "de"), bild("", "", "es")}), 3)     # drei Sprachen
 
     def test_lauftext(self):
         kurz, lang = ("Kurz", "B"), ("Ein wirklich sehr langer Titel, der niemals in zwei Zeilen passt (Extended Club Remix)", "B")
@@ -340,7 +343,16 @@ class BildTest(unittest.TestCase):
             self.assertEqual(z(lang, 0), z(lang, 2400))         # erst lesen lassen
             self.assertNotEqual(z(lang, 0), z(lang, 3500))
         a, b = z(lang, 5000), bild(*lang, "zeit", "5000")
-        n = 165 + 2                                             # der QR-Code links bleibt unberuehrt
+        # Titel und Interpret laufen zusammen los, auch in jeder weiteren Runde
+        beide = (lang[0], "Interpret Eins, Interpret Zwei, Interpret Drei, Interpret Vier und noch einer")
+        nur = lambda px, von, bis: [px[y * W + x] for y in range(von, bis) for x in range(20, W)]
+        bilder = [bild(*beide, "song", "zeit", str(ms)) for ms in range(0, 70000, 250)]
+        ruhe = lambda von, bis: [nur(x, von, bis) == nur(bilder[0], von, bis) for x in bilder]
+        titel, wer = ruhe(20, 85), ruhe(110, 135)
+        starts = lambda r: [i for i in range(1, len(r)) if r[i - 1] and not r[i]]
+        self.assertGreater(len(starts(titel)), 1)
+        self.assertEqual(starts(titel), starts(wer))
+        n = 147                                                 # der QR-Code links bleibt unberuehrt
         self.assertTrue(all(b[y * W + x] == bild(*kurz)[y * W + x] for y in range(0, H, 40) for x in range(n)))
 
     def test_cover(self):
@@ -348,13 +360,44 @@ class BildTest(unittest.TestCase):
         with open(pfad, "wb") as f:
             f.write(COVER)
         px = bild("A", "B", "cover", pfad)
-        rot = [p >> 11 for p in (px[85 * W + 45], px[85 * W + 125])]
+        rot = [p >> 11 for p in (px[85 * W + 40], px[85 * W + 115])]
         self.assertGreater(rot[0], 25)                          # links rot, rechts blau
         self.assertLess(rot[1], 6)
         self.assertNotEqual(px, bild("A", "B"))
         with open(pfad, "wb") as f:
             f.write(COVER[:200])
-        self.assertEqual(bild("A", "B", "cover", pfad), bild("A", "B"))     # kaputt: QR-Code bleibt
+        self.assertEqual(bild("A", "B", "cover", pfad), bild("A", "B"))     # kaputt: kein halbes Bild
+        self.assertNotEqual(bild("A", "B", "platzhalter"), bild("A", "B"))
+        self.assertEqual(bild("", "", "platzhalter")[W * 20:W * 60], bild("", "")[W * 20:W * 60])     # ohne Song immer der QR-Code
+
+    def test_wechsel_wartet_auf_lauftext(self):
+        def wechsel(titel, wer):
+            datei = os.path.join(TMP.name, "text")
+            with open(datei, "w", encoding="utf-8", newline="\n") as f:
+                f.write(f"{titel}\n{wer}")
+            zeilen = subprocess.run([HOST, "wechsel", datei], capture_output=True, text=True).stdout.split("\n")[:-1]
+            return [tuple(map(int, z.split())) for z in zeilen]
+        self.assertEqual({(t // 100, lief) for t, lief in wechsel("SIRI", "Ledes")}, {(60, 0)})
+        mittel = wechsel("Ein Titel mit etwas Text", "Ledes")
+        self.assertGreater(len(mittel), 4)
+        self.assertEqual({lief for _, lief in mittel}, {0})             # nie mitten im Lauftext
+        self.assertTrue(all(6000 <= t < 20000 for t, _ in mittel))
+        lang = wechsel("Ein unendlich langer Titel " * 8, "Ledes")
+        self.assertTrue(lang and all(t <= 20100 for t, _ in lang))      # aber nie laenger als 20 s
+
+    def test_tasten(self):
+        for zeiten, soll in (((100, 500), "K"), ((800, 500), "L"), ((100, 150, 100, 500), "L"), ((100, 150, 900, 500), "L"),
+                             ((100, 600, 100, 600), "KK"), ((10, 500), ""), ((100, 5, 100, 500), "K"), ((100, 150, 100, 150, 100, 500), "LK")):
+            ist = subprocess.run([HOST, "taste", *map(str, zeiten)], capture_output=True, text=True).stdout
+            self.assertEqual(ist, soll, zeiten)
+
+    def test_bild_festhalten(self):
+        self.assertEqual(subprocess.run([HOST, "fest"], capture_output=True, text=True).stdout.strip(), "gut")
+
+    def test_text_springt_nicht(self):
+        rechts = lambda px: [px[y * W + x] for y in range(H) for x in range(150, W)]
+        a = ("Adrenalina", "DJ Husky, Dimelo Cupido, Charles Luis")
+        self.assertEqual(rechts(bild(*a)), rechts(bild(*a, "platzhalter")))     # beim Wechsel aendert sich nur das Feld links
 
     def test_schrift_sortiert(self):
         import re
@@ -372,7 +415,7 @@ class BildTest(unittest.TestCase):
 
 
 BILDER = {"song": ("Canción de Prueba", "Orquesta Ficticia"), "lang": ("Lorem Ipsum (Extended Club Mix)", "The Placeholders & Lina Beispiel"),
-          "leer": ("", ""), "gross": ("Canción de Prueba", "Orquesta Ficticia", "song")}
+          "leer": ("", ""), "hell": ("Canción de Prueba", "Orquesta Ficticia", "hell"), "gross": ("Canción de Prueba", "Orquesta Ficticia", "song")}
 
 if __name__ == "__main__":
     if "--bilder" in sys.argv:

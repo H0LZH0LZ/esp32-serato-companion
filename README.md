@@ -34,10 +34,13 @@ Nötig sind Windows, Serato DJ Pro ab Version 4, Python 3.12 und ein T-Display-S
 
 ## Bedienung
 - **Gäste:** QR-Code scannen und verbinden. Die Playlist öffnet sich von selbst, bei manchen Handys erst nach einem Tipp auf „Im Netzwerk anmelden“.
-- **Playlist öffnet sich nicht von selbst?** Im Browser `http://playlist.local` oder `http://192.168.4.1` eintippen, beides steht im Wechsel neben dem QR-Code.
+- **Playlist öffnet sich nicht von selbst?** Im Browser `http://playlist.local/` oder `http://192.168.4.1/` eintippen, beides steht im Wechsel neben dem QR-Code.
 - **Favoriten:** Stern antippen. Das Board merkt sich die Favoriten je Handy, auch bis zum nächsten Abend. Dafür speichert es nur einen Fingerabdruck der WLAN-Kennung. Wechselt ein Handy seine private WLAN-Adresse, beginnt es von vorn. Als Datei oder E-Mail lassen sie sich mitnehmen, mit Links zu Spotify, YouTube Music, Apple Music, Deezer und Amazon Music. Die gleichen Links stehen als Logos bei jedem Song, dafür braucht das Handy Internet.
-- **BOOT:** wechselt zwischen QR-Code und laufendem Song in groß
-- **KEY kurz:** Display auf Englisch oder Deutsch
+- **BOOT kurz:** wechselt zwischen QR-Code und laufendem Song in groß
+- **KEY lang oder doppelt:** Hintergrund schwarz, grau, weiß und über Grau zurück. Auf Schwarz und Grau ist der QR-Code weiß. Liest ein älteres Handy ihn nicht, hilft Weiß.
+- **BOOT lang oder doppelt:** Bild links festhalten, zum Beispiel den QR-Code. Noch einmal: Es wechselt wieder.
+- **KEY kurz:** Sprache des Displays: Englisch (Standard), Deutsch oder Spanisch
+- **Webseite:** Englisch, im Menü auf Deutsch oder Spanisch umschaltbar.
 
 Zum Aufspielen neuer Firmware das Programm am PC beenden, sonst ist der Anschluss belegt.
 

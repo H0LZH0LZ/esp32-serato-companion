@@ -123,6 +123,10 @@ class Simulation:
             self.board.frage(b"B")
         elif was == "key":
             self.board.frage(b"K")
+        elif was == "boot-lang":
+            self.board.frage(b"L")
+        elif was == "key-lang":
+            self.board.frage(b"E")
         elif was == "kabel":
             self.kabel = not self.kabel
         elif was == "beispiel":

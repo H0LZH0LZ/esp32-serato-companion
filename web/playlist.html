@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="data:,"><title>Was läuft?</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>What’s playing?</title>
 <style>
 /* Farben: Grautoene von Serato DJ Pro (dunkel abgelesen, hell davon abgeleitet), Akzent weiss, im hellen Modus schwarz. Aufbau wie bei den anderen ESP32-Projekten. */
 @font-face{font-family:Raleway;src:url(font.woff2) format('woff2');font-weight:100 900;font-display:swap}
 :root{color-scheme:light;--bg:#f2f2f2;--card:#fff;--card2:#f2f2f2;--fg:#111;--mute:#444;--line:#d8d8d8;--hov:#e6e6e6;--acc:#111;--rad:4px}
 :root[data-theme="dark"]{color-scheme:dark;--bg:#111;--card:#222;--card2:#1d1d1d;--fg:#fff;--mute:#c4c4c4;--line:#444;--hov:#333;--acc:#fff}
+:root[data-theme="grey"]{color-scheme:dark;--bg:#484848;--card:#585858;--card2:#525252;--fg:#fff;--mute:#dcdcdc;--line:#767676;--hov:#6a6a6a;--acc:#fff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent} [hidden]{display:none!important}
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--fg);font:400 16px/1.4 Raleway,system-ui,'Segoe UI',Roboto,sans-serif;font-variant-numeric:lining-nums}
 button,select{font:inherit;color:inherit} :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -47,22 +48,24 @@ details.auf>summary::after{content:'';width:9px;height:9px;margin:0 8px 0 auto;b
 .hinweis{margin:10px 0!important;font-size:14px;color:var(--mute)} details.auf+details.auf{margin-top:8px} details.auf[open]:not(:last-child){margin-bottom:20px} #tipp{margin-top:0!important} #mit{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
 #weg,#leer{margin:0 0 .5em;color:var(--mute)}
 @media(min-width:1000px){main{grid-template-columns:3fr 2fr;align-items:start}#links{position:sticky;top:96px}}
+.nix{display:block;width:56px;height:56px;color:var(--mute);opacity:.6} #jetzt .nix{float:right;width:clamp(96px,14vw,280px);height:auto;margin:0 0 8px 16px}
 </style></head><body>
 <h1><button type="button" id="menuBtn" aria-controls="nav" aria-expanded="false" aria-label="Menü / Menu">☰</button><span data-t="kopf"></span></h1>
 <nav id="nav" aria-label="Menü / Menu">
-<label>Sprache / Language<select id="lang"><option value="de">Deutsch</option><option value="en">English</option></select></label>
-<label><span data-t="thema"></span><select id="thema"><option value="auto" data-t="auto"></option><option value="light" data-t="light"></option><option value="dark" data-t="dark"></option></select></label>
+<label>Language / Sprache / Idioma<select id="lang"><option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option></select></label>
+<label><span data-t="thema"></span><select id="thema"><option value="auto" data-t="auto"></option><option value="light" data-t="light"></option><option value="grey" data-t="grey"></option><option value="dark" data-t="dark"></option></select></label>
 <label><span data-t="cover"></span><select id="bilder"><option value="an" data-t="an"></option><option value="aus" data-t="aus"></option></select></label>
 </nav><div id="shade"></div>
-<main><div id="links"><section id="jetzt" aria-live="polite"><img id="cover" class="cover" alt="" hidden><p id="marke"><span data-t="laeuft"></span><i class="eq" aria-hidden="true"><b></b><b></b><b></b><b></b></i></p><svg id="still" viewBox="0 0 120 120" role="img" hidden><path d="M8 46h20l34-26v80L28 74H8z" fill="currentColor"/><path d="M76 44a20 20 0 0 1 0 32M90 28a40 40 0 0 1 0 64" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><path d="M14 112 104 8" stroke="var(--card)" stroke-width="21"/><path d="M14 112 104 8" stroke="var(--fg)" stroke-width="8" stroke-linecap="round"/></svg><p id="titel"></p><p id="interpret"></p><div id="jetztmehr"></div></section>
+<main><div id="links"><section id="jetzt" aria-live="polite"><img id="cover" class="cover" alt="" hidden><div id="keincover" hidden></div><p id="marke"><span data-t="laeuft"></span><i class="eq" aria-hidden="true"><b></b><b></b><b></b><b></b></i></p><svg id="still" viewBox="0 0 120 120" role="img" hidden><path d="M8 46h20l34-26v80L28 74H8z" fill="currentColor"/><path d="M76 44a20 20 0 0 1 0 32M90 28a40 40 0 0 1 0 64" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><path d="M14 112 104 8" stroke="var(--card)" stroke-width="21"/><path d="M14 112 104 8" stroke="var(--fg)" stroke-width="8" stroke-linecap="round"/></svg><p id="titel"></p><p id="interpret"></p><div id="jetztmehr"></div></section>
 </div>
 <div><p id="weg" data-t="weg" hidden></p><details id="meine" class="auf" hidden><summary id="meinekopf"></summary><ol id="meineliste" class="ohne"></ol>
 <p class="hinweis" data-t="bleiben"></p><div id="mit"><button type="button" class="knopf" id="datei" data-t="datei"></button><a class="knopf" id="mail" data-t="mail"></a></div></details>
 <details id="verlauf" class="auf" open><summary data-t="gespielt"></summary><p id="leer" data-t="leer" hidden></p><p id="tipp" class="hinweis" data-t="tipp"></p><ol id="liste"></ol></details></div></main>
 <script>
 const TEXTE={
- de:{kopf:'Was läuft?',laeuft:'Läuft gerade',nichts:'Gerade läuft nichts',gespielt:'Verlauf',leer:'Noch keine Songs.',weg:'Keine Verbindung. Neuer Versuch läuft.',ohne:'Unbekannter Titel',thema:'Darstellung',auto:'Automatisch',light:'Hell',dark:'Dunkel',cover:'Cover',an:'Anzeigen',aus:'Ausblenden',meine:'Meine Favoriten',merken:'Zu den Favoriten',datei:'Als Datei speichern',mail:'Per E-Mail',tipp:'Stern: zu deinen Favoriten. Logo: beim Streaming-Anbieter öffnen, dafür braucht dein Handy Internet.',dateiname:'meine-favoriten',bleiben:'Bleiben für dein Handy gespeichert. Datei und E-Mail enthalten die Links für daheim.'},
- en:{kopf:'What’s playing?',laeuft:'Now playing',nichts:'Nothing playing right now',gespielt:'History',leer:'No songs yet.',weg:'Not connected. Trying again.',ohne:'Unknown track',thema:'Appearance',auto:'Automatic',light:'Light',dark:'Dark',cover:'Cover art',an:'Show',aus:'Hide',meine:'My favourites',merken:'Add to favourites',datei:'Save as file',mail:'By e-mail',tipp:'Star: add to your favourites. Logo: open at the streaming service, which needs internet on your phone.',dateiname:'my-favourites',bleiben:'Kept for your phone. The file and the e-mail contain the links for at home.'}};
+ de:{kopf:'Was läuft?',laeuft:'Läuft gerade',nichts:'Gerade läuft nichts',gespielt:'Verlauf',leer:'Noch keine Songs.',weg:'Keine Verbindung. Neuer Versuch läuft.',ohne:'Unbekannter Titel',thema:'Darstellung',auto:'Automatisch',light:'Weiß',dark:'Schwarz',grey:'Grau',cover:'Cover',an:'Anzeigen',aus:'Ausblenden',meine:'Meine Favoriten',merken:'Zu den Favoriten',datei:'Als Datei speichern',mail:'Per E-Mail',tipp:'Stern: zu deinen Favoriten. Logo: beim Streaming-Anbieter öffnen, dafür braucht dein Handy Internet.',dateiname:'meine-favoriten',bleiben:'Bleiben für dein Handy gespeichert. Datei und E-Mail enthalten die Links für daheim.'},
+ en:{kopf:'What’s playing?',laeuft:'Now playing',nichts:'Nothing playing right now',gespielt:'History',leer:'No songs yet.',weg:'Not connected. Trying again.',ohne:'Unknown track',thema:'Appearance',auto:'Automatic',light:'White',dark:'Black',grey:'Grey',cover:'Cover art',an:'Show',aus:'Hide',meine:'My favourites',merken:'Add to favourites',datei:'Save as file',mail:'By e-mail',tipp:'Star: add to your favourites. Logo: open at the streaming service, which needs internet on your phone.',dateiname:'my-favourites',bleiben:'Kept for your phone. The file and the e-mail contain the links for at home.'},
+ es:{kopf:'¿Qué suena?',laeuft:'Sonando ahora',nichts:'Ahora no suena nada',gespielt:'Historial',leer:'Todavía no hay canciones.',weg:'Sin conexión. Reintentando.',ohne:'Título desconocido',thema:'Apariencia',auto:'Automático',light:'Blanco',dark:'Negro',grey:'Gris',cover:'Portadas',an:'Mostrar',aus:'Ocultar',meine:'Mis favoritas',merken:'Añadir a favoritas',datei:'Guardar como archivo',mail:'Por correo',tipp:'Estrella: a tus favoritas. Logo: abrir en el servicio de streaming, tu móvil necesita internet para eso.',dateiname:'mis-favoritas',bleiben:'Se guardan para tu móvil. El archivo y el correo llevan los enlaces para casa.'}};
 // Zeichen der Anbieter, einfarbig grau nachgezeichnet (Wunsch des Nutzers); sie verlinken nur auf die Suche dort
 const DIENSTE=[
  ['Spotify','https://open.spotify.com/search/','<path transform="translate(1.500 1.500) scale(1.125)" d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>'],
@@ -81,18 +84,20 @@ function eintrag(s,...vorn){          // Zeile mit Musikdiensten und Stern
   const li=el('li'),d=el('div','song'),n=el('div');
   n.append(el('b','',s.titel||t('ohne')));if(s.interpret)n.append(el('span','',s.interpret));d.append(n);li.append(...vorn,d);
   if(s.titel)li.append(stern(s),links(s,el('div','dienste'),true));return li}
-function coverbild(s){const c=el(s.cover?'img':'div','cover'+(s.cover?'':' leer'));if(s.cover){c.alt='';c.loading='lazy';c.onerror=()=>c.classList.add('leer');c.src='cover/'+s.cover+'.jpg'}return c}
+const NIX='<svg class="nix cover" style="background:none" viewBox="0 0 56 56" fill="none" stroke="currentColor" aria-hidden="true"><rect x="1" y="1" width="54" height="54" rx="3" stroke-width="2"/><path d="M19 19l18 18M37 19l-18 18" stroke-width="3" stroke-linecap="round"/></svg>';
+const nix=()=>{const d=el('div');d.innerHTML=NIX;return d.firstChild};
+function coverbild(s){if(!s.cover)return nix();const c=el('img','cover');c.alt='';c.loading='lazy';c.onerror=()=>c.replaceWith(nix());c.src='cover/'+s.cover+'.jpg';return c}
 function zeichneMeine(){
   $('meine').hidden=!meine.length;$('meinekopf').textContent=t('meine')+' ('+meine.length+')';
-  const mit=bilder&&meine.some(s=>s.cover);$('meineliste').classList.toggle('bild',mit);
+  const mit=bilder;$('meineliste').classList.toggle('bild',mit);
   $('meineliste').replaceChildren(...meine.map(s=>eintrag(s,...(mit?[coverbild(s)]:[]))));
   $('mail').href='mailto:?subject='+encodeURIComponent(t('meine'))+'&body='+encodeURIComponent(meine.map(s=>[zeile(s),...DIENSTE.map(d=>d[0]+': '+adresse(s,d[1]))].join('\r\n')).join('\r\n\r\n'))}
 function zeichne(){
   zeichneMeine(); if(!daten) return;
   const s=daten.laufend; $('marke').hidden=!s;
   $('titel').textContent=s?s.titel||t('ohne'):''; $('still').toggleAttribute('hidden',!!s); $('still').setAttribute('aria-label',t('nichts')); $('interpret').textContent=s?s.interpret:'';
-  const b=$('cover'); b.onerror=()=>{b.hidden=true}; b.hidden=!(bilder&&s&&s.cover); if(!b.hidden) b.src='cover/'+s.cover+'.jpg';
-  const mit=bilder&&daten.gespielt.some(g=>g.cover);     // ohne ein einziges Cover auch keine leere Spalte
+  const b=$('cover'),ohne=()=>{b.hidden=true;$('keincover').hidden=!(bilder&&s)}; b.onerror=ohne; $('keincover').hidden=true; if(bilder&&s&&s.cover){b.hidden=false;b.src='cover/'+s.cover+'.jpg'}else ohne();
+  const mit=bilder;
   $('liste').classList.toggle('ohne',!mit);
   const mehr=$('jetztmehr');mehr.hidden=!(s&&s.titel);mehr.replaceChildren();if(s&&s.titel){const z=links(s,el('div','dienste'),true);z.append(stern(s));mehr.append(z)}
   $('liste').replaceChildren(...daten.gespielt.map(g=>{
@@ -103,7 +108,7 @@ function zeichne(){
 const $=i=>document.getElementById(i), doc=document.documentElement;
 const merke=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}, hole=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const wunsch=new URLSearchParams(location.search).get('lang');
-let lang=['de','en'].includes(wunsch)?wunsch:hole('lang')||((navigator.language||'de').startsWith('de')?'de':'en');
+let lang=TEXTE[wunsch]?wunsch:TEXTE[hole('lang')]?hole('lang'):'en';       // Englisch verstehen die meisten Gaeste
 let thema=hole('thema')||'auto', bilder=hole('bilder')!=='aus';
 const dunkel=matchMedia('(prefers-color-scheme: dark)');
 const t=k=>TEXTE[lang][k];
@@ -146,5 +151,5 @@ async function laden(){
 }
 async function immer(){if(!document.hidden)await laden();setTimeout(immer,4000)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)laden()});
-darstellung();sprache();immer();
+$('keincover').append(nix());darstellung();sprache();immer();
 </script></body></html>

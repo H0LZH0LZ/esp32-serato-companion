@@ -34,10 +34,13 @@ You need Windows, Serato DJ Pro 4 or later, Python 3.12 and a T-Display-S3 (not 
 
 ## Usage
 - **Guests:** scan the QR code and join. The playlist opens by itself, on some phones only after tapping "Sign in to network".
-- **Playlist does not open by itself?** Type `http://playlist.local` or `http://192.168.4.1` into the browser, both are shown in turn next to the QR code.
+- **Playlist does not open by itself?** Type `http://playlist.local/` or `http://192.168.4.1/` into the browser, both are shown in turn next to the QR code.
 - **Favourites:** tap the star. The board remembers the favourites per phone, also until the next evening. It stores only a fingerprint of the Wi-Fi identifier. If a phone changes its private Wi-Fi address, it starts afresh. They can be taken along as a file or e-mail, with links to Spotify, YouTube Music, Apple Music, Deezer and Amazon Music. The same links are shown as logos next to every track and need internet on the phone.
-- **BOOT:** switches between the QR code and the current track in large letters
-- **KEY, short press:** display in English or German
+- **BOOT, short press:** switches between the QR code and the current track in large letters
+- **KEY, long press or double click:** black, grey, white and back via grey. On black and grey the QR code is white. If an older phone cannot read it, use white.
+- **BOOT, long press or double click:** keep the picture on the left, for example the QR code. Once more lets it change again.
+- **KEY, short press:** language of the display: English (default), German or Spanish
+- **Web page:** English, can be switched to German or Spanish in the menu.
 
 Quit the program on the PC before flashing new firmware, otherwise the port is in use.
 

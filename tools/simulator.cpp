@@ -1,6 +1,6 @@
 // Das Board am PC: unveraenderter Firmware-Code (feed, screen), dazu der Ablauf aus loop() in playlist_display.ino.
 // Jede Nachricht auf stdin und stdout: Art (1 Byte), Laenge (4 Byte, klein zuerst), Inhalt. Auf jede folgt genau eine Antwort.
-//   U Bytes vom USB -> Antwort des Boards   P Bild als RGB565   J Liste als JSON   B Taste BOOT   K Taste KEY   C Kennung -> Cover
+//   U Bytes vom USB -> Antwort des Boards   P Bild als RGB565   J Liste als JSON   B Taste BOOT kurz   L BOOT lang   K Taste KEY kurz   E KEY lang   C Kennung -> Cover
 #include <fcntl.h>
 #include <stdio.h>
 #ifdef _WIN32
@@ -26,6 +26,7 @@ int main() {
   static uint16_t picture[sc::W * sc::H];
   sc::Feed feed;
   sc::View view;
+  sc::Motion motion = sc::Motion::None;
   std::deque<std::pair<std::string, std::string>> covers;
   uint8_t head[5];
   while (fread(head, 1, 5, stdin) == 5) {
@@ -57,13 +58,15 @@ int main() {
           }
           view.cover = shown.empty() ? nullptr : pixels;
         }
-        view.turn(millis(), ADDRESS_MS);
-        sc::draw(picture, view);
+        view.turn(view.now, ADDRESS_MS, ADDRESS_MAX_MS, motion);
+        motion = sc::draw(picture, view);
         out.assign(reinterpret_cast<const char*>(picture), sizeof(picture));
         break;
       case 'J': out = feed.list().json(live); break;
       case 'B': view.song = !view.song; break;
-      case 'K': view.english = !view.english; break;
+      case 'K': view.lang = (view.lang + 1) % 3; break;
+      case 'L': view.fix(millis()); break;
+      case 'E': view.tone = (view.tone + 1) % 4; break;
       case 'C': for (const auto& c : covers) if (c.first == in) out = c.second; break;
     }
     const uint32_t n = uint32_t(out.size());

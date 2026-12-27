@@ -8,6 +8,8 @@
 #ifdef _WIN32
 #include <io.h>
 #endif
+#include "../playlist_display/button.h"
+#include "../playlist_display/config.h"
 #include "../playlist_display/feed.h"
 #include "../playlist_display/screen.h"
 
@@ -61,10 +63,25 @@ static int stress(const std::string& jpeg) {
     for (int n = rnd() % 60; n-- > 0;) v.artist += char(rnd());
     v.song = rnd() % 2;
     v.now = rnd();
+    v.tone = rnd() % 4;
+    v.step = rnd() % 3;
     sc::draw(guarded + 1000, v);
   }
   for (int i = 0; i < 1000; i++) if (guarded[i] != 0xBEEF || guarded[sc::W * sc::H + 1000 + i] != 0xBEEF) { printf("Rand\n"); return 1; }
   printf("gut\n");
+  return 0;
+}
+
+// Wie lange steht jedes Bild links? Ausgabe: je Wechsel die Zeit in ms und ob gerade ein Text lief
+static int turns(const std::string& title, const std::string& artist) {
+  sc::View v;
+  v.show(title, artist, 0);
+  sc::Motion motion = sc::Motion::None;
+  uint32_t last = 0;
+  for (v.now = 0; v.now < 120000; v.now += 30) {
+    if (v.turn(v.now, ADDRESS_MS, ADDRESS_MAX_MS, motion)) { printf("%u %d\n", unsigned(v.now - last), motion == sc::Motion::Run); last = v.now; }
+    motion = sc::draw(picture, v);
+  }
   return 0;
 }
 
@@ -73,14 +90,44 @@ int main(int argc, char** argv) {
   _setmode(0, _O_BINARY);
   _setmode(1, _O_BINARY);
 #endif
+  if (argc >= 3 && !strcmp(argv[1], "taste")) {        // abwechselnd gedrueckt und losgelassen, in ms; zeigt K und L
+    Button b(0);
+    uint32_t t = 0xFFFFFF00u;                    // millis() laeuft dabei ueber
+    for (int i = 2; i < argc; i++)
+      for (int n = atoi(argv[i]); n > 0; n--, t++) {
+        const ButtonEvent e = b.step(i % 2 == 0, t);
+        if (e != ButtonEvent::None) putchar(e == ButtonEvent::Short ? 'K' : 'L');
+      }
+    return 0;
+  }
+  if (argc == 2 && !strcmp(argv[1], "fest")) {         // festhalten, Rueckmeldung, wieder freigeben
+    sc::View v;
+    v.show("A", "B", 0);
+    v.step = 2;
+    v.fix(1000);
+    bool ok = v.fixed && v.noted;
+    for (uint32_t t = 1000; t < 90000; t += 30) v.turn(t, ADDRESS_MS, ADDRESS_MAX_MS, sc::Motion::None);
+    ok = ok && v.step == 2 && !v.noted;
+    v.fix(90000);
+    for (uint32_t t = 90000; t < 96100; t += 30) v.turn(t, ADDRESS_MS, ADDRESS_MAX_MS, sc::Motion::None);
+    printf(ok && !v.fixed && v.step == 0 ? "gut\n" : "schlecht\n");
+    return 0;
+  }
+  if (argc == 3 && !strcmp(argv[1], "wechsel")) {
+    const std::string text = readFile(argv[2]);
+    const size_t n = text.find('\n');
+    return turns(text.substr(0, n), text.substr(n + 1));
+  }
   if (argc >= 4 && !strcmp(argv[1], "bild")) {
     const std::string text = readFile(argv[3]);
     const size_t n = text.find('\n');
     sc::View v;
     v.title  = text.substr(0, n);
     v.artist = n == std::string::npos ? "" : text.substr(n + 1);
-    for (int i = 4; i < argc; i++) { v.english |= !strcmp(argv[i], "en"); v.song |= !strcmp(argv[i], "song");
+    for (int i = 4; i < argc; i++) { if (!strcmp(argv[i], "de")) v.lang = 1; if (!strcmp(argv[i], "es")) v.lang = 2; v.song |= !strcmp(argv[i], "song");
       if (!strcmp(argv[i], "ip")) v.step = 1;
+      if (!strcmp(argv[i], "platzhalter")) v.step = 2;
+      if (!strcmp(argv[i], "hell")) v.tone = 2; if (!strcmp(argv[i], "grau")) v.tone = 1;
       if (!strcmp(argv[i], "zeit") && i + 1 < argc) v.now = uint32_t(atoi(argv[++i]));
       if (!strcmp(argv[i], "cover") && i + 1 < argc) {
         static uint16_t cover[sc::COVER_SIZE * sc::COVER_SIZE];

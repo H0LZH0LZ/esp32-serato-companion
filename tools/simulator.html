@@ -48,12 +48,12 @@ main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,390px);gap:
  <rect x="1392" y="216" width="181" height="220" rx="9" fill="url(#metall11)" stroke="#6b6f74" stroke-width="3"/><path d="M1562 219V433" stroke="#9b9fa4" stroke-width="3"/>
  <g fill="#c3c6c9" stroke="#85898e" stroke-width="2"><rect x="1438" y="272" width="16" height="20" rx="4"/><rect x="1438" y="360" width="16" height="20" rx="4"/></g>
  <path d="M1552 263H1512q-10 0-10 10v18q0 10 10 10H1552" fill="none" stroke="#3a3d41" stroke-width="7"/><path d="M1552 351H1512q-10 0-10 10v18q0 10 10 10H1552" fill="none" stroke="#3a3d41" stroke-width="7"/></svg><canvas id="bild" width="320" height="170" role="img" aria-label="Bild des Displays"></canvas>
-<button id="key" data-tue="key" aria-label="Taste KEY: Sprache" title="KEY: Deutsch oder Englisch"><span>KEY</span></button>
-<button id="boot" data-tue="boot" aria-label="Taste BOOT: QR-Code oder Song" title="BOOT: QR-Code oder Song groß"><span>BOOT</span></button></div>
+<button id="key" data-tue="key" aria-label="Taste KEY: Sprache oder Hintergrund" title="kurz: Sprache, lang oder doppelt: Schwarz, Grau oder Weiß"><span>KEY</span></button>
+<button id="boot" data-tue="boot" aria-label="Taste BOOT: QR-Code oder Song" title="kurz: QR-Code oder Song groß, lang oder doppelt: Bild festhalten"><span>BOOT</span></button></div>
 <div class="reihe"><button data-tue="beispiel" id="beispiel" aria-pressed="false">Beispielsongs</button><button data-tue="weiter" id="weiter" hidden>Nächster Song</button>
 <button data-tue="kabel" id="kabel" aria-pressed="false">USB-Kabel abziehen</button></div>
 <p id="stand" aria-live="polite"></p>
-<p>Die beiden Tasten rechts am Board sind anklickbar: BOOT wechselt zwischen QR-Code und großem Song, KEY die Sprache.</p>
+<p><b>BOOT</b> kurz: QR-Code oder Song groß. Lang oder doppelt: Bild links festhalten.<br><b>KEY</b> kurz: Sprache. Lang oder doppelt: Hintergrund Schwarz, Grau, Weiß und über Grau zurück.</p>
 <p>Das WLAN gibt es in der Simulation nicht. Der QR-Code verbindet dein Handy also erst mit einem echten Board.</p></section>
 <section><h2>Playlist auf dem Handy</h2><div id="handy"><iframe src="playlist/" title="Playlist auf dem Handy"></iframe></div></section></main>
 <script>
@@ -72,5 +72,15 @@ async function stand(){
 }
 (async function lauf(){try{if(!document.hidden)await bild()}catch(e){}setTimeout(lauf,document.hidden?500:33)})();      // 30 Bilder je Sekunde fuer den Lauftext
 (async function lauf(){try{await stand()}catch(e){$('stand').textContent='Die Simulation ist beendet.'}setTimeout(lauf,500)})();
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-tue]');if(b){await fetch(b.dataset.tue,{method:'POST'});stand()}});
+async function tue(was){await fetch(was,{method:'POST'});stand()}
+let halten=0,lang='';                          // lang wie am Board: nach 0,7 s, noch beim Halten
+for(const id of ['boot','key']){
+  $(id).addEventListener('pointerdown',()=>{lang='';halten=setTimeout(()=>{lang=id;tue(id+'-lang')},700)});
+  for(const e of ['pointerup','pointerleave','pointercancel'])$(id).addEventListener(e,()=>clearTimeout(halten))}
+const wartet={};                               // zweiter Klick binnen 0,3 s: Doppelklick, dasselbe wie lang
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tue]');if(!b)return;const id=b.id;
+  if(id!=='boot'&&id!=='key')return tue(b.dataset.tue);
+  if(id===lang){lang='';return}
+  if(wartet[id]){clearTimeout(wartet[id]);wartet[id]=0;return tue(id+'-lang')}
+  wartet[id]=setTimeout(()=>{wartet[id]=0;tue(id)},300)});
 </script></body></html>

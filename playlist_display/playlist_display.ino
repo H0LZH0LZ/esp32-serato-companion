@@ -5,7 +5,9 @@
 //   Gaeste koennen nichts steuern. Speichern koennen sie nur ihre eigenen Favoriten (favorites.h).
 //
 // BOOT kurz: wechselt zwischen QR-Code und laufendem Song in gross
-// KEY  kurz: Sprache des Displays, Deutsch oder Englisch
+// BOOT lang oder doppelt: Bild links festhalten oder wieder wechseln lassen
+// KEY  kurz: Sprache des Displays, Englisch, Deutsch oder Spanisch
+// KEY  lang oder doppelt: Hintergrund schwarz, grau, weiss, grau und wieder schwarz
 #include <DNSServer.h>
 #include <ESPmDNS.h>
 #include <Preferences.h>
@@ -172,7 +174,8 @@ void setup() {
 
 void loop() {
   static sc::View view;
-  static bool first = true, wasLive = false, moving = false;
+  static bool first = true, wasLive = false;
+  static sc::Motion motion = sc::Motion::None;
   static uint32_t drawn = 0;
   const uint32_t now = millis();
   bool redraw = first;
@@ -180,7 +183,11 @@ void loop() {
   if (first) {
     Preferences p;
     p.begin("playlist");
-    view.english = p.getBool("en", false);
+    view.lang = p.getUChar("lang", 0) % 3;
+    view.tone = p.getUChar("tone", 0) % 4;
+    const uint8_t fixed = p.getUChar("fixed", 0) % 4;
+    view.fixed = fixed;
+    if (fixed) view.step = fixed - 1;
     p.end();
   }
   for (int n = 0; n < 4096 && Serial.available(); n++) {
@@ -200,19 +207,25 @@ void loop() {
     view.cover  = currentCover(live ? feed.list().cover() : "");
     redraw = true;
   }
-  if (bootButton.poll(now) == ButtonEvent::Short) { view.song = !view.song; redraw = true; }
-  if (keyButton.poll(now) == ButtonEvent::Short) {
-    view.english = !view.english;
+  const ButtonEvent boot = bootButton.poll(now);
+  if (boot == ButtonEvent::Short) { view.song = !view.song; redraw = true; }
+  const ButtonEvent key = keyButton.poll(now);
+  if (key != ButtonEvent::None || boot == ButtonEvent::Long) {
+    if (boot == ButtonEvent::Long) view.fix(now);
+    if (key == ButtonEvent::Long) view.tone = (view.tone + 1) % 4;
+    if (key == ButtonEvent::Short) view.lang = (view.lang + 1) % 3;
     Preferences p;
     p.begin("playlist");
-    p.putBool("en", view.english);
+    p.putUChar("lang", uint8_t(view.lang));
+    p.putUChar("tone", uint8_t(view.tone));
+    p.putUChar("fixed", view.fixed ? 1 + view.step : 0);
     p.end();
     redraw = true;
   }
-  redraw |= view.turn(now, ADDRESS_MS);
-  if ((redraw || (moving && now - drawn >= FRAME_MS)) && picture) {
+  redraw |= view.turn(now, ADDRESS_MS, ADDRESS_MAX_MS, motion);
+  if ((redraw || (motion != sc::Motion::None && now - drawn >= FRAME_MS)) && picture) {
     view.now = drawn = now;
-    moving = sc::draw(picture, view);
+    motion = sc::draw(picture, view);
     lcd.pushImage(0, 0, sc::W, sc::H, reinterpret_cast<const lgfx::rgb565_t*>(picture));
     if (first) lcd.setBrightness(BRIGHTNESS);
   }

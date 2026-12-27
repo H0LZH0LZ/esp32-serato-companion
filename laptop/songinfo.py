@@ -5,9 +5,11 @@ In DJ-Bibliotheken stehen im Titel oft eigene Kommentare ("- schnell"), Reste vo
 bei Apple (iTunes). Am liebsten ein sicherer Treffer: Titel UND Interpret kommen im Text aus
 Serato vor und die Laenge passt. Gibt es keinen, gilt der aehnlichste (Wunsch des Nutzers).
 Nur wenn gar nichts aehnlich ist, bleibt der aufgeraeumte eigene Titel stehen.
+Cover aus den Musikdateien nutzt das Programm bewusst nicht: Sie sind oft falsch (Hinweis des Nutzers).
 
 An die Suche gehen nur Titel und Interpret, sonst nichts.
 """
+import difflib
 import hashlib
 import json
 import os
@@ -21,6 +23,7 @@ import urllib.request
 
 COVER = 160                     # Kantenlaenge in Punkten
 MAX_COVER = 30000               # Bytes
+STAND = 2                       # nach Verbesserungen erhoehen: Songs ohne Cover werden dann noch einmal gesucht
 NOCHMAL = 7 * 24 * 3600         # nicht gefunden: nach einer Woche wieder suchen
 
 # Zusaetze, die nicht zum Song gehoeren
@@ -118,6 +121,22 @@ def aehnlich(interpret, titel, laenge, treffer):
     return wert + 0.7 / (1 + abstand / 10)
 
 
+def verschrieben(interpret, titel, laenge, treffer):
+    """Gleicher Titel, gleiche Laenge, fast gleicher Interpret ("Kevin Kosmos" statt "Kewin Cosmos")."""
+    glatt = lambda t: "".join(woerter(t))
+    if not interpret or not laenge or abs(laenge - treffer["laenge"]) > 3 or glatt(titel) != glatt(treffer["titel"]):
+        return 0
+    eigene = [interpret, *re.split(r"\s*(?:,|&)\s*", interpret)]
+    naehe = max(difflib.SequenceMatcher(None, glatt(a), glatt(b)).ratio() for a in eigene for b in treffer["namen"])
+    return 1 + naehe if naehe >= 0.75 else 0
+
+
+def grobe_anfragen(interpret, titel):
+    """Zweiter Versuch: nur der erste Interpret, dann nur der Titel. Hier zaehlen nur sichere Treffer."""
+    erster = re.split(r"\s*(?:,|&)\s*", interpret)[0]
+    return [t for t in dict.fromkeys((f"{erster} {titel}".strip(), titel)) if interpret and t]
+
+
 def anfragen(interpret, titel):
     """Suchtexte, vom genauen zum groben."""
     teile = [t for t in re.split(r"\s+[-–—|·]\s+", titel) if t]
@@ -191,6 +210,13 @@ def suche(netz, interpret, titel, laenge):
                         ersatz, ersatzwert = t, w
             if wert > 1.5:
                 break
+        for text in () if beste else grobe_anfragen(interpret, titel):
+            for t in dienst(text):
+                w = bewerte(interpret, titel, laenge, t) or verschrieben(interpret, titel, laenge, t)
+                if w > wert:
+                    beste, wert = t, w
+            if beste:
+                break
         if beste:
             return _ergebnis(netz, beste)
     if not ersatz:
@@ -236,7 +262,7 @@ class Songinfo:
             for e in eintraege:
                 k = self._schluessel(e)
                 d = self.bekannt.get(k)
-                if d is None or not d["titel"] and self.uhr() - d["zeit"] > NOCHMAL:
+                if d is None or not d["cover"] and (d.get("stand", 1) < STAND or self.uhr() - d["zeit"] > NOCHMAL):
                     self.offen[k] = e
         if self.offen:
             self.wecker.set()
@@ -269,7 +295,7 @@ class Songinfo:
         with self.schloss:
             self.offen.pop(k, None)
             self.bekannt[k] = {"titel": r["titel"] if r else "", "interpret": r["interpret"] if r else "",
-                               "cover": cover, "zeit": int(self.uhr())}
+                               "cover": cover, "zeit": int(self.uhr()), "stand": STAND}
             os.makedirs(self.ordner, exist_ok=True)
             with open(self.datei + ".neu", "w", encoding="utf-8") as f:
                 json.dump(self.bekannt, f, ensure_ascii=False)
