@@ -50,7 +50,9 @@ Zum Aufspielen neuer Firmware das Programm am PC beenden, sonst ist der Anschlus
 ## Warnung am Trackende (Pioneer DDJ-S1)
 - Ab 20 Sekunden vor dem Ende blitzt der Streifen der Nadelsuche, im selben Takt wie der Rahmen des Jogwheels in Serato.
 - Das Programm liest dafür diesen Rahmen und die Positionsmarke vom Bildschirm ab, mit zwei Decks in der Ansicht „Horizontal“.
-- **Serato minimiert oder verdeckt:** Das Programm zählt von der letzten Position weiter und hört PLAY, Nadelsuche, CUE und LOAD am Controller mit. Der Streifen blinkt dann in eigenem Takt. Nach Hot Cues, Loops, REV oder SLIP ist die Schätzung unsicher, dann blinkt er deutlich langsamer: bitte nachsehen.
+- **Serato minimiert oder verdeckt:** Die Warnung kommt trotzdem, der Streifen blinkt dann in eigenem Takt. Ein verdecktes Fenster liest das Programm unsichtbar ab. Bei minimiertem Serato zählt es von der letzten Position weiter und hört den Controller mit.
+- **Kurzes Aufblenden:** Ist die Position bei minimiertem Serato unbekannt oder nach Hot Cues und Loops unsicher, erscheint Serato für etwa eine Viertel- bis eine Sekunde. Das passiert nur, wenn drei Sekunden lang niemand Maus, Tastatur oder Touch benutzt hat.
+- **Wird der PC gerade benutzt,** bittet der Streifen um einen Blick: drei langsame Blinker alle 20 Sekunden, oder langsames Blinken am geschätzten Ende. Serato einmal kurz öffnen genügt.
 - Ist der Rahmen nicht lesbar oder die Warnung in Serato ausgeschaltet, blinkt der Streifen in eigenem Takt nach der Positionsmarke.
 - Ausschalten: `laptop/start.bat --warnung 0`
 - **Stand:** mit sichtbarem Serato am DDJ-S1 vom Nutzer bestätigt, links und rechts. Minimiert nur in Tests geprüft.

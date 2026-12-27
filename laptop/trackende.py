@@ -6,9 +6,11 @@ Damit nicht staendig gelesen werden muss, sagt die Positionsmarke (weisses Dreie
 Wellenform) mal Songlaenge aus dem Verlauf, wann es so weit ist. Laesst sich der Rahmen nicht lesen
 oder ist die Warnung in Serato aus, blinkt der Streifen nach der Positionsmarke in eigenem Takt.
 
-Ist Serato minimiert oder verdeckt, zaehlt das Programm von der letzten gemessenen Position weiter
-und hoert PLAY, Nadelsuche, CUE und LOAD am Controller mit. Nach Hot Cues oder Loops ist die
-Schaetzung unsicher, dann blinkt der Streifen langsam: bitte nachsehen.
+Ist Serato verdeckt, malt Windows das Fenster unsichtbar ab. Ist es minimiert, zaehlt das Programm
+von der letzten Position weiter und hoert PLAY, Nadelsuche, CUE und LOAD am Controller mit. Ist die
+Position unbekannt oder nach Hot Cues und Loops unsicher, wird Serato fuer einen Augenblick
+aufgeblendet, aber nur, wenn gerade niemand Maus, Tastatur oder Touch benutzt. Geht das nicht, bittet
+der Streifen um einen Blick: drei langsame Blinker alle 20 s, am geschaetzten Ende langsames Blinken.
 
 Gespeichert wird nichts. Gelesen wird die Ansicht "Horizontal" mit zwei Decks.
 """
@@ -193,7 +195,12 @@ class Schaetzer:
             self.__init__()
             self.lied, self.laenge, self.um = lied, laenge, t
             self.ort = 0.0 if lied is not None and neu else None    # beim Programmstart mitten im Song: unbekannt
-        elif gespielt and not self.gespielt and not self.laeuft and self.ort == 0.0:
+            self.laeuft = lied is not None and not neu
+            self.gespielt = gespielt
+
+    def markiert(self, t, gespielt):
+        """Serato hat den Song als gespielt markiert. Nach den Tasten aufrufen: PLAY kam dann schon an."""
+        if gespielt and not self.gespielt and not self.laeuft and self.ort == 0.0:
             self._stelle(t)
             self.laeuft = True                  # mit Maus oder Tastatur gestartet
         self.gespielt = gespielt
@@ -257,6 +264,9 @@ if os.name == "nt":
             (_g.BitBlt, w.BOOL, [_H] + [ctypes.c_int] * 4 + [_H, ctypes.c_int, ctypes.c_int, w.DWORD]),
             (_m.midiOutOpen, w.UINT, [ctypes.POINTER(_H), w.UINT, _H, _H, w.DWORD]), (_m.midiOutClose, w.UINT, [_H]),
             (_m.midiOutShortMsg, w.UINT, [_H, w.DWORD]), (_m.midiOutGetDevCapsW, w.UINT, [_H, _H, w.UINT]),
+            (_u.ShowWindow, w.BOOL, [_H, ctypes.c_int]), (_u.GetForegroundWindow, _H, []),
+            (_u.SetForegroundWindow, w.BOOL, [_H]), (_u.PrintWindow, w.BOOL, [_H, _H, w.UINT]),
+            (_u.GetLastInputInfo, w.BOOL, [_H]),
             (_m.midiInGetDevCapsW, w.UINT, [_H, _H, w.UINT]), (_m.midiInStart, w.UINT, [_H]),
             (_m.midiInOpen, w.UINT, [ctypes.POINTER(_H), w.UINT, _H, _H, w.DWORD])):
         _f.restype, _f.argtypes = _r, _a
@@ -300,16 +310,51 @@ if os.name == "nt":
             h = _u.WindowFromPoint(w.POINT(x, y))
             return bool(h) and _u.GetAncestor(h, 2) == self.h
 
+        def minimiert(self):
+            return bool(self.h) and bool(_u.IsIconic(self.h))
+
+        def abmalen(self, breite, hoehe):
+            """Oberer Teil des Fensters, auch wenn es hinter anderen liegt. Auf dem Bildschirm aendert sich nichts."""
+            return self.zeilen(0, 0, breite, hoehe * 2 // 5, self.h, hoehe)
+
+        def ungestoert(self, sekunden=3):
+            """Seit einigen Sekunden keine Maus, Tastatur oder Touch, dazu kein Spiel, Vortrag oder Sperrbildschirm."""
+            letzte, art = (w.DWORD * 2)(8, 0), ctypes.c_int(5)
+            _u.GetLastInputInfo(letzte)
+            ctypes.windll.shell32.SHQueryUserNotificationState(ctypes.byref(art))
+            ruhe = (ctypes.windll.kernel32.GetTickCount() - letzte[1]) & 0xFFFFFFFF
+            return ruhe >= sekunden * 1000 and art.value not in (1, 3, 4)
+
+        def blick(self, lesen):
+            """Minimiertes Serato aufblenden, bis lesen() etwas liefert (hoechstens 0,9 s), und wieder minimieren."""
+            vorher, ergebnis = _u.GetForegroundWindow(), None
+            _u.ShowWindow(self.h, 9)
+            try:
+                ende = time.monotonic() + 0.9
+                while ergebnis is None and time.monotonic() < ende:
+                    time.sleep(0.03)
+                    ergebnis = lesen()
+            finally:
+                _u.ShowWindow(self.h, 6)
+                if vorher and vorher != self.h:
+                    time.sleep(0.05)
+                    if _u.GetForegroundWindow() != vorher:
+                        _u.SetForegroundWindow(vorher)
+            return ergebnis
+
         @staticmethod
-        def zeilen(x, y, breite, hoehe):
+        def zeilen(x, y, breite, hoehe, fenster=None, ganz=0):
+            """Bildpunkte vom Bildschirm, oder von einem Fenster der Hoehe ganz (dann nur der obere Teil)."""
+            zeigen, hoehe = hoehe, ganz or hoehe
             kopf = (w.DWORD * 10)(40, breite, ctypes.c_uint32(-hoehe).value, 1 | 32 << 16)
             schirm, daten = _u.GetDC(None), _H()
             dc = _g.CreateCompatibleDC(schirm)
             bild = _g.CreateDIBSection(dc, kopf, 0, ctypes.byref(daten), None, 0)
             try:
                 alt = _g.SelectObject(dc, bild)
-                ok = _g.BitBlt(dc, 0, 0, breite, hoehe, schirm, x, y, 0x00CC0020)
-                roh = ctypes.string_at(daten, breite * hoehe * 4) if ok else b""
+                ok = (_u.PrintWindow(fenster, dc, 3) if fenster        # nur Innenflaeche, vollstaendig
+                      else _g.BitBlt(dc, 0, 0, breite, hoehe, schirm, x, y, 0x00CC0020))
+                roh = ctypes.string_at(daten, breite * zeigen * 4) if ok else b""
                 _g.SelectObject(dc, alt)
             finally:
                 _g.DeleteObject(bild)
@@ -389,10 +434,12 @@ class Warnung:
         self.songs, self.fenster, self.streifen, self.controller = songs, fenster, streifen, controller
         self.schaetzer, self.eigen = [Schaetzer(), Schaetzer()], [False, False]
         self.sekunden, self.decks = sekunden, [Deck(sekunden), Deck(sekunden)]
-        self.leisten, self.groesse, self.suche_ab = {}, None, 0
+        self.leisten, self.groesse, self.suche_ab, self.suche_alle, self.lieder = {}, None, 0, 2, None
         self.gesendet = [None, None]                    # zuletzt gesetzte Stufe, solange wir den Streifen steuern
+        self.zuletzt = None                             # Ergebnis des letzten Aufblendens, fuer die Fehlersuche
+        self.hinweis_ab, self.teller = [None, None], [None, None]
         self.weiss_um, self.lange = [None, None], [0, 0]
-        self.marke_ab = 0
+        self.marke_ab = self.blick_ab = self.malen_ab = 0
         self.stand = ""
 
     def starten(self):
@@ -412,18 +459,30 @@ class Warnung:
 
     def schritt(self, t):
         """Einmal nachsehen. True, solange ein Song kurz vor dem Ende ist."""
-        for i, signal, wert in self.controller.signale(t):
-            self.schaetzer[i].taste(t, signal, wert)
-        if t >= self.marke_ab:
+        messen = t >= self.marke_ab
+        if messen:
             self.marke_ab = t + 0.12
             songs = self.songs()
             self.lange = [x[1] if x else 0 for x in songs]
+            if songs != self.lieder:
+                self.lieder, self.suche_ab, self.suche_alle = songs, 0, 2       # neuer Song: gleich wieder suchen
             for z, x in zip(self.schaetzer, songs):
                 z.song(t, *(x or (None, 0, False)))
+        for i, signal, wert in self.controller.signale(t):
+            self.schaetzer[i].taste(t, signal, wert)
+        if messen:
+            for z, x in zip(self.schaetzer, songs):
+                z.markiert(t, bool(x and x[2]))
+            self._aufblenden(t)
             for i, ort in enumerate(self._positionen(t, self.lange)):
                 self._bewerte(t, i, ort)
         nah = False
         for i, d in enumerate(self.decks):
+            z = self.schaetzer[i]
+            if d.rest is None and self.lange[i] and z.position(t) is None and z.laeuft:
+                nah = self._hinweis(t, i) or nah
+                continue
+            self.hinweis_ab[i] = None
             if d.rest is None or d.rest > self.sekunden + 5:
                 self._loslassen(i)              # weggesprungen oder leer: sofort die echte Position zeigen
                 continue
@@ -441,6 +500,18 @@ class Warnung:
                 continue
             self._setze(i, STUFEN if an else 0)
         return nah
+
+    def _hinweis(self, t, i):
+        """Position unbekannt: drei langsame Blinker alle 20 s. True, solange geblinkt wird."""
+        if self.hinweis_ab[i] is None:
+            self.hinweis_ab[i] = t + 6                  # erst abwarten, ob Serato gleich zu sehen ist
+        self.stand = "Trackende-Warnung: Bitte Serato einmal kurz öffnen, die Position ist noch unbekannt"
+        k = int((t - self.hinweis_ab[i]) % 20 / (self.TAKT * 2.5)) if t >= self.hinweis_ab[i] else 9
+        if k < 6:                                       # dunkel, hell, dunkel, hell, dunkel, hell
+            self._setze(i, STUFEN * (k % 2))
+            return True
+        self.gesendet[i] = None                         # den Rest macht Serato bei der naechsten Stufe
+        return False
 
     def _bewerte(self, t, i, ort):
         d, z, laenge = self.decks[i], self.schaetzer[i], self.lange[i]
@@ -476,28 +547,94 @@ class Warnung:
             return None
         return rahmen(self.fenster.zeilen(x + mx - r, y + my - r, 2 * r + 1, 2 * r + 1))
 
+    def _suche(self, t, breite, hoehe, bild):
+        """Noch unbekannte Wellenformen suchen. Kostet rund 0,1 s Rechenzeit, darum selten und immer seltener."""
+        if (breite, hoehe) != self.groesse:
+            self.groesse, self.leisten, self.suche_ab, self.suche_alle = (breite, hoehe), {}, 0, 2
+        fehlt = [i for i in (0, 1) if self.lange[i] and i not in self.leisten]
+        if not fehlt or t < self.suche_ab:
+            return
+        self.suche_ab, self.suche_alle = t + self.suche_alle, min(60, self.suche_alle * 2)
+        for _, l in suche_leisten(bild()):
+            i = 0 if l.y < hoehe // 5 else 1            # Deck 1 oben, Deck 2 unten
+            if i in fehlt:
+                self.leisten[i] = l
+
+    def _alles(self, t, zeilen, breite, hoehe):
+        """Aus dem oberen Teil des Fensters: {Deck: Position} und die Bilder beider Jogwheels."""
+        if len(zeilen) < hoehe * 2 // 5:
+            return {}, []
+        self._suche(t, breite, hoehe, lambda: zeilen)
+        orte = {i: anteil(zeilen[l.y], l) for i, l in self.leisten.items()}
+        r, my = round(breite * 0.0471), round(hoehe * 0.2449)
+        teller = [[z[(mx - r) * 4:(mx + r + 1) * 4] for z in zeilen[my - r:my + r + 1]]
+                  for mx in (round(breite * 0.2419), round(breite * 0.7581))]
+        return orte, teller
+
+    def _aufblenden(self, t):
+        """Position unbekannt oder unsicher und Serato minimiert: kurz nachsehen, wenn es niemanden stoert."""
+        offen = [i for i, z in enumerate(self.schaetzer)
+                 if self.lange[i] and z.laeuft and (z.position(t) is None or not z.sicher)]
+        if not offen or t < self.blick_ab or self.fenster.lage() or not self.fenster.minimiert():
+            return
+        if not self.fenster.ungestoert():
+            return
+        self.blick_ab = t + 20
+        erstes, versuche = [], [0]
+
+        def lesen():
+            lage = self.fenster.lage()
+            if not lage:
+                return None
+            x, y, breite, hoehe = lage
+            self.suche_ab = 0                           # hier zaehlt jeder Versuch
+            orte, teller = self._alles(t, self.fenster.zeilen(x, y, breite, hoehe * 2 // 5), breite, hoehe)
+            if not teller or any(rahmen(b) is None for b in teller):
+                return None                             # noch nicht fertig gezeichnet
+            erstes.append(teller)
+            versuche[0] += 1
+            dreht = [erstes[0][i] != teller[i] for i in (0, 1)]
+            # Direkt nach dem Aufblenden steht noch das alte Bild da: Erst wenn sich der Zeiger bewegt, stimmt es
+            return (orte, dreht) if all(dreht[i] for i in offen) or versuche[0] >= 5 else None
+
+        ergebnis = self.fenster.blick(lesen)
+        if not ergebnis:
+            return
+        orte, dreht = ergebnis
+        for i in offen:
+            z = self.schaetzer[i]
+            if orte.get(i) is not None:
+                z.gemessen(t, orte[i] * self.lange[i], dreht[i])
+            elif not dreht[i]:
+                z.gemessen(t, self.lange[i], False)     # am Ende verschwindet die Marke
+            z.laeuft = dreht[i]
+        self.zuletzt = (time.strftime("%H:%M:%S"), {i + 1: (orte.get(i), dreht[i]) for i in offen})
+
     def _positionen(self, t, laengen):
         lage = self.fenster.lage()
         if not lage:
             self.stand = "Trackende-Warnung schätzt: Serato ist nicht sichtbar"
             return [None, None]
         x, y, breite, hoehe = lage
-        if lage != self.groesse:
-            self.groesse, self.leisten, self.suche_ab = lage, {}, 0
-        fehlt = [i for i in (0, 1) if laengen[i] and i not in self.leisten]
-        if fehlt and t >= self.suche_ab:                # selten: das ganze obere Feld absuchen
-            self.suche_ab = t + 5
-            for _, l in suche_leisten(self.fenster.zeilen(x, y, breite, hoehe * 2 // 5)):
-                i = 0 if l.y < hoehe // 5 else 1        # Deck 1 oben, Deck 2 unten
-                if i in fehlt:
-                    self.leisten[i] = l
         orte = [None, None]
+        if any(laengen) and not self.fenster.frei(x + breite // 2, y + hoehe // 5):
+            if t >= self.malen_ab:
+                nah = any(d.rest is not None and d.rest < self.sekunden + 20 for d in self.decks)
+                self.malen_ab = t + (1 if nah else 3)
+                gemalt, teller = self._alles(t, self.fenster.abmalen(breite, hoehe), breite, hoehe)
+                for i, z in enumerate(self.schaetzer):  # dazwischen zaehlt der Schaetzer weiter
+                    if laengen[i] and gemalt.get(i) is not None:
+                        dreht = teller[i] != self.teller[i] if self.teller[i] else z.laeuft
+                        z.gemessen(t, gemalt[i] * laengen[i], dreht)
+                self.teller = teller or [None, None]
+            self.stand = "Trackende-Warnung bereit (Serato ist verdeckt)"
+            return orte
+        self.teller = [None, None]
+        self._suche(t, breite, hoehe, lambda: self.fenster.zeilen(x, y, breite, hoehe * 2 // 5))
         for i, l in self.leisten.items():
             if laengen[i] and self.fenster.frei(x + (l.x0 + l.x1) // 2, y + l.y):
                 z = self.fenster.zeilen(x, y + l.y, breite, 1)
                 orte[i] = anteil(z[0], l) if z else None
         self.stand = ("Trackende-Warnung findet die Position in Serato nicht (Ansicht Horizontal?)"
                       if [i for i in (0, 1) if laengen[i] and i not in self.leisten] else "Trackende-Warnung bereit")
-        if any(laengen[i] and i in self.leisten and orte[i] is None for i in (0, 1)):
-            self.stand = "Trackende-Warnung schätzt: Serato ist verdeckt"
         return orte

@@ -50,7 +50,9 @@ Quit the program on the PC before flashing new firmware, otherwise the port is i
 ## End-of-track warning (Pioneer DDJ-S1)
 - From 20 seconds before the end, the needle search strip flashes in step with the rim of the platter in Serato.
 - For this, the program reads that rim and the position marker from the screen, with two decks in the "Horizontal" view.
-- **Serato minimised or covered:** the program keeps counting from the last position and listens to PLAY, needle search, CUE and LOAD on the controller. The strip then blinks at its own pace. After hot cues, loops, REV or SLIP the estimate is uncertain and it blinks much more slowly: please have a look.
+- **Serato minimised or covered:** the warning still comes, the strip then blinks at its own pace. A covered window is read without anything changing on screen. When Serato is minimised, the program keeps counting from the last position and listens to the controller.
+- **Brief flash:** if Serato is minimised and the position is unknown, or uncertain after hot cues and loops, Serato appears for about a quarter of a second up to a second. This happens only if nobody has used mouse, keyboard or touch for three seconds.
+- **If the PC is in use,** the strip asks for a look: three slow blinks every 20 seconds, or slow blinking at the estimated end. Opening Serato briefly is enough.
 - If the rim cannot be read or the warning is turned off in Serato, the strip blinks at its own pace, based on the position marker.
 - Turn it off: `laptop/start.bat --warnung 0`
 - **Status:** confirmed by the user on the DDJ-S1 with Serato visible, left and right. Minimised: checked in tests only.

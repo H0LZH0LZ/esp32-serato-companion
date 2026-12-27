@@ -19,6 +19,7 @@ class Serato:
     def __init__(self):
         self.ort, self.weiss, self.sichtbar, self.verdeckt, self.kaputt = [None, None], [False, False], True, False, False
         self.gelesen, self.bilder = 0, {}
+        self.ruhe, self.dreht, self.zeiger, self.blicke = False, 1, 0, 0
 
     def lage(self):
         return (0, 0, B, H) if self.sichtbar else None
@@ -26,13 +27,55 @@ class Serato:
     def frei(self, x, y):
         return not self.verdeckt
 
+    def minimiert(self):
+        return not self.sichtbar
+
+    def ungestoert(self):
+        return self.ruhe
+
+    def blick(self, lesen):
+        """Aufblenden: Serato zeigt erst zweimal das alte Bild, dann das richtige."""
+        self.blicke += 1
+        self.sichtbar, echt = True, (self.ort, self.zeiger)
+        for k in range(12):
+            if k < 2:
+                self.ort, self.zeiger = [0.1, 0.1], 0
+            else:
+                self.ort, self.zeiger = echt[0], echt[1] + k * self.dreht
+            e = lesen()
+            if e:
+                break
+        self.sichtbar, (self.ort, self.zeiger) = False, echt
+        return e
+
+    def abmalen(self, breite, hoehe):
+        self.zeiger += self.dreht
+        return self.ganz(hoehe * 2 // 5)
+
+    def ganz(self, hoehe):
+        """Ganzes oberes Feld mit beiden Jogwheels; der Zeiger ist ein einzelner wandernder Punkt."""
+        z = [bytearray(self.zeile(y)) for y in range(hoehe)]
+        for i, mx in ((0, 464), (1, 1456)):
+            for k, reihe in enumerate(self.jogwheel(i, 181)):
+                z[264 - 90 + k][(mx - 90) * 4:(mx + 91) * 4] = reihe
+            z[264][(mx + self.zeiger % 40) * 4:(mx + self.zeiger % 40 + 1) * 4] = SCHWARZ
+        return [bytes(q) for q in z]
+
     def zeilen(self, x, y, breite, hoehe):
         self.gelesen += breite * hoehe
         if breite < 300:
             return self.jogwheel(0 if x < B // 2 else 1, breite)
+        if hoehe == H * 2 // 5 and self.ruhe:
+            return self.ganz(hoehe)
         return [self.zeile(y + k) for k in range(hoehe)]
 
     def zeile(self, y):
+        k = (y, *(self.ort[i] if self.ort[i] is not None and o <= y < o + 11 else None for i, o in LEISTE.items()))
+        if k not in self.bilder:
+            self.bilder[k] = self.male_zeile(y)
+        return self.bilder[k]
+
+    def male_zeile(self, y):
         z = bytearray(GRAU * B)
         if 45 <= y <= 385:
             z[X0 * 4:X1 * 4] = SCHWARZ * (X1 - X0)
@@ -157,18 +200,79 @@ class TrackendeTest(unittest.TestCase):
 
     def test_verdeckt_mitten_im_blitzen(self):
         self.spiele(170, 189, lambda rest: rest <= 20 and rest % 0.8 < 0.2)
-        self.s.verdeckt = True
+        self.s.sichtbar = False
         log = self.warte(16)
         self.assertGreater(len(log), 20)                # blinkt weiter bis zum Ende
         self.assertAlmostEqual(log[-1][0], 11, delta=1.5)
         self.assertEqual(log[-1][1], 10)                # und bleibt nicht dunkel
 
     def test_nicht_sichtbar(self):
-        self.s.sichtbar = False         # beim Start mitten im Song nie gesehen: lieber still
-        self.assertEqual(self.spiele(170, 199), [])
-        self.assertIn("nicht sichtbar", self.w.stand)
-        self.s.sichtbar, self.s.verdeckt = True, True
-        self.assertEqual(self.spiele(170, 199), [])
+        """Song lief schon beim Programmstart, Serato war nie zu sehen: alle 20 s um einen Blick bitten."""
+        self.zeit, self.s.sichtbar = 100.0, False
+        log = self.warte(39)
+        self.assertEqual([x for _, x in log], [0, 10] * 6)      # zweimal drei Blinker, endet hell
+        self.assertAlmostEqual(log[6][0] - log[0][0], 20, delta=1.5)
+        self.assertIn("öffnen", self.w.stand)
+        self.s.sichtbar = True                          # einmal kurz geoeffnet ...
+        self.spiele(130, 134)
+        self.s.sichtbar = False                         # ... ab da zaehlt das Programm selbst
+        log = self.warte(70)
+        self.assertAlmostEqual(log[0][0], 46, delta=2)
+        self.assertEqual(log[-1][1], 10)
+
+    def test_nie_gesehen_aber_nadelsuche(self):
+        self.zeit, self.s.sichtbar = 100.0, False
+        self.c.post = [(0, t.NADEL, 100)]               # sagt die Position genau, 42 s vor dem Ende
+        self.assertAlmostEqual(self.warte(50)[0][0], 22.5, delta=2)
+
+    def test_nur_geladen_und_nie_gesehen(self):
+        self.zeit, self.s.sichtbar, self.gespielt = 100.0, False, False
+        self.assertEqual(self.warte(60), [])
+        self.c.post = [(0, t.PLAY, 127)]
+        self.assertAlmostEqual(self.warte(190)[0][0], 180, delta=2)
+
+    def test_verdeckt_wird_unsichtbar_abgelesen(self):
+        """Song lief schon beim Start, Serato liegt hinter einem anderen Fenster; auch Spruenge kommen mit."""
+        self.zeit, self.s.verdeckt, pos, log = 100.0, True, 60.0, []
+        while pos < 200:
+            if 90 < pos < 91:
+                pos = 150.0                             # Hot Cue
+            self.s.ort[0] = pos / 200
+            n = len(self.st.log)
+            nah = self.w.schritt(self.zeit)
+            log += [(pos, x[1]) for x in self.st.log[n:]]
+            dt = 0.06 if nah else 1
+            self.zeit, pos = self.zeit + dt, pos + dt
+        self.assertAlmostEqual(log[0][0], 180, delta=1.5)
+        self.assertGreater(len(log), 40)
+        self.assertEqual(self.s.blicke, 0)
+
+    def test_minimiert_und_ungestoert_kurz_aufblenden(self):
+        self.zeit, self.s.sichtbar, self.s.ruhe = 100.0, False, True
+        self.s.ort[0] = 0.7                             # noch 60 s
+        log = self.warte(65)
+        self.assertEqual(self.s.blicke, 1)              # einmal genuegt
+        self.assertAlmostEqual(log[0][0], 40, delta=2)
+
+    def test_aufblenden_zeigt_pause(self):
+        self.zeit, self.s.sichtbar, self.s.ruhe, self.s.dreht = 100.0, False, True, 0
+        self.s.ort[0] = 0.7
+        self.assertEqual(self.warte(100), [])
+        self.assertEqual(self.s.blicke, 1)
+
+    def test_nach_hot_cue_wieder_genau(self):
+        self.spiele(60, 100)
+        self.s.sichtbar, self.s.ruhe, self.s.ort[0] = False, True, 0.8
+        self.c.post = [(0, (0x90, 0x2B), 127)]
+        log = self.warte(39)
+        self.assertEqual(self.s.blicke, 1)
+        self.assertAlmostEqual(log[0][0], 20, delta=2)
+        self.assertGreater(len(log), 40)                # schnelles Blinken: wieder sicher
+
+    def test_nie_aufblenden_wenn_jemand_am_pc_ist(self):
+        self.zeit, self.s.sichtbar = 100.0, False
+        self.warte(60)
+        self.assertEqual(self.s.blicke, 0)
 
     def warte(self, sekunden):
         """Zeit vergehen lassen, Serato nicht zu sehen. Liefert [(Sekunde, Stufe)]."""
