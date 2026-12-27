@@ -289,7 +289,7 @@ class TrackendeTest(unittest.TestCase):
 
     def test_standby_ist_ruhig(self):
         import lauflicht
-        for art in (lauflicht.Standby, lauflicht.StandbyWelle):
+        for art in (lauflicht.Standby, lauflicht.StandbySpiegel, lauflicht.StandbyWelle):
             with self.subTest(art=art.__name__):
                 l, zuletzt, wechsel, ringe = art(), {}, 0, set()
                 l.aenderungen(0)                        # erstes Bild: alles wird einmal gesetzt
@@ -303,9 +303,9 @@ class TrackendeTest(unittest.TestCase):
                 self.assertFalse(ringe & set(range(1, 49)))     # nie die Luecke: die bedeutet 'Song laeuft'
                 self.assertLess(wechsel / 60, 40)
         l = lauflicht.Standby()
-        streifen = lambda t: (l.bild(t)[0xB0, 0x0A], l.bild(t)[0xB1, 0x0A])
+        punkt = [l.bild(x / 1000)[0xB0, 0x0A] for x in range(5, 2800, 156)]
         cues = lambda t: [i + 1 for i in range(5) if l.bild(t)[0x90, 0x2A + i]]
-        self.assertEqual([streifen(t) for t in (0, 1.3, 3, 5.7, 7.5)], [(0, 0), (16, 5), (11, 10), (16, 5), (0, 0)])
+        self.assertEqual(punkt, [*range(21, 31), *range(29, 21, -1)])       # hin und her, ohne Stocken an den Enden
         self.assertEqual([cues(t) for t in (0, 0.6, 1.4, 3.0, 5.2, 6.4, 7.5)], [[], [3], [2, 3, 4], [1, 2, 3, 4, 5], [2, 3, 4], [3], []])
 
     def test_durchgelaufener_song_ohne_marke(self):

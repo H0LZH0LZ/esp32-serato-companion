@@ -79,7 +79,7 @@ Weitere Anzeigen, mit dem Nutzer durch Eingrenzen gefunden:
 | Pegel MASTER | nicht ansteuerbar | über alle Kanäle gesucht, auch mit Dauersenden; auf dem Video leuchtet nichts |
 | C.F. REV | `94 66` | bestätigt |
 | Tempo-Pfeile links | `90 1C` oben, `90 1D` unten | bestätigt |
-| **Streifen der Nadelsuche** | `B0 0A`, `B1 0A` | **0–10** von links gefüllt, **11–20** von rechts gefüllt, **21–30** ein einzelner Punkt von links nach rechts, darüber dunkel |
+| **Streifen der Nadelsuche** | `B0 0A`, `B1 0A` | **0–10** von links gefüllt, **11–20** von rechts gefüllt, **21–30** ein einzelner Punkt von links nach rechts, 31 bis 127 dunkel (alle durchgesehen) |
 | **Ring am Jogwheel** | `B0 39`, `B1 39` | 0 dunkel, **1–48** ganzer Ring mit einer Lücke, die im Uhrzeigersinn wandert, **49–127** vier stehende Bögen |
 
 Streifen, Ring und Pegel sind an einem Video ausgemessen (`tools/filmtest.py` spielt alle Werte ab, 2026-12-27). Tasten kennen nur an und aus: Der gesendete Wert ändert die Helligkeit nicht (geprüft mit 1 bis 127). Dimmen durch schnelles Schalten flackert sichtbar, auch bei 125 Hz und exaktem Takt. Das weiche Ausblenden der Startanimation macht das Gerät intern.

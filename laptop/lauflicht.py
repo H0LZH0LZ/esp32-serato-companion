@@ -68,16 +68,17 @@ class Lauflicht:
 
 
 class Standby(Lauflicht):
-    """Ruhiges Licht fuer Pausen: waechst aus der Mitte und zieht sich wieder in die Mitte zurueck.
+    """Ruhiges Licht fuer Pausen, vom Nutzer so gewuenscht.
 
-    Hot Cues: 3, dann 2 und 4, dann 1 und 5, und umgekehrt wieder aus. Streifen: spiegelbildlich vom Mixer
-    nach aussen und zurueck. Nicht erlaubt sind Bilder, die nach einem laufenden Song aussehen: beide Streifen
+    Hot Cues: 3, dann 2 und 4, dann 1 und 5, und umgekehrt wieder aus. Streifen: ein Punkt wandert von links
+    nach rechts und zurueck. Jogwheels: vier stehende Boegen. Nicht erlaubt sind Bilder, die nach einem laufenden Song aussehen: beide Streifen
     von links gefuellt und die wandernde Luecke im Ring (1 bis 48). Das Geraet kennt nur an und aus.
     """
 
     WACHSEN, HALTEN, ZURUECK, DUNKEL = 2.6, 1.8, 2.6, 1.4      # Sekunden
     PAARE = ((0x2C,), (0x2B, 0x2D), (0x2A, 0x2E))
-    MITTE = None                            # Werte des Streifens von der Mitte nach aussen, falls es sie gibt
+    PUNKT = 2.8                             # Sekunden fuer einmal hin und zurueck, langsamer wirkt es ruckelig
+    SPIEGELN = False                        # rechts entgegengesetzt
 
     def __init__(self, tempo=1.0):
         super().__init__(tempo)
@@ -95,15 +96,22 @@ class Standby(Lauflicht):
             for d in (0, 1):
                 for n in paar:
                     an[0x90 | d, n] = 127 if weit > (i + 0.3) / len(self.PAARE) else 0
-        stufe = round(weit * 10)
+        k = int(t * self.tempo / self.PUNKT * 18) % 18              # 21 bis 30 und zurueck, die Enden nur einmal
         for d in (0, 1):
-            if self.MITTE:
-                k = round(weit * len(self.MITTE))
-                an[0xB0 | d, 0x0A] = self.MITTE[k - 1] if k else 0
-            else:
-                an[0xB0 | d, 0x0A] = 0 if not stufe else stufe if d else 21 - stufe
+            ort = min(k, 18 - k)
+            an[0xB0 | d, 0x0A] = 30 - ort if d and self.SPIEGELN else 21 + ort
             an[0xB0 | d, 0x39] = RING_BOEGEN
         return an
+
+
+class StandbyRuhig(Standby):
+    """Der Punkt laeuft langsamer."""
+    PUNKT = 4.2
+
+
+class StandbySpiegel(Standby):
+    """Die Punkte laufen aufeinander zu und wieder auseinander."""
+    SPIEGELN = True
 
 
 class StandbyWelle(Lauflicht):
