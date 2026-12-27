@@ -52,7 +52,7 @@ Quit the program on the PC before flashing new firmware, otherwise the port is i
 - For this, the program reads that rim and the position marker from the screen. Serato must be visible, with two decks in the "Horizontal" view.
 - If the rim cannot be read or the warning is turned off in Serato, the strip blinks at its own pace, based on the position marker.
 - Turn it off: `laptop/start.bat --warnung 0`
-- **Status:** checked against a real recording, not yet on the controller.
+- **Status:** confirmed by the user on the DDJ-S1, left and right.
 
 ## Limits
 - At most ten phones at a time on the board's Wi-Fi. A guest who is gone for a minute frees the slot.

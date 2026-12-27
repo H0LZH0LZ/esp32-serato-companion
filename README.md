@@ -52,7 +52,7 @@ Zum Aufspielen neuer Firmware das Programm am PC beenden, sonst ist der Anschlus
 - Das Programm liest dafür diesen Rahmen und die Positionsmarke vom Bildschirm ab. Serato muss sichtbar sein, mit zwei Decks in der Ansicht „Horizontal“.
 - Ist der Rahmen nicht lesbar oder die Warnung in Serato ausgeschaltet, blinkt der Streifen in eigenem Takt nach der Positionsmarke.
 - Ausschalten: `laptop/start.bat --warnung 0`
-- **Stand:** mit einer echten Aufnahme geprüft, am Controller noch nicht.
+- **Stand:** am DDJ-S1 vom Nutzer bestätigt, links und rechts.
 
 ## Grenzen
 - Höchstens zehn Handys gleichzeitig im WLAN des Boards. Wer eine Minute weg ist, macht den Platz frei.

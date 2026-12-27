@@ -19,6 +19,7 @@ from dataclasses import dataclass
 HELL = rb"[\xd2-\xff]{3}."                      # ein (fast) weisser Bildpunkt, BGRX
 LAUF = re.compile(rb"(?:" + HELL + rb"){5,30}", re.S)
 RAND = 0.93                                     # Mitte des Rahmens, 1 = Kante des Ausschnitts
+PAUSE = 1.25                                    # laengste gemessene Pause zwischen zwei Blitzen: 1,05 s
 STUFEN = 10                                     # Streifen am DDJ-S1
 
 
@@ -148,7 +149,8 @@ class Deck:
 
     def neu(self, t, pos, laenge):
         """True = warnen. pos 0..1 oder None (nicht sichtbar oder leer), laenge in Sekunden."""
-        self.anteil = pos
+        if pos is not None or not laenge:
+            self.anteil = pos                   # verdeckt: die letzte bekannte Position behalten
         if pos is None or not laenge:
             self.spur, self.rest = [], None
             return False
@@ -303,20 +305,20 @@ class Warnung:
     def schritt(self, t):
         """Einmal nachsehen. True, solange ein Song kurz vor dem Ende ist."""
         if t >= self.marke_ab:
-            self.marke_ab = t + 0.3
+            self.marke_ab = t + 0.12
             self.lange = self.laengen()
             orte = self._positionen(t, self.lange)
             self.eigen = [d.neu(t, o, l) for d, o, l in zip(self.decks, orte, self.lange)]
         nah = False
         for i, d in enumerate(self.decks):
-            if d.rest is None or d.rest > self.sekunden + 5 and self.gesendet[i] is None:
-                self._loslassen(i)
+            if d.rest is None or d.rest > self.sekunden + 5:
+                self._loslassen(i)              # weggesprungen, leer oder verdeckt: sofort die echte Position zeigen
                 continue
             nah = True
             weiss = self._rahmen(i)
             if weiss:
                 self.weiss_um[i] = t
-            if self.weiss_um[i] is not None and t - self.weiss_um[i] < 1.6 and weiss is not None:
+            if self.weiss_um[i] is not None and t - self.weiss_um[i] < PAUSE and weiss is not None:
                 an = weiss                              # im Takt von Serato
             elif self.eigen[i] and (weiss is None or d.rest < self.sekunden - 2):
                 an = int(t / self.TAKT) % 2 == 0        # eigener Takt

@@ -131,6 +131,27 @@ class TrackendeTest(unittest.TestCase):
         self.spiele(50, 52)
         self.assertEqual(self.spiele(52, 90), [])
 
+    def test_sprung_in_die_mitte_zeigt_sofort_die_position(self):
+        blitz = lambda rest: rest <= 20 and rest % 0.8 < 0.2
+        for ende in (189.0, 189.1, 189.3, 189.5, 189.7):        # in jedem Moment des Blitzens
+            self.spiele(170, ende, blitz)
+            start = self.zeit
+            self.st.log.clear()
+            self.s.ort[0], self.s.weiss[0] = 0.45, False
+            while not self.st.log or self.st.log[-1][1] == 0:
+                self.zeit += 0.06
+                self.w.schritt(self.zeit)
+                self.assertLess(self.zeit - start, 0.3)
+            self.assertEqual(self.st.log[-1], (0, 5))
+            self.zeit += 2
+
+    def test_verdeckt_mitten_im_blitzen(self):
+        self.spiele(170, 189, lambda rest: rest <= 20 and rest % 0.8 < 0.2)
+        self.s.verdeckt = True
+        self.zeit += 0.5
+        self.w.schritt(self.zeit)
+        self.assertEqual(self.st.log[-1], (0, 10))
+
     def test_nicht_sichtbar(self):
         self.s.sichtbar = False
         self.assertEqual(self.spiele(170, 199), [])
