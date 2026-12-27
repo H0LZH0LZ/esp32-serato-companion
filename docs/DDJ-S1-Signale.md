@@ -1,6 +1,6 @@
 # Signale des Pioneer DDJ-S1
 
-Gemessen am 2026-12-27 am Gerät des Nutzers (Windows 11, Serato DJ Pro 5.2.0 lief mit). Werkzeug: `python tools/midi_mitschnitt.py`, sendet nichts. Mixer und Effekte fehlen noch.
+Gemessen am 2026-12-27 am Gerät des Nutzers (Windows 11, Serato DJ Pro 5.2.0 lief mit). Werkzeug: `python tools/midi_mitschnitt.py`, sendet nichts. Alle Nummern sind hexadezimal.
 
 ## Zugänge
 | Zugang | Ergebnis |
@@ -23,7 +23,7 @@ Kanal 1 (`90`/`B0`). Tasten senden 127 beim Drücken und 0 beim Loslassen. „Li
 | REC MODE | `90 2F` | ja | | LOOP AUTO drehen | `B0 13`, relativ (127 = −1) | |
 | REV | `90 38` | ja | | TEMPO RANGE | `90 19` | keins |
 | SLIP | `90 40` | ja | | MASTER TEMPO | `90 1A` | ja |
-| VINYL (JOG MODE) | `90 35` | ja | | LOAD A | `90 3D` | nicht geprüft |
+| VINYL (JOG MODE) | `90 35` | ja | | LOAD A | `90 3D` | ja |
 
 | Regler und Flächen | Signal |
 |---|---|
@@ -35,8 +35,34 @@ Kanal 1 (`90`/`B0`). Tasten senden 127 beim Drücken und 0 beim Loslassen. „Li
 
 - **Mit SHIFT** sendet eine Taste ihre Nummer plus `3C`: PLAY `90 47`, SYNC `90 57`, LOOP IN `90 4C`.
 - **Relative 14-Bit-Werte:** erst der hohe, dann der niedrige Teil, zusammen eine Zahl mit Vorzeichen (Zweierkomplement): `0, 1` = +1, `127, 127` = −1, `127, 123` = −5.
-- **Rechtes Deck:** Kanal 2 mit denselben Nummern. Gesehen bei PLAY `91 0B`, Nadelsuche `91 3F`/`B1 03`, LOAD B `91 3D`, SHIFT + PLAY `91 47` und Jogwheel; der Rest ist noch nicht einzeln geprüft.
-- **Mixer, Effekte und Browser:** noch nicht angelernt (`python tools/assistent.py mitte`).
+- **Rechtes Deck:** Kanal 2 (`91`/`B1`) mit denselben Nummern. Bestätigt bei PLAY, HOT CUE 1, SYNC, LOAD B (jeweils mit Licht), TEMPO-Fader, Nadelsuche und SHIFT + PLAY; der Rest ist daraus geschlossen.
+
+## Vom Controller: Mitte
+| Browser (Kanal 5) | Signal | Licht | | Mixer (Kanal 5) | Kanal A | Kanal B |
+|---|---|---|---|---|---|---|
+| CRATES | `94 45` | ja | | TRIM | `B4 00` | `B4 01` * |
+| FILES | `94 46` | ja | | HI | `B4 02` | `B4 03` |
+| BROWSE | `94 47` | ja | | MID | `B4 04` | `B4 05` * |
+| PREPARE | `94 48` | ja | | LOW | `B4 06` | `B4 07` * |
+| BACK | `94 42` | keins | | Lautstärke-Fader | `B4 08` | `B4 09` |
+| LOAD PREPARE | `94 44` | keins | | CUE (Kopfhörer) | `94 54`, Licht | `94 55`, Licht |
+| AREA MOVE | `94 43` | ja | | FADER START | `B4 60`, 0/1 | `B4 61` * |
+| Browse-Regler drücken | `94 41` | keins | | Crossfader | `B4 0A` | |
+| Browse-Regler drehen | `B4 40`, relativ (1 = +1, 127 = −1) | | | C.F. REV / Kurve | `B4 65`, 0/1 | `B4 64`, 0 bis 2 |
+
+| Effekte | FX1 (Kanal 3) | FX2 (Kanal 4) |
+|---|---|---|
+| FX CH SELECT | `B2 00`, 0 bis 3 | `B3 00` * |
+| LEVEL/DEPTH | `B2 03` | `B3 03` * |
+| ON/OFF | `92 40` | `93 40`, Licht |
+| TAP | `92 41`, kein Licht | `93 41` * |
+| EFFECT SELECT, PARAMETER | noch offen | noch offen |
+
+- `*` aus der anderen Seite geschlossen, nicht einzeln geprüft.
+- Mixerregler, Fader, Crossfader und LEVEL/DEPTH haben 14 Bit: der Feinwert kommt auf der Nummer plus `20`, zum Beispiel `B4 08` + `B4 28`.
+- FX CH SELECT, AREA MOVE, LOW, C.F. REV und Kurve wurden im Assistenten einen Schritt zu spät erfasst und anhand von Reihenfolge und Wertebereich zugeordnet.
+- Beim Licht von FX1 ON/OFF meldete der Nutzer eine andere Taste, bei FX2 stimmte es. Noch zu klären.
+- HEADPHONES LEVEL sendet nichts. Bei HEADPHONES MIXING und MASTER LEVEL kam ebenfalls kein eigenes Signal an, das wird noch einmal geprüft.
 
 ## Zum Controller: Anzeige der Nadelsuche
 | Befehl | Wirkung | Beleg |
@@ -48,7 +74,7 @@ Kanal 1 (`90`/`B0`). Tasten senden 127 beim Drücken und 0 beim Loslassen. „Li
 - Diese Versuche liefen zum Teil mit leerem Deck. Gefunden wurde der Befehl mit geladenem, pausiertem Song.
 - **Blinken neben laufendem Serato geht:** links und rechts gleichmäßig, während beide Songs spielen. Beim Springen mit der Nadelsuche stockt es kurz, weil Serato die neue Position dazwischen schickt. Nach dem Ende des Blinkens zeigt der Streifen wieder die richtige Position.
 - Von selbst blinkt der Streifen am Trackende nicht, er leuchtet durchgehend.
-- Die Lichter des Mixers liegen auf den übrigen Kanälen (3 bis 16).
+- Die Lichter der Mitte liegen auf den Kanälen 3 bis 5.
 - Werkzeuge: `tools/led_finder.py` (Fenster mit Ja und Nein, für weitere Lichter), `tools/nadel_blinken.py` (Blinktest neben Serato).
 
 ## Weitere Schnittstellen von Serato 5.2.0

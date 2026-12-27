@@ -4,6 +4,7 @@
   python tools/assistent.py            alles
   python tools/assistent.py tasten     nur Bedienelemente anlernen (oder: blinken, lichter)
   python tools/assistent.py mitte      nur Mixer, Effekte, Browser und Stichproben rechts
+  python tools/assistent.py nachfrage  sechs Elemente, die beim ersten Mal unklar blieben
 
 Teil 1: Blinkt die Nadelsuche bei laufender Musik?  Teil 2: nennt Bedienelemente und lernt ihr Signal.
 Teil 3: laesst die gelernten Tasten leuchten.  Ergebnis: privat/midi/zuordnung.json
@@ -38,6 +39,9 @@ ENDE = ["FX2: ON/OFF", "Kanal B: HI", "Kanal B: CUE (Kopfhörer)", "Kanal B: Lau
 ELEMENTE = ([f"LINKS: {x}" for x in DECK] + [f"MITTE: {x}" for x in MITTE] + [f"RECHTS: {x}" for x in RECHTS]
             + [f"MITTE: {x}" for x in ENDE])
 
+NACHFRAGE = ["FX1: EFFECT SELECT drehen", "FX1: PARAMETER drehen", "FX1: ON/OFF drücken", "FX1: TAP drücken",
+             "MASTER LEVEL ganz durchdrehen", "HEADPHONES MIXING ganz durchdrehen"]
+
 FRAGEN = [  # (Text, was blinkt)
     ("Lade LINKS einen Song und spiel ihn ab.\nBlinkt der Streifen links gleichmäßig weiter?", [0]),
     ("Spring LINKS ein paar Mal mit der Nadelsuche.\nBlinkt der Streifen danach weiter?", [0]),
@@ -62,8 +66,8 @@ class Sammler:
             return                              # das Jogwheel zittert schon bei Beruehrung des Tellers
         if k not in self.werte and s >> 4 == 9 and w == 0:
             return                              # Loslassen der vorigen Taste
-        if k in self.vorher and k not in self.werte and t - self.start < 0.6 and s >> 4 == 0xB:
-            return                              # Fader vom vorigen Schritt wackelt nach
+        if k in self.vorher and not self.jog and n != 0x7F:
+            return                              # wer noch am vorigen Element dreht, verschiebt sonst alles um eins
         self.werte.setdefault(k, []).append(w)
         self.zuletzt = t
 
@@ -187,9 +191,8 @@ class Fenster:
         self.info.set("Danach nennt das Fenster ein Element, du bedienst es, und es geht von selbst weiter.")
         self.knoepfe(("Decks sind leer, los", lambda: self.element(0)), ("Teil überspringen", self.weiter_teil))
 
-    def element(self, i):
-        if i < 0:
-            i = 0
+    def element(self, i, nochmal=False):
+        i = max(i, 0)
         if i == len(ELEMENTE):
             self.sammler = None
             return self.weiter_teil()
@@ -197,9 +200,9 @@ class Fenster:
         self.nr = i
         self.kopf.set(f"Teil 2: Element {i + 1} von {len(ELEMENTE)}")
         self.text.set(name)
-        vorher = self.sammler.werte if self.sammler else ()
+        vorher = self.sammler.werte if self.sammler and not nochmal else ()
         self.sammler = Sammler(name, vorher)
-        self.knoepfe(("Überspringen / reagiert nicht", lambda: self.fertig(None)), ("Zurück", lambda: self.element(i - 1)),
+        self.knoepfe(("Überspringen / reagiert nicht", lambda: self.fertig(None)), ("Zurück", lambda: self.element(i - 1, True)),
                      ("Teil beenden", self.weiter_teil))
         self.lauf = object()
         self.pruefe(self.lauf)
@@ -228,6 +231,13 @@ class Fenster:
         self.text.set(LEER)
         self.info.set("Lautstärke und Kopfhörer vorher leise drehen.")
         self.knoepfe(("Decks sind leer, los", lambda: self.element(len(DECK))), ("Abbrechen", self.weiter_teil))
+
+    def teil_nachfrage(self):
+        ELEMENTE[:] = NACHFRAGE
+        self.kopf.set("Kurze Nachfrage")
+        self.text.set("Noch sechs Elemente.\nBitte beide Decks leer lassen.")
+        self.info.set("Erst bedienen, wenn der Name erscheint, und danach kurz loslassen.")
+        self.knoepfe(("Los", lambda: self.element(0)), ("Abbrechen", self.weiter_teil))
 
     # --- Teil 3
     def teil_lichter(self, i=0):
