@@ -341,7 +341,7 @@ class TrackendeTest(unittest.TestCase):
         bilder = [l.bild(x / 1000) for x in range(0, 5600)]
         an = lambda n: [i for i in range(1, 5600) if bilder[i][0x90, n] and not bilder[i - 1][0x90, n]]
         self.assertEqual((len(an(0x2F)), len(an(0x2C))), (4, 2))    # alle 1,4 s und alle 2,8 s
-        self.assertTrue(all(b[0x90, 0x2F] == b[0x91, 0x2F] for b in bilder))
+        self.assertTrue(all(b[0x90, 0x2F] == b[0x91, 0x2F] == b[0x94, 0x54] == b[0x94, 0x55] for b in bilder))
         for start in an(0x2C):                                      # in der Mitte von Hot Cue 3 leuchten beide
             self.assertTrue(bilder[start + 490][0x90, 0x2F])
 
@@ -362,7 +362,7 @@ class TrackendeTest(unittest.TestCase):
     def test_standby_laesst_andere_lichter_in_ruhe(self):
         # Serato meldet Loops, SYNC, VINYL, Effekte ... danach nicht neu, also duerfen sie gar nicht erst ausgehen
         erlaubt = {(0x90 | d, n) for d in (0, 1) for n in (0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x0B, 0x0C, 0x1C, 0x1D, 0x2F)} \
-            | {(0xB0 | d, n) for d in (0, 1) for n in (0x0A, 0x39)}
+            | {(0xB0 | d, n) for d in (0, 1) for n in (0x0A, 0x39)} | {(0x94, 0x54), (0x94, 0x55)}
         w = t.Warnung(lambda: [(1, 200, True), None], 20, self.s, self.st, self.c, pause=3, cues=lambda i: {1, 4})
         w.pause.sofort = 100
         for x in range(100, 130):
@@ -507,7 +507,7 @@ class TrackendeTest(unittest.TestCase):
                 l.aenderungen(0)                        # erstes Bild: alles wird einmal gesetzt
                 for x in range(0, 60000, 20):
                     for s, n, w in l.aenderungen(x / 1000):
-                        if (s, n) in getattr(l, "REC_MODE", ()):
+                        if (s, n) in getattr(l, "SCHNELL", ()):
                             continue                            # wird staendig nachgesendet, eigener Test
                         if n in (0x0B, 0x0C) and isinstance(l, lauflicht.Standby):
                             self.assertEqual(w, l.TASTEN)       # haelt gegen das Blinken von Serato

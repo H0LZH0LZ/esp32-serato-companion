@@ -71,7 +71,7 @@ Quit the program on the PC before flashing new firmware, otherwise the port is i
 - **Status:** confirmed by the user on the DDJ-S1 with Serato visible, left and right. Minimised: checked in tests only.
 
 ## Standby light (Pioneer DDJ-S1)
-- If no track plays for 3 minutes and nobody touches the controller, a calm light starts: a dot moves back and forth in the needle search strip, the hot cues move with it, the arrows at the tempo fader show the direction, REC MODE blinks in time, the platters show four still arcs, PLAY and CUE are lit.
+- If no track plays for 3 minutes and nobody touches the controller, a calm light starts: a dot moves back and forth in the needle search strip, the hot cues move with it, the arrows at the tempo fader show the direction, REC MODE and the headphone CUE buttons blink in time, the platters show four still arcs, PLAY and CUE are lit.
 - It ends as soon as someone touches the controller or a track plays.
 - **Start right away:** double-click `laptop/standby.bat`
 - Different delay: `laptop/start.bat --pause 5` (minutes), turn it off with `--pause 0`
