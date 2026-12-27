@@ -96,10 +96,16 @@ def main():
     p.add_argument("--original", action="store_true", help="in Pausen die Startanimation des DDJ-S1 statt des ruhigen Lichts")
     p.add_argument("--ohne-zeichen", action="store_true", help="C.F. REV nicht als Lebenszeichen blinken lassen")
     p.add_argument("--ohne-ring", action="store_true", help="am Trackende nur die Nadelsuche blinken lassen, nicht die Jogwheels")
+    p.add_argument("--standby", action="store_true", help="dem laufenden Programm sagen: Standby-Licht sofort starten")
     p.add_argument("--datenbank", help="Pfad zu master.sqlite")
     a = p.parse_args()
     if os.name == "nt":
         import waechter
+        standby = waechter.Klingel("serato-companion-standby")
+        if a.standby:
+            print("Standby-Licht startet." if standby.klingeln() else "Das Programm laeuft gerade nicht.")
+            return
+        standby.anlegen()
         if not waechter.einmalig("serato-companion"):
             print("Das Programm laeuft schon, zum Beispiel ueber den automatischen Start.")
             return
@@ -111,7 +117,7 @@ def main():
     d = anzeige.Anzeige(c.fuer_gaeste, c.info.bild, a.display)
     d.starten()
     ende = trackende.Warnung(c.auf_den_decks, a.warnung, pause=a.pause, ring=not a.ohne_ring, zeichen=not a.ohne_zeichen,
-                             original=a.original)
+                             original=a.original, ausloeser=standby.geklingelt if os.name == "nt" else None)
     if (a.warnung > 0 or a.pause > 0) and os.name == "nt":
         ende.starten()
     print("Playlist laeuft. Beenden mit Strg+C", flush=True)

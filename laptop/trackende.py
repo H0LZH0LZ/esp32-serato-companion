@@ -470,7 +470,7 @@ class Warnung:
 
     TAKT = 0.35
 
-    def __init__(self, songs, sekunden=20, fenster=None, streifen=None, controller=None, pause=0, ring=True, original=False, zeichen=True):
+    def __init__(self, songs, sekunden=20, fenster=None, streifen=None, controller=None, pause=0, ring=True, original=False, zeichen=True, ausloeser=None):
         self.art = Lauflicht if original else StandbyTastenAn
         self.ring, self.ring_an = ring, [False, False]
         self.pause, self.licht, self.licht_ab = Pause(pause), None, 0
@@ -486,6 +486,7 @@ class Warnung:
         self.sichtbar_ab = 0
         self.marke_ab = self.blick_ab = self.malen_ab = 0
         self.stand = ""
+        self.ausloeser = ausloeser                      # liefert True, wenn jemand das Standby-Licht von Hand startet
         self.zeichen, self.gearbeitet = zeichen, float("-inf")
 
     def starten(self):
@@ -596,6 +597,8 @@ class Warnung:
             self.eigen[i] = z.laeuft and 0 < d.rest <= self.sekunden + vorlauf
 
     def _pausenlicht(self, t):
+        if self.ausloeser and self.ausloeser():
+            self.pause.sofort = t
         # Nur laufende Songs zaehlen: Ein durchgelaufener oder kurz vor dem Ende angehaltener Song liegt oft noch auf dem Deck
         spielt = any(l and z.laeuft and (z.position(t) is None or z.position(t) < l)
                      for l, z in zip(self.lange, self.schaetzer))

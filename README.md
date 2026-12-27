@@ -66,6 +66,7 @@ Zum Aufspielen neuer Firmware das Programm am PC beenden, sonst ist der Anschlus
 ## Standby-Licht (Pioneer DDJ-S1)
 - Läuft 3 Minuten lang kein Song und berührt niemand den Controller, startet ein ruhiges Licht: Ein Punkt wandert durch die Nadelsuche hin und her, die Hot Cues wandern mit, die Jogwheels zeigen vier stehende Bögen, PLAY und CUE leuchten.
 - Es endet, sobald jemand den Controller berührt oder ein Song läuft.
+- **Sofort starten:** Doppelklick auf `laptop/standby.bat`
 - Andere Wartezeit: `laptop/start.bat --pause 5` (Minuten), ausschalten mit `--pause 0`
 - **Stand:** Aussehen am DDJ-S1 vom Nutzer ausgewählt. Der automatische Start ist nur in Tests geprüft.
 

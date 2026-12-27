@@ -15,6 +15,34 @@ PROTOKOLL = os.path.join(os.path.dirname(HIER), "privat", "protokoll.txt")
 SERATO = "serato dj pro.exe"
 
 
+class Klingel:
+    """Signal zwischen zwei Programmen desselben Nutzers (benanntes Ereignis von Windows)."""
+
+    def __init__(self, name):
+        self.k = ctypes.WinDLL("kernel32")
+        for f, art, werte in ((self.k.CreateEventW, ctypes.c_void_p, [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_wchar_p]),
+                              (self.k.OpenEventW, ctypes.c_void_p, [ctypes.c_uint32, ctypes.c_int, ctypes.c_wchar_p]),
+                              (self.k.SetEvent, ctypes.c_int, [ctypes.c_void_p]), (self.k.CloseHandle, ctypes.c_int, [ctypes.c_void_p]),
+                              (self.k.WaitForSingleObject, ctypes.c_uint32, [ctypes.c_void_p, ctypes.c_uint32])):
+            f.restype, f.argtypes = art, werte
+        self.name, self.h = "Local\\" + name, None
+
+    def anlegen(self):
+        self.h = self.k.CreateEventW(None, 0, 0, self.name)     # setzt sich nach dem Abholen selbst zurueck
+
+    def geklingelt(self):
+        return bool(self.h) and self.k.WaitForSingleObject(self.h, 0) == 0
+
+    def klingeln(self):
+        """False, wenn niemand zuhoert."""
+        h = self.k.OpenEventW(2, 0, self.name)
+        if not h:
+            return False
+        gut = self.k.SetEvent(h)
+        self.k.CloseHandle(h)
+        return bool(gut)
+
+
 def einmalig(name):
     """True, wenn es dieses Programm noch nicht gibt. Der Name bleibt belegt, bis der Prozess endet."""
     k = ctypes.WinDLL("kernel32", use_last_error=True)

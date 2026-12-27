@@ -305,6 +305,27 @@ class TrackendeTest(unittest.TestCase):
             folge.append(c.cf_rev)
         self.assertEqual(folge, [True, True, False])    # der Schalter hat Vorrang, bis er zurueckgelegt wird
 
+    def test_standby_von_hand(self):
+        import lauflicht
+        p = lauflicht.Pause(3)
+        self.assertFalse(p.zeigen(100, False, 99))
+        p.sofort = 101
+        self.assertTrue(p.zeigen(101, False, 99))       # sofort, auch kurz nach einer Beruehrung
+        self.assertTrue(p.zeigen(110, False, 99))
+        self.assertFalse(p.zeigen(111, False, 110.5))   # Beruehrung beendet es, danach wieder 3 Minuten
+        self.assertFalse(p.zeigen(200, False, 110.5))
+        self.assertTrue(p.zeigen(291, False, 110.5))
+        p.sofort = 300
+        self.assertFalse(p.zeigen(300, True, 0))        # nie, waehrend ein Song laeuft
+        self.assertFalse(p.zeigen(301, False, 0))
+        import waechter
+        a, b = waechter.Klingel("serato-companion-test"), waechter.Klingel("serato-companion-test")
+        self.assertFalse(b.klingeln())
+        a.anlegen()
+        self.assertFalse(a.geklingelt())
+        self.assertTrue(b.klingeln())
+        self.assertEqual([a.geklingelt(), a.geklingelt()], [True, False])
+
     def test_standby_trotz_song_am_ende(self):
         for ende in (190, 199.9):                       # kurz vor Schluss angehalten, durchgelaufen
             with self.subTest(ende=ende):

@@ -161,9 +161,13 @@ class Pause:
     """Wann laeuft das Lauflicht? Nach einigen Minuten ohne Song und ohne Beruehrung des Controllers."""
 
     def __init__(self, minuten):
-        self.warten, self.seit = minuten * 60, None
+        self.warten, self.seit, self.sofort = minuten * 60, None, None      # sofort = von Hand ausgeloest um
 
     def zeigen(self, t, spielt, beruehrt):
+        if spielt or self.sofort is not None and beruehrt > self.sofort:
+            self.sofort = None
+        if self.sofort is not None:
+            return True
         if not self.warten or spielt:
             self.seit = t
             return False
