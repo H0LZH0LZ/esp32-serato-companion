@@ -6,6 +6,7 @@ import threading
 import time
 
 import anzeige
+import hotcues
 import liste
 import songinfo
 import trackende
@@ -69,6 +70,12 @@ class Companion:
         return [(offen[d].id, offen[d].laenge, offen[d].gespielt) if d in offen and offen[d].laenge else None
                 for d in ("1", "2")]
 
+    def hotcues(self, deck):
+        """Nummern der Hot Cues im Song auf Deck 0 oder 1. Der Pfad bleibt hier drin, Gaeste sehen ihn nie."""
+        with self.schloss:
+            e = {e.deck: e for e in self.eintraege or [] if not e.ende}.get(str(deck + 1))
+        return hotcues.aus_datei(hotcues.finde(e.pfad)) if e and e.pfad else None
+
     def fuer_gaeste(self):
         laufend, gespielt = self._liste()
         offen = lambda s: {"zeit": time.strftime("%H:%M", time.localtime(s.zeit)), "interpret": s.interpret,
@@ -123,7 +130,8 @@ def main():
     d = anzeige.Anzeige(c.fuer_gaeste, c.info.bild, a.display)
     d.starten()
     ende = trackende.Warnung(c.auf_den_decks, a.warnung, pause=a.pause, ring=not a.ohne_ring, zeichen=not a.ohne_zeichen,
-                             original=a.original, ausloeser=standby.geklingelt if os.name == "nt" else None)
+                             original=a.original, ausloeser=standby.geklingelt if os.name == "nt" else None,
+                             cues=c.hotcues)
     if (a.warnung > 0 or a.pause > 0) and os.name == "nt":
         ende.starten()
     print("Playlist laeuft. Beenden mit Strg+C", flush=True)

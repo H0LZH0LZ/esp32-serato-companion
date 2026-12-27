@@ -1,7 +1,7 @@
 """Kuenstliche Serato-Datenbank mit erfundenen Songs, fuer Tests und Vorschaubilder."""
 import sqlite3
 
-SCHEMA = """CREATE TABLE history_entry(id INTEGER PRIMARY KEY AUTOINCREMENT, file_name TEXT,
+SCHEMA = """CREATE TABLE history_entry(id INTEGER PRIMARY KEY AUTOINCREMENT, file_name TEXT, portable_id TEXT,
  artist TEXT NOT NULL DEFAULT '', name TEXT NOT NULL DEFAULT '', length_ms INTEGER,
  session_id INTEGER, start_time INTEGER, end_time INTEGER DEFAULT -1, played INTEGER NOT NULL DEFAULT 0, deck TEXT)"""
 SONGS = [("Die Testpiloten", "Nullpunkt"), ("Lina Beispiel", "Sommer im Konjunktiv"), ("Muster & Söhne", "Größer als Übermut"),

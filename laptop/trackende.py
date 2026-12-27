@@ -185,6 +185,11 @@ WICHTIG = {PLAY, CUE, NADEL} | SPRUNG
 CF_REV, CF_SCHALTER = (0x94, 0x66), (0xB4, 0x65)        # Licht und Schalter, fuer beide Decks gemeinsam
 
 
+def ringwert(ort):
+    """Normale Anzeige am Jogwheel: 1 bis 48, die Luecke wandert mit 33 1/3 Umdrehungen je Minute. ort in Sekunden."""
+    return 1 + int(ort / 1.8 % 1 * 48) % 48
+
+
 def lebenszeichen(t, gearbeitet, cf_rev):
     """Licht von C.F. REV: langsam an und aus, solange das Programm arbeitet. gearbeitet = letzter gelungener Durchgang."""
     if cf_rev:
@@ -416,6 +421,7 @@ if os.name == "nt":
             self.post, self.offen, self.versuch, self.beruehrt = queue.SimpleQueue(), False, 0.0, 0.0
             self.da_um, self.cf_rev = 0.0, False
             self.rand, self.grob = [[], []], [0, 0]
+            self.cues = [[], []]                # je Deck (Hot Cue 1 bis 5, True gesetzt oder False geloescht) seit dem Laden
             self.rueckruf = ctypes.WINFUNCTYPE(None, _H, w.UINT, _H, _H, _H)(self._empfang)
 
         def _empfang(self, h, art, nutzer, a, b):       # laeuft in einem Thread von Windows: nur vormerken
@@ -423,6 +429,10 @@ if os.name == "nt":
                 s, n = a & 0xFF, a >> 8 & 0x7F
                 if s < 0xF0:
                     self._geweckt(time.monotonic(), s, n, a >> 16 & 0x7F)
+                if s in (0x90, 0x91) and a >> 16 & 0x7F:
+                    for ab, an in ((0x2A, True), (0x66, False)):        # mit SHIFT: Nummer + 3C, loescht
+                        if ab <= n < ab + 5:
+                            self.cues[s & 1].append((n - ab + 1, an))
                 if (s, n) == CF_SCHALTER:
                     self.cf_rev = bool(a >> 16 & 0x7F)
                 if s & 0x0F < 2 and (s & 0xF0, n) in WICHTIG:
@@ -470,7 +480,7 @@ class Warnung:
 
     TAKT = 0.35
 
-    def __init__(self, songs, sekunden=20, fenster=None, streifen=None, controller=None, pause=0, ring=True, original=False, zeichen=True, ausloeser=None):
+    def __init__(self, songs, sekunden=20, fenster=None, streifen=None, controller=None, pause=0, ring=True, original=False, zeichen=True, ausloeser=None, cues=None):
         self.art = Lauflicht if original else StandbyTastenAn
         self.ring, self.ring_an = ring, [False, False]
         self.pause, self.licht, self.licht_ab = Pause(pause), None, 0
@@ -486,7 +496,8 @@ class Warnung:
         self.sichtbar_ab = 0
         self.marke_ab = self.blick_ab = self.malen_ab = 0
         self.stand = ""
-        self.faeden, self.schluss = [], False
+        self.faeden, self.schluss, self.ring_fremd, self.jetzt = [], False, [False, False], 0.0
+        self.cues = cues                                # Deck -> Nummern der Hot Cues im geladenen Song
         self.ausloeser = ausloeser                      # liefert True, wenn jemand das Standby-Licht von Hand startet
         self.zeichen, self.gearbeitet = zeichen, float("-inf")
 
@@ -521,6 +532,7 @@ class Warnung:
 
     def schritt(self, t):
         """Einmal nachsehen. True, solange ein Song kurz vor dem Ende ist."""
+        self.jetzt = t
         messen = t >= self.marke_ab
         if messen:
             self.marke_ab = t + 0.12
@@ -528,7 +540,9 @@ class Warnung:
             self.lange = [x[1] if x else 0 for x in songs]
             if songs != self.lieder:
                 self.lieder, self.suche_ab, self.suche_alle = songs, 0, 2       # neuer Song: gleich wieder suchen
-            for z, x in zip(self.schaetzer, songs):
+            for i, (z, x) in enumerate(zip(self.schaetzer, songs)):
+                if (x[0] if x else None) != z.lied:
+                    self.controller.cues[i].clear()
                 z.song(t, *(x or (None, 0, False)))
         for i, signal, wert, wann in self.controller.signale(t):
             self.schaetzer[i].taste(min(wann, t), signal, wert)     # Zeit des Tastendrucks, nicht der Abfrage
@@ -617,7 +631,9 @@ class Warnung:
                 self.streifen.sende(s, n, 0)
         self.licht.loslassen(self.streifen.sende, [bool(l) for l in self.lange])
         for i, d in enumerate(self.decks):
+            self._cues_zurueck(i)
             self.streifen.setze(i, d.stufe())
+            self._ring_zurueck(i)
         self.nachziehen = [t + 60, t + 60]
         self.licht = None
 
@@ -635,6 +651,14 @@ class Warnung:
         if self.zeichen and not self.controller.cf_rev:
             self.streifen.sende(*CF_REV, 0)
 
+    def _cues_zurueck(self, i):
+        """Hot Cues wie vorher: laut Musikdatei, dazu die Tastendruecke seit dem Laden (setzen, mit SHIFT loeschen)."""
+        cues = set((self.cues and self.lange[i] and self.cues(i)) or ())
+        for n, an in list(self.controller.cues[i]) if self.lange[i] else ():
+            (cues.add if an else cues.discard)(n)
+        for n in cues & {1, 2, 3, 4, 5}:
+            self.streifen.sende(0x90 | i, 0x29 + n, 127)
+
     def _setze(self, i, stufe):
         if self.gesendet[i] != stufe:
             self.gesendet[i] = stufe if self.streifen.setze(i, stufe) else None
@@ -644,9 +668,17 @@ class Warnung:
         if self.ring and (an or self.ring_an[i]):
             self.streifen.sende(0xB0 | i, 0x39, RING_GANZ if an else 0)
         self.ring_an[i] = self.ring and an
+        self.ring_fremd[i] = self.ring_fremd[i] or self.ring_an[i]
+
+    def _ring_zurueck(self, i):
+        """Bei stehendem Song schickt Serato nichts Neues: die normale Anzeige selbst wieder herstellen."""
+        ort = self.schaetzer[i].position(self.jetzt) if self.lange[i] else None
+        self.streifen.sende(0xB0 | i, 0x39, ringwert(ort or 0) if self.lange[i] else 0)
+        self.ring_an[i] = self.ring_fremd[i] = False
 
     def _loslassen(self, i):
-        self._ring(i, False)
+        if self.ring_fremd[i]:
+            self._ring_zurueck(i)
         if self.gesendet[i] is not None:
             self.streifen.setze(i, self.decks[i].stufe())       # richtige Anzeige hinterlassen
         self.gesendet[i] = self.weiss_um[i] = None

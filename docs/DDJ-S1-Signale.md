@@ -93,6 +93,7 @@ Zur Nadelsuche:
 - **Serato schickt die Position nur, wenn sich die Anzeige um ein Zehntel ändert.** Wer den Streifen auf 0 setzt, muss ihn selbst wieder richtig stellen, sonst bleibt er je nach Song 20 bis 30 Sekunden dunkel (vom Nutzer bemerkt).
 - Von selbst blinkt der Streifen am Trackende nicht, er leuchtet durchgehend.
 - Die Lichter der Mitte liegen auf den Kanälen 3 bis 5.
+- **Serato schickt Lichter nur bei Änderungen.** Wer eine Taste umschaltet, muss sie selbst zurückstellen. SHIFT einmal drücken brachte im Test alle Lichter zurück.
 - **VINYL:** `90 35` schaltet nur das Licht. Den Modus verwaltet Serato, er wechselt nur durch den echten Tastendruck (am Gerät geprüft).
 - Tasten ohne LED (laut Bild des Geräts): BACK, LOAD PREPARE, TAP, LOOP SELECT, LOOP AUTO, TEMPO RANGE, SHIFT.
 - Werkzeuge: `tools/led_finder.py` (Fenster mit Ja und Nein, für weitere Lichter), `tools/nadel_blinken.py` (Blinktest neben Serato).

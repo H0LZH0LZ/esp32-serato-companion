@@ -69,6 +69,7 @@ Zum Aufspielen neuer Firmware das Programm am PC beenden, sonst ist der Anschlus
 - **Sofort starten:** Doppelklick auf `laptop/standby.bat`
 - Andere Wartezeit: `laptop/start.bat --pause 5` (Minuten), ausschalten mit `--pause 0`
 - **Stand:** am DDJ-S1 vom Nutzer bestätigt: Aussehen, automatischer Start und Aufwecken durch kurzes Drehen am Jogwheel.
+- **Danach** stimmen die Lichter wieder: Hot Cues, Nadelsuche und Jogwheels stellt das Programm selbst her, alle anderen Tasten (Loops, SYNC, VINYL, Effekte) fasst es nicht an. Welche Hot Cues ein Song hat, liest es aus der Musikdatei. Mit der Maus in Serato gesetzte Hot Cues fehlen eventuell, bis SHIFT gedrückt wird. Am Gerät noch nicht geprüft.
 - MASTER LEVEL und die beiden Kopfhörerregler wecken nicht, sie senden nichts an den PC.
 
 ## Läuft das Programm?

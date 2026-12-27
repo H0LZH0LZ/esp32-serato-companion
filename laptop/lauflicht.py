@@ -119,7 +119,8 @@ class Standby(Lauflicht):
                 sende(s, n, 0)
 
     def bild(self, t):
-        an = dict.fromkeys(PLAN, 0)
+        # Nur diese Lichter anfassen: Serato schickt SYNC, Loops, VINYL und alle anderen spaeter nicht noch einmal
+        an = {(0x90 | d, n): 0 for d in (0, 1) for n in range(0x2A, 0x2F)}
         schritt = int(t * self.tempo / self.PUNKT * 18)
         k = schritt % 18                                            # 21 bis 30 und zurueck, die Enden nur einmal
         ort = min(k, 18 - k)

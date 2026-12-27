@@ -117,7 +117,7 @@ class Streifen:
 
 class Controller:
     def __init__(self):
-        self.post, self.beruehrt, self.cf_rev = [], 0.0, False
+        self.post, self.beruehrt, self.cf_rev, self.cues = [], 0.0, False, [[], []]
 
     def signale(self, zeit):
         alles, self.post = self.post, []
@@ -172,6 +172,7 @@ class TrackendeTest(unittest.TestCase):
         self.assertEqual(ring[-1][2] if self.w.ring_an[0] else ring[-1], 127 if self.w.ring_an[0] else (0xB0, 0x39, 0))
         aus = sum(a[2] == 127 and b[2] == 0 for a, b in zip(ring, ring[1:]))
         self.assertAlmostEqual(aus, 19 / 0.8, delta=3)
+        self.w._loslassen(0)
         self.st.licht.clear()
         self.w.ring = False
         self.spiele(170, 199, lambda rest: rest <= 20 and rest % 0.8 < 0.2)
@@ -261,7 +262,8 @@ class TrackendeTest(unittest.TestCase):
         for status, nummer, wert in self.st.licht:
             an[status, nummer] = wert
         # nichts bleibt haengen; PLAY und CUE auf dem Deck mit Song schaltet Serato selbst
-        self.assertEqual({k for k, w in an.items() if w}, {(0x90, 0x0B), (0x90, 0x0C)})
+        self.assertEqual({k for k, w in an.items() if w}, {(0x90, 0x0B), (0x90, 0x0C), (0xB0, 0x39)})
+        self.assertIn(an[0xB0, 0x39], range(1, 49))     # Ring wieder wie von Serato, rechts ohne Song dunkel
         self.assertEqual(self.st.log[-2:], [(0, 5), (1, 0)])
         n = len(self.st.licht)
         self.st.log.clear()
@@ -304,6 +306,56 @@ class TrackendeTest(unittest.TestCase):
             c._empfang(None, 0x3C3, None, signal, 0)
             folge.append(c.cf_rev)
         self.assertEqual(folge, [True, True, False])    # der Schalter hat Vorrang, bis er zurueckgelegt wird
+
+    def test_standby_laesst_andere_lichter_in_ruhe(self):
+        # Serato meldet Loops, SYNC, VINYL, Effekte ... danach nicht neu, also duerfen sie gar nicht erst ausgehen
+        erlaubt = {(0x90 | d, n) for d in (0, 1) for n in (0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x0B, 0x0C)} \
+            | {(0xB0 | d, n) for d in (0, 1) for n in (0x0A, 0x39)}
+        w = t.Warnung(lambda: [(1, 200, True), None], 20, self.s, self.st, self.c, pause=3, cues=lambda i: {1, 4})
+        w.pause.sofort = 100
+        for x in range(100, 130):
+            w.schritt(x)
+        self.c.cues[0] += [(5, True), (4, False)]       # seit dem Laden gesetzt und geloescht
+        self.c.beruehrt = 131
+        w.schritt(131)
+        self.assertEqual({x[:2] for x in self.st.licht}, erlaubt)
+        ende = {(s, n): x for s, n, x in self.st.licht}
+        self.assertEqual([n for n in range(1, 6) if ende[0x90, 0x29 + n]], [1, 5])
+        self.assertEqual([n for n in range(1, 6) if ende[0x91, 0x29 + n]], [])      # leeres Deck: dunkel
+        w.songs = lambda: [(2, 200, False), None]
+        w.schritt(140)
+        self.assertEqual(self.c.cues[0], [])            # neuer Song: von vorn
+
+    def test_hot_cue_tasten(self):
+        c = t.Controller()
+        for x in (0x7F2A90, 0x002A90, 0x7F6A91, 0x7F3690):      # Hot Cue 1 links, loslassen, SHIFT + 5 rechts, Teller
+            c._empfang(None, 0x3C3, None, x, 0)
+        self.assertEqual(c.cues, [[(1, True)], [(5, False)]])
+
+    def test_hot_cues_aus_datei(self):
+        import base64
+        import hotcues
+        cue = lambda n: b"CUE\0" + (13).to_bytes(4, "big") + bytes([0, n]) + bytes(11)
+        innen = b"\x01\x01" + b"COLOR\0" + (4).to_bytes(4, "big") + bytes(4) + cue(0) + cue(3) + b"\0"
+        innen = b"Serato Markers2\0\x01\x01" + base64.b64encode(innen).rstrip(b"=") + bytes(20)
+        self.assertEqual(hotcues.lies(b"ID3...GEOB...\0" + innen), {1, 4})
+        aussen = base64.b64encode(b"application/octet-stream\0\0" + innen).rstrip(b"=")
+        self.assertEqual(hotcues.lies(b"fLaC...SERATO_MARKERS_V2=" + aussen + b"\0\0"), {1, 4})
+        self.assertIsNone(hotcues.lies(b"nur Musik"))
+        self.assertIsNone(hotcues.aus_datei("gibt es nicht"))
+
+    def test_ringwert(self):
+        self.assertEqual([t.ringwert(x) for x in (0, 0.45, 0.9, 1.79, 1.81)], [1, 13, 25, 48, 1])
+
+    def test_ring_nach_anhalten_am_trackende(self):
+        self.spiele(170, 185)                           # blitzt schon
+        self.dreht = 0
+        for _ in range(80):
+            self.w.schritt(self.zeit)
+            self.zeit += 0.1
+        ring = [w for s, n, w in self.st.licht if (s, n) == (0xB0, 0x39)]
+        self.assertIn(127, ring)
+        self.assertIn(ring[-1], range(1, 49))
 
     def test_ende_laesst_kein_licht_stehen(self):
         w = t.Warnung(lambda: [None, None], 20, self.s, self.st, self.c, pause=3)

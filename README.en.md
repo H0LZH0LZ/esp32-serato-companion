@@ -69,6 +69,7 @@ Quit the program on the PC before flashing new firmware, otherwise the port is i
 - **Start right away:** double-click `laptop/standby.bat`
 - Different delay: `laptop/start.bat --pause 5` (minutes), turn it off with `--pause 0`
 - **Status:** confirmed by the user on the DDJ-S1: look, automatic start and waking up by briefly turning a platter.
+- **Afterwards** the lights are right again: the program restores hot cues, needle search and platters itself and does not touch any other button (loops, SYNC, VINYL, effects). It reads from the music file which hot cues a track has. Hot cues set with the mouse in Serato may be missing until SHIFT is pressed. Not yet checked on the device.
 - MASTER LEVEL and the two headphone knobs do not wake it, they send nothing to the PC.
 
 ## Is the program running?

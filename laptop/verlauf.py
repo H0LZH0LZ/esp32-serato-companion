@@ -25,6 +25,7 @@ class Eintrag:
     titel: str
     laenge: int     # Sekunden, 0 = unbekannt
     deck: str = ""
+    pfad: str = ""  # nur fuer die Hot Cues, geht nie an Gaeste
 
 
 def standardpfad():
@@ -118,13 +119,13 @@ class Verlauf:
         c = sqlite3.connect(kopie)
         try:
             zeilen = c.execute(
-                "SELECT id, played, start_time, end_time, artist, name, file_name, length_ms, deck "
+                "SELECT id, played, start_time, end_time, artist, name, file_name, length_ms, deck, portable_id "
                 "FROM history_entry ORDER BY id DESC LIMIT ?", (MAX_EINTRAEGE,)).fetchall()
         finally:
             c.close()
         return [Eintrag(i, bool(g), s or 0, max(e or 0, 0), (a or "").strip(),
-                        (n or "").strip() or _dateiname(d), (l or 0) // 1000, str(k or ""))
-                for i, g, s, e, a, n, d, l, k in reversed(zeilen)]
+                        (n or "").strip() or _dateiname(d), (l or 0) // 1000, str(k or ""), p or "")
+                for i, g, s, e, a, n, d, l, k, p in reversed(zeilen)]
 
 
 def _dateiname(pfad):
