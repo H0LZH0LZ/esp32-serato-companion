@@ -62,11 +62,12 @@ class Companion:
         with self.schloss:
             return liste.bilde(self.eintraege or [], self.beobachtet, self.info.name, self.uhr())
 
-    def laengen(self):
-        """Laenge der Songs, die jetzt auf Deck 1 und 2 liegen, 0 = leer."""
+    def auf_den_decks(self):
+        """Je Deck (Kennung, Laenge in Sekunden, gespielt) des Songs, der jetzt dort liegt, sonst None."""
         with self.schloss:
             offen = {e.deck: e for e in self.eintraege or [] if not e.ende and self.uhr() - e.start < 12 * 3600}
-        return [offen[d].laenge if d in offen else 0 for d in ("1", "2")]
+        return [(offen[d].id, offen[d].laenge, offen[d].gespielt) if d in offen and offen[d].laenge else None
+                for d in ("1", "2")]
 
     def fuer_gaeste(self):
         laufend, gespielt = self._liste()
@@ -99,7 +100,7 @@ def main():
     c.pruefen()
     d = anzeige.Anzeige(c.fuer_gaeste, c.info.bild, a.display)
     d.starten()
-    ende = trackende.Warnung(c.laengen, a.warnung)
+    ende = trackende.Warnung(c.auf_den_decks, a.warnung)
     if a.warnung > 0 and os.name == "nt":
         ende.starten()
     print("Playlist laeuft. Beenden mit Strg+C", flush=True)

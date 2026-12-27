@@ -69,11 +69,21 @@ class Streifen:
         return True
 
 
+class Controller:
+    def __init__(self):
+        self.post = []
+
+    def signale(self, zeit):
+        alles, self.post = self.post, []
+        return alles
+
+
 class TrackendeTest(unittest.TestCase):
     def setUp(self):
         self.s, self.st = Serato(), Streifen()
-        self.laenge = [200, 0]
-        self.w = t.Warnung(lambda: self.laenge, 20, self.s, self.st)
+        self.laenge, self.c, self.lied, self.gespielt = [200, 0], Controller(), [1, 2], True
+        self.w = t.Warnung(lambda: [(k, l, self.gespielt) if l else None for k, l in zip(self.lied, self.laenge)],
+                           20, self.s, self.st, self.c)
 
     def spiele(self, von, bis, blinkt=lambda rest: False, tempo=1.0, deck=0):
         """Laesst den Song von..bis (Sekunden) laufen und liefert die gesendeten Stufen."""
@@ -148,16 +158,78 @@ class TrackendeTest(unittest.TestCase):
     def test_verdeckt_mitten_im_blitzen(self):
         self.spiele(170, 189, lambda rest: rest <= 20 and rest % 0.8 < 0.2)
         self.s.verdeckt = True
-        self.zeit += 0.5
-        self.w.schritt(self.zeit)
-        self.assertEqual(self.st.log[-1], (0, 10))
+        log = self.warte(16)
+        self.assertGreater(len(log), 20)                # blinkt weiter bis zum Ende
+        self.assertAlmostEqual(log[-1][0], 11, delta=1.5)
+        self.assertEqual(log[-1][1], 10)                # und bleibt nicht dunkel
 
     def test_nicht_sichtbar(self):
-        self.s.sichtbar = False
+        self.s.sichtbar = False         # beim Start mitten im Song nie gesehen: lieber still
         self.assertEqual(self.spiele(170, 199), [])
         self.assertIn("nicht sichtbar", self.w.stand)
         self.s.sichtbar, self.s.verdeckt = True, True
         self.assertEqual(self.spiele(170, 199), [])
+
+    def warte(self, sekunden):
+        """Zeit vergehen lassen, Serato nicht zu sehen. Liefert [(Sekunde, Stufe)]."""
+        start, log = self.zeit, []
+        while self.zeit - start < sekunden:
+            n = len(self.st.log)
+            nah = self.w.schritt(self.zeit)
+            log += [(self.zeit - start, x[1]) for x in self.st.log[n:]]
+            self.zeit += 0.06 if nah else 1
+        return log
+
+    def test_minimiert_wird_weitergezaehlt(self):
+        for tempo in (1.0, 1.06, 0.94):
+            with self.subTest(tempo=tempo):
+                self.setUp()
+                self.zeit = 100.0
+                self.spiele(60, 120, tempo=tempo)       # 60 s sichtbar, dann minimiert bei 80 s Rest
+                self.s.sichtbar = False
+                log = self.warte(80 / tempo + 5)
+                self.assertAlmostEqual(log[0][0], 80 / tempo - 20, delta=2)
+                self.assertGreater(len(log), 40)
+                self.assertAlmostEqual(log[-1][0], 80 / tempo, delta=2)     # hoert am Ende auf
+                self.assertEqual(log[-1][1], 10)
+
+    def test_minimiert_pause_nadel_und_play(self):
+        self.spiele(60, 100)
+        self.s.sichtbar = False
+        self.c.post = [(0, t.PLAY, 127), (0, t.PLAY, 0)]
+        self.assertEqual(self.warte(200), [])           # angehalten: nie warnen
+        self.c.post = [(0, t.NADEL, 100), (0, t.PLAY, 127)]     # 100/127 = 42 s vor dem Ende
+        log = self.warte(50)
+        self.assertAlmostEqual(log[0][0], 22.5, delta=2)
+
+    def test_minimiert_neuer_song(self):
+        self.spiele(60, 100)
+        self.s.sichtbar, self.lied[0], self.laenge[0], self.gespielt = False, 7, 90, False
+        self.assertEqual(self.warte(100), [])           # nur geladen
+        self.c.post, self.gespielt = [(0, t.PLAY, 127)], True
+        self.assertAlmostEqual(self.warte(95)[0][0], 70, delta=2)
+
+    def test_neuer_song_ohne_controller_gestartet(self):
+        self.spiele(60, 100)
+        self.s.sichtbar, self.lied[0], self.laenge[0], self.gespielt = False, 7, 90, False
+        self.warte(10)
+        self.gespielt = True
+        self.assertAlmostEqual(self.warte(95)[0][0], 70, delta=2)
+
+    def test_minimiert_nach_hot_cue_langsam(self):
+        self.spiele(60, 160)
+        self.s.sichtbar = False
+        self.c.post = [(0, (0x90, 0x2B), 127)]
+        log = self.warte(39)
+        self.assertGreater(len(log), 10)
+        self.assertLess(len(log), 30)                   # sonst rund 55 Wechsel
+
+    def test_wieder_sichtbar_gilt_das_bild(self):
+        self.spiele(60, 160)
+        self.s.sichtbar = False
+        self.warte(25)
+        self.s.sichtbar = True
+        self.assertEqual([x for x in self.spiele(60, 90) if x[1] == 0], [])
 
     def test_rechtes_deck(self):
         self.laenge = [200, 200]

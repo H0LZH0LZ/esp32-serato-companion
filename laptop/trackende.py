@@ -6,11 +6,15 @@ Damit nicht staendig gelesen werden muss, sagt die Positionsmarke (weisses Dreie
 Wellenform) mal Songlaenge aus dem Verlauf, wann es so weit ist. Laesst sich der Rahmen nicht lesen
 oder ist die Warnung in Serato aus, blinkt der Streifen nach der Positionsmarke in eigenem Takt.
 
-Gespeichert wird nichts. Voraussetzung: Serato ist sichtbar, zwei Decks in der Ansicht
-"Horizontal". Sonst gibt es keine Warnung, Serato selbst laeuft davon unberuehrt weiter.
+Ist Serato minimiert oder verdeckt, zaehlt das Programm von der letzten gemessenen Position weiter
+und hoert PLAY, Nadelsuche, CUE und LOAD am Controller mit. Nach Hot Cues oder Loops ist die
+Schaetzung unsicher, dann blinkt der Streifen langsam: bitte nachsehen.
+
+Gespeichert wird nichts. Gelesen wird die Ansicht "Horizontal" mit zwei Decks.
 """
 import math
 import os
+import queue
 import re
 import threading
 import time
@@ -169,6 +173,73 @@ class Deck:
         return 0 if self.anteil is None else min(STUFEN, int(self.anteil * STUFEN) + 1)
 
 
+# Signale des DDJ-S1, siehe docs/DDJ-S1-Signale.md (Status ohne Kanal, Nummer)
+PLAY, CUE, NADEL = (0x90, 0x0B), (0x90, 0x0C), (0xB0, 0x03)
+SPRUNG = {(0x90, n) for n in (0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x10, 0x11, 0x12, 0x14, 0x38, 0x40, 0x47, 0x4C)} | {(0xB0, 0x13)}
+WICHTIG = {PLAY, CUE, NADEL} | SPRUNG
+
+
+class Schaetzer:
+    """Wo ist der Song, wenn man Serato nicht sieht? Reine Logik, Zeiten in Sekunden."""
+
+    def __init__(self):
+        self.lied, self.laenge, self.ort, self.um, self.tempo = None, 0, None, 0.0, 1.0
+        self.laeuft, self.sicher, self.anker, self.play_um = False, True, None, -9.0
+
+    def song(self, t, lied, laenge, gespielt):
+        """Neuer Song auf dem Deck: Anfang, steht."""
+        if lied != self.lied:
+            neu = self.lied is not None or not gespielt
+            self.__init__()
+            self.lied, self.laenge, self.um = lied, laenge, t
+            self.ort = 0.0 if lied is not None and neu else None    # beim Programmstart mitten im Song: unbekannt
+        elif gespielt and not self.gespielt and not self.laeuft and self.ort == 0.0:
+            self._stelle(t)
+            self.laeuft = True                  # mit Maus oder Tastatur gestartet
+        self.gespielt = gespielt
+
+    def position(self, t):
+        if self.ort is None:
+            return None
+        return min(self.laenge, self.ort + (t - self.um) * self.tempo if self.laeuft else self.ort)
+
+    def _stelle(self, t, ort=None):
+        self.ort, self.um = self.position(t) if ort is None else ort, t
+
+    def gemessen(self, t, ort, bewegt):
+        """Vom Bildschirm abgelesen: Position in Sekunden und ob sich die Marke bewegt."""
+        soll = self.position(t)
+        if t - self.play_um > 2:                # direkt nach PLAY weiss die Taste es besser als das Bild
+            if self.laeuft != bewegt:
+                self.anker = None
+            self.laeuft = bewegt
+        if soll is None or abs(ort - soll) > 1.2 or not self.laeuft:
+            self._stelle(t, ort)
+            self.anker = (t, ort) if self.laeuft else None
+        else:
+            self._stelle(t, soll + (ort - soll) * 0.1)      # die Marke springt punktweise, darum glaetten
+            self.anker = self.anker or (t, ort)
+            if t - self.anker[0] > 15:
+                self.tempo = min(1.6, max(0.5, (ort - self.anker[1]) / (t - self.anker[0])))
+        self.sicher = True
+
+    def taste(self, t, signal, wert):
+        """Ein Signal vom Controller."""
+        if signal == PLAY and wert:
+            self._stelle(t)
+            self.laeuft, self.play_um, self.anker = not self.laeuft, t, None
+        elif signal == CUE and wert and self.laeuft:
+            self._stelle(t)                     # springt zum Cue-Punkt und haelt dort
+            self.laeuft, self.sicher, self.anker = False, False, None
+        elif signal == NADEL and self.laenge:
+            self._stelle(t, wert / 127 * self.laenge)
+            self.sicher, self.anker = True, None
+        elif signal in SPRUNG and wert:
+            self.sicher = False
+
+    gespielt = False
+
+
 if os.name == "nt":
     import ctypes
     from ctypes import wintypes as w
@@ -185,7 +256,9 @@ if os.name == "nt":
             (_g.DeleteObject, w.BOOL, [_H]), (_g.DeleteDC, w.BOOL, [_H]),
             (_g.BitBlt, w.BOOL, [_H] + [ctypes.c_int] * 4 + [_H, ctypes.c_int, ctypes.c_int, w.DWORD]),
             (_m.midiOutOpen, w.UINT, [ctypes.POINTER(_H), w.UINT, _H, _H, w.DWORD]), (_m.midiOutClose, w.UINT, [_H]),
-            (_m.midiOutShortMsg, w.UINT, [_H, w.DWORD]), (_m.midiOutGetDevCapsW, w.UINT, [_H, _H, w.UINT])):
+            (_m.midiOutShortMsg, w.UINT, [_H, w.DWORD]), (_m.midiOutGetDevCapsW, w.UINT, [_H, _H, w.UINT]),
+            (_m.midiInGetDevCapsW, w.UINT, [_H, _H, w.UINT]), (_m.midiInStart, w.UINT, [_H]),
+            (_m.midiInOpen, w.UINT, [ctypes.POINTER(_H), w.UINT, _H, _H, w.DWORD])):
         _f.restype, _f.argtypes = _r, _a
     _ENUM = ctypes.WINFUNCTYPE(w.BOOL, _H, _H)
     _u.EnumWindows.argtypes = [_ENUM, _H]
@@ -274,13 +347,47 @@ if os.name == "nt":
                 self.h = None
 
 
+if os.name == "nt":
+    class Controller:
+        """Hoert die wenigen wichtigen Signale mit. Sendet nichts, Serato bekommt alles wie immer."""
+
+        def __init__(self):
+            self.post, self.offen, self.versuch = queue.SimpleQueue(), False, 0.0
+            self.rueckruf = ctypes.WINFUNCTYPE(None, _H, w.UINT, _H, _H, _H)(self._empfang)
+
+        def _empfang(self, h, art, nutzer, a, b):       # laeuft in einem Thread von Windows: nur vormerken
+            if art == 0x3C3 and a:
+                s, n = a & 0xFF, a >> 8 & 0x7F
+                if s & 0x0F < 2 and (s & 0xF0, n) in WICHTIG:
+                    self.post.put((s & 0x0F, (s & 0xF0, n), a >> 16 & 0x7F))
+            elif art == 0x3C2:
+                self.offen = False                      # abgezogen
+
+        def signale(self, t):
+            if not self.offen and t >= self.versuch:
+                self.versuch = t + 10
+                for i in range(_m.midiInGetNumDevs()):
+                    caps = ctypes.create_string_buffer(76)
+                    if not _m.midiInGetDevCapsW(i, caps, 76) and "DDJ-S1" in caps.raw[8:72].decode("utf-16-le"):
+                        h = _H()
+                        if not _m.midiInOpen(ctypes.byref(h), i, ctypes.cast(self.rueckruf, _H), None, 0x30000):
+                            _m.midiInStart(h)
+                            self.offen = True
+            while True:
+                try:
+                    yield self.post.get_nowait()
+                except queue.Empty:
+                    return
+
+
 class Warnung:
-    """laengen() liefert die Songlaengen der beiden Decks in Sekunden, 0 = leer oder unbekannt."""
+    """songs() liefert je Deck (Kennung, Laenge in Sekunden, gespielt) oder None fuer ein leeres Deck."""
 
     TAKT = 0.35
 
-    def __init__(self, laengen, sekunden=20, fenster=None, streifen=None):
-        self.laengen, self.fenster, self.streifen = laengen, fenster, streifen
+    def __init__(self, songs, sekunden=20, fenster=None, streifen=None, controller=None):
+        self.songs, self.fenster, self.streifen, self.controller = songs, fenster, streifen, controller
+        self.schaetzer, self.eigen = [Schaetzer(), Schaetzer()], [False, False]
         self.sekunden, self.decks = sekunden, [Deck(sekunden), Deck(sekunden)]
         self.leisten, self.groesse, self.suche_ab = {}, None, 0
         self.gesendet = [None, None]                    # zuletzt gesetzte Stufe, solange wir den Streifen steuern
@@ -294,6 +401,7 @@ class Warnung:
     def _lauf(self):
         self.fenster = self.fenster or Fenster()        # die DPI-Einstellung gilt je Thread
         self.streifen = self.streifen or Streifen()
+        self.controller = self.controller or Controller()
         while True:
             try:
                 nah = self.schritt(time.monotonic())
@@ -304,15 +412,20 @@ class Warnung:
 
     def schritt(self, t):
         """Einmal nachsehen. True, solange ein Song kurz vor dem Ende ist."""
+        for i, signal, wert in self.controller.signale(t):
+            self.schaetzer[i].taste(t, signal, wert)
         if t >= self.marke_ab:
             self.marke_ab = t + 0.12
-            self.lange = self.laengen()
-            orte = self._positionen(t, self.lange)
-            self.eigen = [d.neu(t, o, l) for d, o, l in zip(self.decks, orte, self.lange)]
+            songs = self.songs()
+            self.lange = [x[1] if x else 0 for x in songs]
+            for z, x in zip(self.schaetzer, songs):
+                z.song(t, *(x or (None, 0, False)))
+            for i, ort in enumerate(self._positionen(t, self.lange)):
+                self._bewerte(t, i, ort)
         nah = False
         for i, d in enumerate(self.decks):
             if d.rest is None or d.rest > self.sekunden + 5:
-                self._loslassen(i)              # weggesprungen, leer oder verdeckt: sofort die echte Position zeigen
+                self._loslassen(i)              # weggesprungen oder leer: sofort die echte Position zeigen
                 continue
             nah = True
             weiss = self._rahmen(i)
@@ -321,12 +434,27 @@ class Warnung:
             if self.weiss_um[i] is not None and t - self.weiss_um[i] < PAUSE and weiss is not None:
                 an = weiss                              # im Takt von Serato
             elif self.eigen[i] and (weiss is None or d.rest < self.sekunden - 2):
-                an = int(t / self.TAKT) % 2 == 0        # eigener Takt
+                takt = self.TAKT if self.schaetzer[i].sicher else self.TAKT * 2.5
+                an = int(t / takt) % 2 == 0             # eigener Takt, langsam = unsicher
             else:
                 self._loslassen(i)
                 continue
             self._setze(i, STUFEN if an else 0)
         return nah
+
+    def _bewerte(self, t, i, ort):
+        d, z, laenge = self.decks[i], self.schaetzer[i], self.lange[i]
+        if ort is not None and laenge:
+            self.eigen[i] = d.neu(t, ort, laenge)
+            z.gemessen(t, ort * laenge, d.laeuft())
+            return
+        stelle = z.position(t) if laenge else None
+        d.neu(t, None, laenge)
+        self.eigen[i] = False
+        if stelle is not None:                          # nicht zu sehen: weiterzaehlen
+            d.anteil = stelle / laenge
+            d.rest = (laenge - stelle) / z.tempo
+            self.eigen[i] = z.laeuft and 0 < d.rest <= self.sekunden
 
     def _setze(self, i, stufe):
         if self.gesendet[i] != stufe:
@@ -338,7 +466,10 @@ class Warnung:
         self.gesendet[i] = self.weiss_um[i] = None
 
     def _rahmen(self, i):
-        x, y, breite, hoehe = self.groesse
+        lage = self.fenster.lage()
+        if not lage:
+            return None
+        x, y, breite, hoehe = lage
         r = round(breite * 0.0471)                      # gemessen bei 1920 x 1080 und 1456 x 819
         mx, my = round(breite * (0.2419 if i == 0 else 0.7581)), round(hoehe * 0.2449)
         if not self.fenster.frei(x + mx, y + my):
@@ -348,7 +479,7 @@ class Warnung:
     def _positionen(self, t, laengen):
         lage = self.fenster.lage()
         if not lage:
-            self.stand = "Trackende-Warnung wartet: Serato ist nicht sichtbar"
+            self.stand = "Trackende-Warnung schätzt: Serato ist nicht sichtbar"
             return [None, None]
         x, y, breite, hoehe = lage
         if lage != self.groesse:
@@ -367,4 +498,6 @@ class Warnung:
                 orte[i] = anteil(z[0], l) if z else None
         self.stand = ("Trackende-Warnung findet die Position in Serato nicht (Ansicht Horizontal?)"
                       if [i for i in (0, 1) if laengen[i] and i not in self.leisten] else "Trackende-Warnung bereit")
+        if any(laengen[i] and i in self.leisten and orte[i] is None for i in (0, 1)):
+            self.stand = "Trackende-Warnung schätzt: Serato ist verdeckt"
         return orte
