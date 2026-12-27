@@ -73,7 +73,7 @@ Quit the program on the PC before flashing new firmware, otherwise the port is i
 - MASTER LEVEL and the two headphone knobs do not wake it, they send nothing to the PC.
 
 ## Is the program running?
-- The **C.F. REV** light on the DDJ-S1 blinks as long as the program is working, in standby in time with hot cue 3. If it hangs or crashes, the light goes off after a few seconds.
+- The **C.F. REV** light on the DDJ-S1 blinks as long as the program is working, in standby together with every second flash of hot cue 3. If it hangs or crashes, the light goes off after a few seconds.
 - If the C.F. REV switch is on, the light stays lit. Turn this off: `laptop/start.bat --ohne-zeichen`
 - **Status:** blinking confirmed by the user on the DDJ-S1, the priority of the switch is checked in tests only.
 
