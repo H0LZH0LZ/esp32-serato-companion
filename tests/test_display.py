@@ -270,8 +270,9 @@ class SimulatorTest(unittest.TestCase):
                 self.assertEqual(struct.unpack(f"<{W * H}H", hole("bild")), bild("A", "B"))
                 self.assertEqual(json.loads(hole("playlist/api/liste"))["laufend"]["titel"], "A")
                 self.assertEqual(hole("playlist/cover/0000000a.jpg"), b"\xff\xd8bild")
-                hole("boot", b"")
-                self.assertEqual(struct.unpack(f"<{W * H}H", hole("bild")), bild("A", "B", "adresse"))
+                for taste, *ansicht in (("boot", "song"), ("key", "song", "en"), ("boot", "en")):
+                    hole(taste, b"")
+                    self.assertEqual(struct.unpack(f"<{W * H}H", hole("bild")), bild("A", "B", *ansicht), (taste, ansicht))
                 for kopf in ({"Host": "boese.example"}, {"Origin": "http://boese.example"}):
                     with self.assertRaises(urllib.error.HTTPError):
                         hole("stand", **kopf)
@@ -295,7 +296,6 @@ class BildTest(unittest.TestCase):
 
     def test_qr_codes(self):
         self.code(bild("A", "B"), "WIFI:T:nopass;S:Playlist;;")
-        self.code(bild("A", "B", "adresse"), "http://192.168.4.1/")
 
     def test_nichts_ragt_hinaus(self):
         leer = bild("", "")
@@ -305,13 +305,33 @@ class BildTest(unittest.TestCase):
                 self.assertTrue(all(px[y * W + x] == leer[y * W + x] for y in range(H) for x in range(W - 3, W)), t)
                 self.assertTrue(all(px[y * W + x] == leer[y * W + x] for y in (0, H - 1) for x in range(W)), t)
 
+    def test_song_ansicht(self):
+        def rand(px):       # der weisse Balken links darf bis oben und unten reichen
+            return {px[y * W + x] for y in range(H) for x in range(W) if (y in (0, H - 1) and x > 10) or x > W - 8 or x < 5}
+        for t in ("", "W" * 80, "Donaudampfschifffahrtsgesellschaftskapitän", "ÄÖÜ ÅÇÉgjpq " * 20, "Kurz"):
+            for i in ("", "Mgjpq" * 30):
+                px = bild(t, i, "song")
+                grund = {px[y * W + x] for y in range(H) for x in range(4)}         # leicht gerastert, darum mehrere Werte
+                self.assertLessEqual(rand(px), grund, (t, i))                       # nichts ragt an den Rand
+        self.assertNotEqual(bild("", "", "song"), bild("", "", "song", "en"))
+
+    def test_schrift_sortiert(self):
+        import re
+        with open(os.path.join(ROOT, "playlist_display", "fonts.h"), encoding="utf-8") as f:
+            tabellen = re.findall(r"_GLYPHS\[\] = \{(.*?)\n\};", f.read(), re.S)
+        self.assertEqual(len(tabellen), 5)
+        for t in tabellen:
+            codes = [int(x) for x in re.findall(r"\{(\d+),", t)]
+            self.assertEqual(codes, sorted(codes))      # sonst findet die Suche einzelne Zeichen nicht
+            self.assertTrue({0x2013, 0x2019, 0x201E, 0x2026} <= set(codes))
+
     def test_akzente(self):
         for a, b in (("Devoción", "Devocin"), ("Ñ", "N"), ("Größe", "Grösse")):
             self.assertNotEqual(bild(a, ""), bild(b, ""))
 
 
 BILDER = {"song": ("Canción de Prueba", "Orquesta Ficticia"), "lang": ("Lorem Ipsum (Extended Club Mix)", "The Placeholders & Lina Beispiel"),
-          "leer": ("", ""), "adresse": ("", "", "adresse")}
+          "leer": ("", ""), "gross": ("Canción de Prueba", "Orquesta Ficticia", "song")}
 
 if __name__ == "__main__":
     if "--bilder" in sys.argv:

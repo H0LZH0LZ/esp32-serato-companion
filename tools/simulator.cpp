@@ -50,7 +50,7 @@ int main() {
         out.assign(reinterpret_cast<const char*>(picture), sizeof(picture));
         break;
       case 'J': out = feed.list().json(live); break;
-      case 'B': view.address = !view.address; break;
+      case 'B': view.song = !view.song; break;
       case 'K': view.english = !view.english; break;
       case 'C': for (const auto& c : covers) if (c.first == in) out = c.second; break;
     }

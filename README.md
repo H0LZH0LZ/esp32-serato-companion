@@ -34,7 +34,7 @@ Nötig sind Windows, Serato DJ Pro ab Version 4, Python 3.12 und ein T-Display-S
 
 ## Bedienung
 - **Gäste:** QR-Code scannen und verbinden. Die Playlist öffnet sich von selbst, bei manchen Handys erst nach einem Tipp auf „Im Netzwerk anmelden“.
-- **BOOT kurz:** QR-Code mit der Adresse, falls sich die Seite nicht öffnet
+- **BOOT:** wechselt zwischen QR-Code und laufendem Song in groß
 - **KEY kurz:** Display auf Englisch oder Deutsch
 
 Zum Aufspielen neuer Firmware das Programm am PC beenden, sonst ist der Anschluss belegt.

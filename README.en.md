@@ -34,7 +34,7 @@ You need Windows, Serato DJ Pro 4 or later, Python 3.12 and a T-Display-S3 (not 
 
 ## Usage
 - **Guests:** scan the QR code and join. The playlist opens by itself, on some phones only after tapping "Sign in to network".
-- **BOOT, short press:** QR code with the address, in case the page does not open
+- **BOOT:** switches between the QR code and the current track in large letters
 - **KEY, short press:** display in English or German
 
 Quit the program on the PC before flashing new firmware, otherwise the port is in use.

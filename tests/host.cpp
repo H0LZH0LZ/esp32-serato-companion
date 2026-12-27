@@ -1,6 +1,6 @@
 // Der unveraenderte Firmware-Code (feed, screen) am PC: spricht auf stdin/stdout das USB-Protokoll.
 //   host                    wie das Board; Ende mit EOF
-//   host bild <datei> <titel> <interpret> [en] [adresse]   schreibt das Display-Bild als RGB565
+//   host bild <datei> <titel> <interpret> [en] [song]   schreibt das Display-Bild als RGB565
 #include <fcntl.h>
 #include <stdio.h>
 #include <string.h>
@@ -45,7 +45,7 @@ static int stress() {
     sc::View v;
     for (int n = rnd() % 120; n-- > 0;) v.title += char(rnd());
     for (int n = rnd() % 60; n-- > 0;) v.artist += char(rnd());
-    v.address = !(rnd() % 9);
+    v.song = rnd() % 2;
     sc::draw(guarded + 1000, v);
   }
   for (int i = 0; i < 1000; i++) if (guarded[i] != 0xBEEF || guarded[sc::W * sc::H + 1000 + i] != 0xBEEF) { printf("Rand\n"); return 1; }
@@ -64,7 +64,7 @@ int main(int argc, char** argv) {
     sc::View v;
     v.title  = text.substr(0, n);
     v.artist = n == std::string::npos ? "" : text.substr(n + 1);
-    for (int i = 4; i < argc; i++) { v.english |= !strcmp(argv[i], "en"); v.address |= !strcmp(argv[i], "adresse"); }
+    for (int i = 4; i < argc; i++) { v.english |= !strcmp(argv[i], "en"); v.song |= !strcmp(argv[i], "song"); }
     sc::draw(picture, v);
     FILE* f = fopen(argv[2], "wb");
     if (!f) return 1;

@@ -4,7 +4,7 @@
 //   Die Songs schickt das Programm am PC per USB (laptop/companion.py, feed.h).
 //   Gaeste koennen nur lesen: Der Webserver kennt keine einzige Adresse, die etwas aendert.
 //
-// BOOT kurz: QR-Code mit der Adresse statt mit dem WLAN, fuer Handys, die die Seite nicht selbst oeffnen
+// BOOT kurz: wechselt zwischen QR-Code und laufendem Song in gross
 // KEY  kurz: Sprache des Displays, Deutsch oder Englisch
 #include <DNSServer.h>
 #include <Preferences.h>
@@ -147,7 +147,7 @@ void loop() {
     view.artist = live ? feed.list().artist : "";
     redraw = true;
   }
-  if (bootButton.poll(now) == ButtonEvent::Short) { view.address = !view.address; redraw = true; }
+  if (bootButton.poll(now) == ButtonEvent::Short) { view.song = !view.song; redraw = true; }
   if (keyButton.poll(now) == ButtonEvent::Short) {
     view.english = !view.english;
     Preferences p;

@@ -15,9 +15,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PORT = 8196
 # Latein mit allen Akzenten westlicher und mitteleuropaeischer Sprachen, dazu Satzzeichen
-CHARS = [*range(32, 127), *range(0xA1, 0x180), 0x218, 0x219, 0x21A, 0x21B, 0x1E9E, 0x20AC, 0x2122,
-         0x2013, 0x2014, 0x2018, 0x2019, 0x201A, 0x201C, 0x201D, 0x201E, 0x2022, 0x2026]
-SETS = [["FONT_S", 500, 15], ["FONT_M", 700, 18], ["FONT_L", 700, 23]]
+CHARS = sorted([*range(32, 127), *range(0xA1, 0x180), 0x218, 0x219, 0x21A, 0x21B, 0x1E9E, 0x20AC, 0x2122,
+         0x2013, 0x2014, 0x2018, 0x2019, 0x201A, 0x201C, 0x201D, 0x201E, 0x2022, 0x2026])     # sortiert: Font::find sucht binaer
+SETS = [["FONT_S", 500, 15], ["FONT_M", 700, 18], ["FONT_L", 700, 23], ["FONT_XM", 700, 30], ["FONT_XL", 700, 40]]
 
 HTML = """<!DOCTYPE html><meta charset=utf-8><style>@font-face{font-family:R;src:url(r.ttf);font-weight:100 900}
 canvas{font-variant-numeric:lining-nums}</style><canvas id=c width=80 height=80></canvas><p id=p>...</p><script>

@@ -40,7 +40,7 @@ def wifi(name):
 
 config = (D / "config.h").read_text(encoding="utf-8")
 ap, address = (re.search(rf'define {k} "(.*?)"', config)[1] for k in ("AP_NAME", "AP_ADDRESS"))
-codes = (NOTE + "#pragma once\n#include <stdint.h>\n\n" + code("QR_WIFI", wifi(ap)) + code("QR_ADDRESS", f"http://{address}/")
+codes = (NOTE + "#pragma once\n#include <stdint.h>\n\n" + code("QR_WIFI", wifi(ap))
          + f'static const char AP_ADDRESS_TEXT[] = "{address}";\n')
 web = D / "webpage.h"
 
