@@ -39,7 +39,7 @@ Der PC soll vor allem Musik spielen: Webseite, WLAN und Bild macht das Board. Da
 
 ## Installation
 ### Display
-Läuft das Hilfsprogramm schon, zuerst **Startmenü → Serato Companion → Serato Companion beenden**, sonst ist der Anschluss belegt. Danach über das Startmenü wieder starten.
+Läuft das Hilfsprogramm schon, es zuerst über das Symbol neben der Uhr **beenden**, sonst ist der Anschluss belegt. Danach über das Startmenü wieder starten.
 - **Im Browser (am einfachsten):** [Projektseite](https://h0lzh0lz.github.io/esp32-serato-companion/?lang=de#installation) in Chrome oder Edge am Computer öffnen und „Firmware installieren“ anklicken
 - **Arduino IDE:** [PlaylistDisplay.zip](https://h0lzh0lz.github.io/esp32-serato-companion/arduino/PlaylistDisplay.zip) entpacken, `PlaylistDisplay.ino` öffnen. Core „esp32 by Espressif“ 3.3.x, Bibliothek LovyanGFX 1.3.1, Board „LilyGo T-Display-S3“, *USB CDC On Boot* an
 - **PlatformIO:** `pio run -t upload`
@@ -49,8 +49,8 @@ Läuft das Hilfsprogramm schon, zuerst **Startmenü → Serato Companion → Ser
 2. Meldet Windows „Der Computer wurde durch Windows geschützt“: **Weitere Informationen** → **Trotzdem ausführen**. Die Warnung kommt, weil der Installer nicht digital signiert ist. GitHub baut ihn sichtbar aus diesem Quellcode.
 3. Board per USB anschließen und Serato starten. Alles Weitere passiert von selbst, auch nach dem Abziehen oder nach neuer Firmware.
 
-- **Startmenü → Serato Companion:** Standby-Licht starten, Optionen, Beenden. Die Optionen gelten, sobald Serato das nächste Mal startet.
-- **Update:** den neuen Installer einfach darüber laufen lassen, Titel, Cover und Optionen bleiben erhalten.
+- **Symbol neben der Uhr:** alle [Einstellungen](#einstellungen-des-hilfsprogramms), Standby-Licht und Beenden. Wieder starten: über das Startmenü.
+- **Update:** den neuen Installer einfach darüber laufen lassen, Titel, Cover und Einstellungen bleiben erhalten.
 - **Entfernen:** in den Windows-Einstellungen unter Apps. Eigene Daten und Protokoll liegen in `%LOCALAPPDATA%\Serato Companion`.
 - **Vorher mit Python benutzt?** Zuerst dessen automatischen Start abschalten, siehe [Hilfsprogramm aus dem Quellcode starten](#hilfsprogramm-aus-dem-quellcode-starten). Titel und Cover nimmst du mit, indem du den Inhalt von `privat/` nach `%LOCALAPPDATA%\Serato Companion` kopierst.
 
@@ -58,23 +58,29 @@ Läuft das Hilfsprogramm schon, zuerst **Startmenü → Serato Companion → Ser
 - **Gäste:** QR-Code scannen und verbinden. Die Playlist öffnet sich von selbst, bei manchen Handys erst nach einem Tipp auf „Im Netzwerk anmelden“.
 - **Playlist öffnet sich nicht von selbst?** Im Browser `http://playlist.local/` oder `http://192.168.4.1/` eintippen, beides steht im Wechsel neben dem QR-Code.
 - **Favoriten:** Stern antippen. Das Board merkt sich die Favoriten je Handy, auch bis zum nächsten Abend. Dafür speichert es nur einen Fingerabdruck der WLAN-Kennung. Wechselt ein Handy seine private WLAN-Adresse, beginnt es von vorn. Als Datei oder E-Mail lassen sie sich mitnehmen, mit Links zu Spotify, YouTube Music, Apple Music, Deezer und Amazon Music. Die gleichen Links stehen als Logos bei jedem Song, dafür braucht das Handy Internet.
+- **Startbildschirm:** Im Menü ☰ der Seite steht unter „Zum Startbildschirm“, wie das Symbol auf iPhone oder Android kommt. Es funktioniert nur im WLAN des Boards.
 - **BOOT kurz:** nächste Ansicht: automatisch im Wechsel, QR-Code mit Titel, Albumcover mit Titel, nur der Titel in groß mit Fortschritt und Restzeit
 - **KEY lang oder doppelt:** Hintergrund schwarz, grau, weiß und über Grau zurück. Auf Schwarz und Grau ist der QR-Code weiß. Liest ein älteres Handy ihn nicht, hilft Weiß.
 - **BOOT lang oder doppelt:** zurück zum automatischen Wechsel
 - **KEY kurz:** Sprache des Displays: Englisch (Standard), Deutsch oder Spanisch
 - **Webseite:** Englisch, im Menü auf Deutsch oder Spanisch umschaltbar.
 
-### Optionen des Hilfsprogramms
-**Startmenü → Serato Companion → Optionen** öffnet eine Textdatei. Vor der gewünschten Zeile das `#` löschen, bei Bedarf die Zahl ändern und speichern. Es gilt, sobald Serato das nächste Mal startet.
+### Einstellungen des Hilfsprogramms
+Ein Klick auf das **Playlist-Symbol neben der Uhr** öffnet das Menü. Das Symbol pulsiert im selben Moment wie C.F. REV am DDJ-S1, solange das Programm arbeitet, und steht still, solange es auf Serato wartet. Ist es nicht zu sehen, liegt es hinter dem Pfeil **^** und lässt sich von dort neben die Uhr ziehen.
 
-| Option | Wirkung | Ohne Änderung |
+| Menüpunkt | Auswahl | Standard |
 |---|---|---|
-| `--ohne-internet` | Titel nicht abgleichen, keine Cover holen | mit Internet |
-| `--warnung 30` | Warnung so viele Sekunden vor dem Trackende, 0 = aus | 20 |
-| `--pause 5` | Standby-Licht nach so vielen Minuten ohne Song, 0 = aus | 3 |
-| `--mit-ring` | am Trackende blitzen auch die Jogwheels | nur Nadelsuche |
-| `--ohne-zeichen` | C.F. REV blinkt nicht als Lebenszeichen | blinkt |
-| `--display COM9` | Anschluss des Displays selbst angeben | automatisch |
+| Titel und Cover aus dem Internet | an oder aus | an |
+| Warnung am Trackende | aus, 10 bis 60 Sekunden vorher | 20 s |
+| Jogwheels blitzen mit | an oder aus | aus |
+| Standby-Licht | aus, nach 1 bis 30 Minuten | 3 min |
+| C.F. REV blinkt als Lebenszeichen | an oder aus | an |
+| Display | automatisch oder ein fester Anschluss | automatisch |
+| Standby-Licht jetzt starten | | |
+| Im Browser öffnen | Demo oder die Playlist vom Board (dafür muss der PC im WLAN „Playlist“ sein) | |
+| Sprache | wie Windows, Deutsch, Englisch, Spanisch | wie Windows |
+
+Änderungen gelten sofort, das Programm startet dafür kurz neu.
 
 ## Welche Songs erscheinen
 - Es zählt, was wirklich zu hören ist: Das Programm erkennt laufende Decks an der Position in Serato und hört PLAY, Kanalfader und Crossfader mit. Ältere Songs kommen aus Seratos Verlauf.
@@ -90,7 +96,7 @@ Läuft das Hilfsprogramm schon, zuerst **Startmenü → Serato Companion → Ser
 - Hat der laufende Song kein Cover, tanzt auf dem Display an seiner Stelle ein großer Equalizer.
 - Gäste schalten die Cover im Menü der Seite an und aus.
 - An die Suche gehen nur Titel und Interpret. Ergebnisse bleiben auf dem PC gespeichert, jeder Song wird nur einmal gesucht.
-- Ganz ohne Internet: Option `--ohne-internet`
+- Ganz ohne Internet: in den [Einstellungen](#einstellungen-des-hilfsprogramms) abschalten
 
 ## Warnung am Trackende (Pioneer DDJ-S1)
 - Ab 20 Sekunden vor dem Ende blitzt der Streifen der Nadelsuche, im selben Takt wie der Rahmen des Jogwheels in Serato.
@@ -98,23 +104,23 @@ Läuft das Hilfsprogramm schon, zuerst **Startmenü → Serato Companion → Ser
 - **Serato minimiert oder verdeckt:** Die Warnung kommt trotzdem, der Streifen blinkt dann in eigenem Takt. Ein verdecktes Fenster liest das Programm unsichtbar ab. Bei minimiertem Serato zählt es von der letzten Position weiter und hört den Controller mit.
 - **Kurzes Aufblenden:** Ist die Position bei minimiertem Serato unbekannt oder nach Hot Cues und Loops unsicher, erscheint Serato für etwa eine Viertel- bis eine Sekunde. Das passiert nur, wenn drei Sekunden lang niemand Maus, Tastatur oder Touch benutzt hat.
 - **Wird der PC gerade benutzt,** bittet der Streifen um einen Blick: drei langsame Blinker alle 20 Sekunden, oder langsames Blinken am geschätzten Ende. Serato einmal kurz öffnen genügt.
-- Auf Wunsch blitzen die Jogwheels mit: `--mit-ring`
+- Auf Wunsch blitzen die Jogwheels mit, siehe [Einstellungen](#einstellungen-des-hilfsprogramms).
 - Ist der Rahmen nicht lesbar oder die Warnung in Serato ausgeschaltet, blinkt der Streifen in eigenem Takt nach der Positionsmarke.
-- Ausschalten: Option `--warnung 0`
+- Andere Zeit oder ausschalten: in den [Einstellungen](#einstellungen-des-hilfsprogramms)
 - **Stand:** mit sichtbarem Serato am DDJ-S1 bestätigt, links und rechts. Minimiert nur in Tests geprüft.
 
 ## Standby-Licht (Pioneer DDJ-S1)
 - Läuft 3 Minuten lang kein Song und berührt niemand den Controller, startet ein ruhiges Licht: Ein Punkt wandert durch die Nadelsuche hin und her, die Hot Cues wandern mit, die Pfeile am Tempo-Fader zeigen die Laufrichtung, die CUE-Tasten für den Kopfhörer blinken im Takt, die Jogwheels zeigen vier stehende Bögen, PLAY und CUE leuchten.
 - Es endet, sobald jemand den Controller berührt oder ein Song läuft.
-- **Sofort starten:** **Startmenü → Serato Companion → Standby-Licht starten**
-- Andere Wartezeit: Option `--pause 5` (Minuten), ausschalten mit `--pause 0`
+- **Sofort starten:** Symbol neben der Uhr → **Standby-Licht jetzt starten**, auch im Startmenü
+- Andere Wartezeit oder ausschalten: in den [Einstellungen](#einstellungen-des-hilfsprogramms)
 - **Stand:** am DDJ-S1 bestätigt: Aussehen, automatischer Start und Aufwecken durch kurzes Drehen am Jogwheel.
 - **Danach** stimmen die Lichter wieder: Hot Cues, Nadelsuche und Jogwheels stellt das Programm selbst her, alle anderen Tasten (Loops, SYNC, VINYL, Effekte) fasst es nicht an. Welche Hot Cues ein Song hat, liest es aus der Musikdatei. Mit der Maus in Serato gesetzte Hot Cues fehlen eventuell, bis SHIFT gedrückt wird. Am Gerät bestätigt.
 - MASTER LEVEL und die beiden Kopfhörerregler wecken nicht, sie senden nichts an den PC.
 
 ## Läuft das Programm?
 - Das Licht von **C.F. REV** blinkt am DDJ-S1, solange das Programm arbeitet, im Standby zusammen mit den CUE-Tasten für den Kopfhörer, sonst halb so oft. Hängt es oder stürzt es ab, geht das Licht nach wenigen Sekunden aus.
-- Ist der Schalter C.F. REV umgelegt, leuchtet es durchgehend. Abschalten: Option `--ohne-zeichen`
+- Ist der Schalter C.F. REV umgelegt, leuchtet es durchgehend. Abschalten: in den [Einstellungen](#einstellungen-des-hilfsprogramms)
 - **Stand:** Blinken und Takt am DDJ-S1 bestätigt, der Vorrang des Schalters nur in Tests geprüft.
 
 ## Grenzen
@@ -147,8 +153,8 @@ Läuft das Hilfsprogramm schon, zuerst **Startmenü → Serato Companion → Ser
 - GitHub Actions prüft und baut bei jedem Push auf `main` und veröffentlicht die Projektseite.
 
 ### Hilfsprogramm aus dem Quellcode starten
-Nur für eigene Änderungen, sonst genügt der Installer. Nötig ist [Python](https://www.python.org/downloads/windows/) 3.12 oder neuer, weitere Pakete nicht. Das installierte Programm vorher über das Startmenü beenden.
-- **Starten:** `laptop/start.bat`, Optionen dahinter, zum Beispiel `laptop/start.bat --warnung 30`. Standby-Licht: `laptop/standby.bat`
+Nur für eigene Änderungen, sonst genügt der Installer. Nötig ist [Python](https://www.python.org/downloads/windows/) 3.12 oder neuer, weitere Pakete nicht. Das installierte Programm vorher über das Symbol neben der Uhr beenden.
+- **Starten:** `laptop/start.bat`, Optionen dahinter, zum Beispiel `laptop/start.bat --warnung 30 --pause 5 --mit-ring --ohne-internet --ohne-zeichen`. Alle zeigt `--help`. Standby-Licht: `laptop/standby.bat`
 - **Automatischer Start:** Rechtsklick auf `laptop/autostart.ps1`, „Mit PowerShell ausführen“. Abschalten: `powershell -ExecutionPolicy Bypass -File laptop/autostart.ps1 -Aus`
 - Titel, Cover und Protokoll liegen dann in `privat/`.
 
@@ -157,7 +163,7 @@ Nur für eigene Änderungen, sonst genügt der Installer. Nötig ist [Python](ht
 - [LovyanGFX](https://github.com/lovyan03/LovyanGFX) (FreeBSD), JPEG-Leser [TJpgDec](http://elm-chan.org/fsw/tjpgd/00index.html) von ChaN in der Fassung aus LovyanGFX (`playlist_display/tjpgd.c`), Schrift Raleway (SIL OFL 1.1, `tools/fonts/Raleway-OFL.txt`)
 - Hinweis auf den Speicherort des Verlaufs: [serato-connect](https://github.com/chrisle/serato-connect) (MIT), kein Code übernommen
 - Titel und Cover: Suche von Deezer und Apple (iTunes). Die Cover gehören ihren Rechteinhabern und liegen nicht im Repository.
-- **Apple erlaubt Cover aus seiner Suche nur, um Inhalte seines Stores zu bewerben.** Prüfe vor einer öffentlichen Veranstaltung selbst, ob du sie zeigen darfst, oder starte mit `--ohne-internet`.
+- **Apple erlaubt Cover aus seiner Suche nur, um Inhalte seines Stores zu bewerben.** Prüfe vor einer öffentlichen Veranstaltung selbst, ob du sie zeigen darfst, oder schalte „Titel und Cover aus dem Internet“ in den Einstellungen aus.
 - Projektseite, Browser-Installation und Bauablauf: eigene Projekte `esp32-retro-clock` und `esp32-mini-cpu` (MIT), [ESP Web Tools](https://github.com/esphome/esp-web-tools) (Apache 2.0, `web/ewt/`)
 - Installer: [Python](https://www.python.org/) (PSF-Lizenz), [PyInstaller](https://pyinstaller.org/) (GPL mit Ausnahme für gebaute Programme), [Inno Setup](https://jrsoftware.org/isinfo.php)
 - Dieses Projekt: [MIT](LICENSE)

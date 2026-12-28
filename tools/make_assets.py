@@ -52,6 +52,8 @@ if "--check" in sys.argv:
 gz = gzip.compress(page(), 9, mtime=0)
 web.write_text(NOTE + "// Quelle: web/playlist.html; Schrift Raleway, SIL Open Font License (web/font-OFL.txt)\n"
                "#pragma once\n#include <Arduino.h>\n\n" + array("PAGE_GZ", gz)
-               + array("FONT_WOFF2", (ROOT / "web/font.woff2").read_bytes()), encoding="utf-8", newline="\n")
+               + array("FONT_WOFF2", (ROOT / "web/font.woff2").read_bytes())
+               + array("ICON_PNG", (ROOT / "web/icon.png").read_bytes())
+               + array("MANIFEST", (ROOT / "web/playlist.webmanifest").read_bytes().replace(b"\r\n", b"\n")), encoding="utf-8", newline="\n")
 (D / "qr_codes.h").write_text(codes, encoding="utf-8", newline="\n")
 print(f"Seite {len(page())} Bytes, gepackt {len(gz)}; WLAN {ap}")

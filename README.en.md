@@ -39,7 +39,7 @@ The PC should mainly play music: the board does the web page, the Wi-Fi and the 
 
 ## Installation
 ### Display
-If the helper program is already running, first choose **Start menu → Serato Companion → Quit Serato Companion**, otherwise the port is in use. Start it again from the Start menu afterwards.
+If the helper program is already running, first **quit** it with the icon next to the clock, otherwise the port is in use. Start it again from the Start menu afterwards.
 - **In the browser (easiest):** open the [project page](https://h0lzh0lz.github.io/esp32-serato-companion/?lang=en#installation) in Chrome or Edge on a computer and click "Install firmware"
 - **Arduino IDE:** unpack [PlaylistDisplay.zip](https://h0lzh0lz.github.io/esp32-serato-companion/arduino/PlaylistDisplay.zip), open `PlaylistDisplay.ino`. Core "esp32 by Espressif" 3.3.x, library LovyanGFX 1.3.1, board "LilyGo T-Display-S3", *USB CDC On Boot* enabled
 - **PlatformIO:** `pio run -t upload`
@@ -49,8 +49,8 @@ If the helper program is already running, first choose **Start menu → Serato C
 2. If Windows says "Windows protected your PC": **More info** → **Run anyway**. The warning appears because the installer is not digitally signed. GitHub builds it openly from this source code.
 3. Connect the board by USB and start Serato. Everything else happens by itself, also after unplugging or after new firmware.
 
-- **Start menu → Serato Companion:** start standby light, options, quit. The options apply the next time Serato starts.
-- **Update:** simply run the new installer on top, titles, covers and options are kept.
+- **Icon next to the clock:** all [settings](#settings-of-the-helper-program), standby light and quit. Start it again from the Start menu.
+- **Update:** simply run the new installer on top, titles, covers and settings are kept.
 - **Remove:** in the Windows settings under Apps. Your data and the log are in `%LOCALAPPDATA%\Serato Companion`.
 - **Used it with Python before?** First turn off its automatic start, see [Run the helper program from source](#run-the-helper-program-from-source). To keep titles and covers, copy the contents of `privat/` to `%LOCALAPPDATA%\Serato Companion`.
 
@@ -58,23 +58,29 @@ If the helper program is already running, first choose **Start menu → Serato C
 - **Guests:** scan the QR code and join. The playlist opens by itself, on some phones only after tapping "Sign in to network".
 - **Playlist does not open by itself?** Type `http://playlist.local/` or `http://192.168.4.1/` into the browser, both are shown in turn next to the QR code.
 - **Favorites:** tap the star. The board remembers the favorites per phone, also until the next evening. It stores only a fingerprint of the Wi-Fi identifier. If a phone changes its private Wi-Fi address, it starts afresh. They can be taken along as a file or e-mail, with links to Spotify, YouTube Music, Apple Music, Deezer and Amazon Music. The same links are shown as logos next to every track and need internet on the phone.
+- **Home screen:** the ☰ menu of the page explains under "Add to home screen" how to put the icon on an iPhone or Android phone. It only works on the board's Wi-Fi.
 - **BOOT, short press:** next view: changing automatically, QR code with title, album cover with title, only the title in large letters with progress and time left
 - **KEY, long press or double click:** black, grey, white and back via grey. On black and grey the QR code is white. If an older phone cannot read it, use white.
 - **BOOT, long press or double click:** back to changing automatically
 - **KEY, short press:** language of the display: English (default), German or Spanish
 - **Web page:** English, can be switched to German or Spanish in the menu.
 
-### Options of the helper program
-**Start menu → Serato Companion → Options** opens a text file. Remove the `#` in front of the line you want, change the number if needed, and save. It applies the next time Serato starts.
+### Settings of the helper program
+Click the **playlist icon next to the clock** to open the menu. The icon pulses at the same moment as C.F. REV on the DDJ-S1 as long as the program is working, and stands still while it waits for Serato. If you cannot see it, it is behind the arrow **^** and can be dragged from there next to the clock.
 
-| Option | Effect | Unchanged |
+| Menu item | Choice | Default |
 |---|---|---|
-| `--ohne-internet` | do not check titles, do not fetch covers | with internet |
-| `--warnung 30` | warning this many seconds before the end of a track, 0 = off | 20 |
-| `--pause 5` | standby light after this many minutes without a track, 0 = off | 3 |
-| `--mit-ring` | the platters flash too at the end of a track | needle search only |
-| `--ohne-zeichen` | C.F. REV does not blink as a sign of life | blinks |
-| `--display COM9` | choose the port of the display yourself | automatic |
+| Titles and covers from the internet | on or off | on |
+| End-of-track warning | off, 10 to 60 seconds before | 20 s |
+| Platters flash too | on or off | off |
+| Standby light | off, after 1 to 30 minutes | 3 min |
+| C.F. REV blinks as a sign of life | on or off | on |
+| Display | automatic or a fixed port | automatic |
+| Start standby light now | | |
+| Open in browser | demo or the playlist from the board (the PC must be on the Wi-Fi "Playlist") | |
+| Language | like Windows, German, English, Spanish | like Windows |
+
+Changes apply right away, the program restarts briefly for them.
 
 ## Which tracks appear
 - What counts is what can really be heard: the program recognises running decks by the position in Serato and listens to PLAY, the channel faders and the crossfader. Older tracks come from Serato's history.
@@ -90,7 +96,7 @@ If the helper program is already running, first choose **Start menu → Serato C
 - If the current track has no cover, a large equalizer dances in its place on the display.
 - Guests turn covers on and off in the menu of the page.
 - Only title and artist are sent to the search. Results are kept on the PC, each track is looked up once.
-- Entirely without internet: option `--ohne-internet`
+- Entirely without internet: turn it off in the [settings](#settings-of-the-helper-program)
 
 ## End-of-track warning (Pioneer DDJ-S1)
 - From 20 seconds before the end, the needle search strip flashes in step with the rim of the platter in Serato.
@@ -98,23 +104,23 @@ If the helper program is already running, first choose **Start menu → Serato C
 - **Serato minimised or covered:** the warning still comes, the strip then blinks at its own pace. A covered window is read without anything changing on screen. When Serato is minimised, the program keeps counting from the last position and listens to the controller.
 - **Brief flash:** if Serato is minimised and the position is unknown, or uncertain after hot cues and loops, Serato appears for about a quarter of a second up to a second. This happens only if nobody has used mouse, keyboard or touch for three seconds.
 - **If the PC is in use,** the strip asks for a look: three slow blinks every 20 seconds, or slow blinking at the estimated end. Opening Serato briefly is enough.
-- If you like, the platters flash too: `--mit-ring`
+- If you like, the platters flash too, see [settings](#settings-of-the-helper-program).
 - If the rim cannot be read or the warning is turned off in Serato, the strip blinks at its own pace, based on the position marker.
-- Turn it off: option `--warnung 0`
+- Different time or turn it off: in the [settings](#settings-of-the-helper-program)
 - **Status:** confirmed on the DDJ-S1 with Serato visible, left and right. Minimised: checked in tests only.
 
 ## Standby light (Pioneer DDJ-S1)
 - If no track plays for 3 minutes and nobody touches the controller, a calm light starts: a dot moves back and forth in the needle search strip, the hot cues move with it, the arrows at the tempo fader show the direction, the headphone CUE buttons blink in time, the platters show four still arcs, PLAY and CUE are lit.
 - It ends as soon as someone touches the controller or a track plays.
-- **Start right away:** **Start menu → Serato Companion → Start standby light**
-- Different delay: option `--pause 5` (minutes), turn it off with `--pause 0`
+- **Start right away:** icon next to the clock → **Start standby light now**, also in the Start menu
+- Different delay or turn it off: in the [settings](#settings-of-the-helper-program)
 - **Status:** confirmed on the DDJ-S1: look, automatic start and waking up by briefly turning a platter.
 - **Afterwards** the lights are right again: the program restores hot cues, needle search and platters itself and does not touch any other button (loops, SYNC, VINYL, effects). It reads from the music file which hot cues a track has. Hot cues set with the mouse in Serato may be missing until SHIFT is pressed. Confirmed on the device.
 - MASTER LEVEL and the two headphone knobs do not wake it, they send nothing to the PC.
 
 ## Is the program running?
 - The **C.F. REV** light on the DDJ-S1 blinks as long as the program is working, in standby together with the headphone CUE buttons, otherwise half as often. If it hangs or crashes, the light goes off after a few seconds.
-- If the C.F. REV switch is on, the light stays lit. Turn this off: option `--ohne-zeichen`
+- If the C.F. REV switch is on, the light stays lit. Turn this off: in the [settings](#settings-of-the-helper-program)
 - **Status:** blinking and timing confirmed on the DDJ-S1, the priority of the switch is checked in tests only.
 
 ## Limits
@@ -147,8 +153,8 @@ If the helper program is already running, first choose **Start menu → Serato C
 - GitHub Actions checks and builds on every push to `main` and publishes the project page.
 
 ### Run the helper program from source
-Only for your own changes, otherwise the installer is enough. You need [Python](https://www.python.org/downloads/windows/) 3.12 or later, no other packages. Quit the installed program from the Start menu first.
-- **Start:** `laptop/start.bat`, options after it, for example `laptop/start.bat --warnung 30`. Standby light: `laptop/standby.bat`
+Only for your own changes, otherwise the installer is enough. You need [Python](https://www.python.org/downloads/windows/) 3.12 or later, no other packages. First quit the installed program with the icon next to the clock.
+- **Start:** `laptop/start.bat`, options after it, for example `laptop/start.bat --warnung 30 --pause 5 --mit-ring --ohne-internet --ohne-zeichen`. `--help` lists them all. Standby light: `laptop/standby.bat`
 - **Automatic start:** right-click `laptop/autostart.ps1`, "Run with PowerShell". Turn off: `powershell -ExecutionPolicy Bypass -File laptop/autostart.ps1 -Aus`
 - Titles, covers and log are then in `privat/`.
 
@@ -157,7 +163,7 @@ Only for your own changes, otherwise the installer is enough. You need [Python](
 - [LovyanGFX](https://github.com/lovyan03/LovyanGFX) (FreeBSD), JPEG decoder [TJpgDec](http://elm-chan.org/fsw/tjpgd/00index.html) by ChaN as modified in LovyanGFX (`playlist_display/tjpgd.c`), Raleway font (SIL OFL 1.1, `tools/fonts/Raleway-OFL.txt`)
 - Pointer to the history location: [serato-connect](https://github.com/chrisle/serato-connect) (MIT), no code used
 - Titles and covers: search by Deezer and Apple (iTunes). Covers belong to their rights holders and are not in the repository.
-- **Apple allows covers from its search only to promote content of its store.** Before a public event, check for yourself whether you may show them, or start with `--ohne-internet`.
+- **Apple allows covers from its search only to promote content of its store.** Before a public event, check for yourself whether you may show them, or turn off "Titles and covers from the internet" in the settings.
 - Project page, browser installation and build: own projects `esp32-retro-clock` and `esp32-mini-cpu` (MIT), [ESP Web Tools](https://github.com/esphome/esp-web-tools) (Apache 2.0, `web/ewt/`)
 - Installer: [Python](https://www.python.org/) (PSF licence), [PyInstaller](https://pyinstaller.org/) (GPL with an exception for built programs), [Inno Setup](https://jrsoftware.org/isinfo.php)
 - This project: [MIT](LICENSE)

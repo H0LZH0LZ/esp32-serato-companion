@@ -150,7 +150,7 @@ class Simulation:
 
 
 def dienst(sim, port=PORT):
-    seite, schrift = aus_webpage_h("PAGE_GZ"), aus_webpage_h("FONT_WOFF2")
+    seite, schrift, symbol, manifest = map(aus_webpage_h, ("PAGE_GZ", "FONT_WOFF2", "ICON_PNG", "MANIFEST"))
     with open(os.path.join(HIER, "simulator.html"), "rb") as f:
         start = f.read()
 
@@ -195,6 +195,10 @@ def dienst(sim, port=PORT):
                 self._sende(sim.favoriten, "application/json", 200 if sim.favoriten else 204)
             elif pfad in ("/playlist/font.woff2", "/font.woff2"):
                 self._sende(schrift, "font/woff2")
+            elif pfad == "/playlist/icon.png":
+                self._sende(symbol, "image/png")
+            elif pfad == "/playlist/playlist.webmanifest":
+                self._sende(manifest, "application/manifest+json")
             elif cover:
                 jpeg = sim.board.frage(b"C", cover[1].encode())
                 self._sende(jpeg, "image/jpeg", 200 if jpeg else 404)

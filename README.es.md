@@ -39,7 +39,7 @@ El PC debe sobre todo poner música: de la página, la wifi y la imagen se encar
 
 ## Instalación
 ### Pantalla
-Si el programa auxiliar ya está en marcha, elige antes **menú Inicio → Serato Companion → Cerrar Serato Companion**; si no, el puerto está ocupado. Después vuelve a iniciarlo desde el menú Inicio.
+Si el programa auxiliar ya está en marcha, **ciérralo** antes con el icono junto al reloj; si no, el puerto está ocupado. Después vuelve a iniciarlo desde el menú Inicio.
 - **En el navegador (lo más fácil):** abre la [página del proyecto](https://h0lzh0lz.github.io/esp32-serato-companion/?lang=es#installation) en Chrome o Edge en un ordenador y haz clic en «Instalar firmware»
 - **Arduino IDE:** descomprime [PlaylistDisplay.zip](https://h0lzh0lz.github.io/esp32-serato-companion/arduino/PlaylistDisplay.zip) y abre `PlaylistDisplay.ino`. Core «esp32 by Espressif» 3.3.x, biblioteca LovyanGFX 1.3.1, placa «LilyGo T-Display-S3», *USB CDC On Boot* activado
 - **PlatformIO:** `pio run -t upload`
@@ -49,8 +49,8 @@ Si el programa auxiliar ya está en marcha, elige antes **menú Inicio → Serat
 2. Si Windows avisa «Windows protegió su PC»: **Más información** → **Ejecutar de todas formas**. El aviso aparece porque el instalador no está firmado digitalmente. GitHub lo compila a la vista de todos a partir de este código.
 3. Conecta la placa por USB y abre Serato. Todo lo demás ocurre solo, también tras desconectarla o instalar firmware nuevo.
 
-- **Menú Inicio → Serato Companion:** iniciar la luz de reposo, opciones, cerrar. Las opciones se aplican la próxima vez que arranque Serato.
-- **Actualizar:** ejecuta el instalador nuevo encima; se conservan títulos, portadas y opciones.
+- **Icono junto al reloj:** todos los [ajustes](#ajustes-del-programa-auxiliar), luz de reposo y cerrar. Para volver a iniciarlo: menú Inicio.
+- **Actualizar:** ejecuta el instalador nuevo encima; se conservan títulos, portadas y ajustes.
 - **Quitar:** en la configuración de Windows, en Aplicaciones. Tus datos y el registro están en `%LOCALAPPDATA%\Serato Companion`.
 - **¿Lo usabas con Python?** Desactiva primero su arranque automático, ver [Iniciar el programa auxiliar desde el código](#iniciar-el-programa-auxiliar-desde-el-código). Para conservar títulos y portadas, copia el contenido de `privat/` en `%LOCALAPPDATA%\Serato Companion`.
 
@@ -58,23 +58,29 @@ Si el programa auxiliar ya está en marcha, elige antes **menú Inicio → Serat
 - **Invitados:** escanear el código QR y conectarse. La playlist se abre sola; en algunos móviles, solo tras tocar «Iniciar sesión en la red».
 - **¿La playlist no se abre sola?** Escribe `http://playlist.local/` o `http://192.168.4.1/` en el navegador; ambas se alternan junto al código QR.
 - **Favoritas:** toca la estrella. La placa recuerda las favoritas de cada móvil, también hasta la noche siguiente. Para ello guarda solo una huella del identificador wifi. Si un móvil cambia su dirección wifi privada, empieza de cero. Se pueden llevar como archivo o correo, con enlaces a Spotify, YouTube Music, Apple Music, Deezer y Amazon Music. Los mismos enlaces aparecen como logos junto a cada canción y necesitan internet en el móvil.
+- **Pantalla de inicio:** el menú ☰ de la página explica en «Añadir a la pantalla de inicio» cómo poner el icono en un iPhone o Android. Solo funciona en la wifi de la placa.
 - **BOOT corto:** vista siguiente: alternando, código QR con título, portada con título, solo el título en grande con avance y tiempo restante
 - **KEY largo o doble:** fondo negro, gris, blanco y vuelta pasando por gris. Sobre negro y gris, el código QR es blanco. Si un móvil antiguo no lo lee, usa el fondo blanco.
 - **BOOT largo o doble:** volver a alternar
 - **KEY corto:** idioma de la pantalla: inglés (normal), alemán o español
 - **Página web:** en inglés; en el menú se puede cambiar a alemán o español.
 
-### Opciones del programa auxiliar
-**Menú Inicio → Serato Companion → Opciones** abre un archivo de texto. Quita el `#` delante de la línea que quieras, cambia el número si hace falta y guarda. Se aplica la próxima vez que arranque Serato.
+### Ajustes del programa auxiliar
+Un clic en el **icono de la playlist junto al reloj** abre el menú. El icono late en el mismo momento que C.F. REV en el DDJ-S1 mientras el programa trabaja, y se queda quieto mientras espera a Serato. Si no lo ves, está detrás de la flecha **^** y se puede arrastrar desde allí junto al reloj.
 
-| Opción | Efecto | Sin cambios |
+| Punto del menú | Elección | Normal |
 |---|---|---|
-| `--ohne-internet` | no comparar títulos ni buscar portadas | con internet |
-| `--warnung 30` | aviso tantos segundos antes del final, 0 = desactivado | 20 |
-| `--pause 5` | luz de reposo tras tantos minutos sin canción, 0 = desactivada | 3 |
-| `--mit-ring` | al final de la canción parpadean también los platos | solo Needle Search |
-| `--ohne-zeichen` | C.F. REV no parpadea como señal de vida | parpadea |
-| `--display COM9` | indicar el puerto de la pantalla | automático |
+| Títulos y portadas de internet | sí o no | sí |
+| Aviso de final de canción | desactivado, de 10 a 60 segundos antes | 20 s |
+| Los platos parpadean también | sí o no | no |
+| Luz de reposo | desactivada, tras 1 a 30 minutos | 3 min |
+| C.F. REV parpadea como señal de vida | sí o no | sí |
+| Pantalla | automático o un puerto fijo | automático |
+| Iniciar luz de reposo ahora | | |
+| Abrir en el navegador | la demo o la playlist de la placa (el PC tiene que estar en la wifi «Playlist») | |
+| Idioma | como Windows, alemán, inglés, español | como Windows |
+
+Los cambios se aplican enseguida; el programa se reinicia un momento para ello.
 
 ## Qué canciones aparecen
 - Cuenta lo que se oye de verdad: el programa reconoce los decks en marcha por la posición en Serato y escucha PLAY, los faders de canal y el crossfader. Las canciones anteriores vienen del historial de Serato.
@@ -90,7 +96,7 @@ Si el programa auxiliar ya está en marcha, elige antes **menú Inicio → Serat
 - Si la canción que suena no tiene portada, en la pantalla baila en su lugar un ecualizador grande.
 - Los invitados activan o desactivan las portadas en el menú de la página.
 - A la búsqueda solo se envían título y artista. Los resultados se guardan en el PC y cada canción se busca una sola vez.
-- Totalmente sin internet: opción `--ohne-internet`
+- Totalmente sin internet: desactívalo en los [ajustes](#ajustes-del-programa-auxiliar)
 
 ## Aviso de final de canción (Pioneer DDJ-S1)
 - Desde 20 segundos antes del final, la tira de Needle Search parpadea al ritmo del borde del plato en Serato.
@@ -98,23 +104,23 @@ Si el programa auxiliar ya está en marcha, elige antes **menú Inicio → Serat
 - **Serato minimizado o tapado:** el aviso llega igualmente; la tira parpadea entonces a su propio ritmo. Una ventana tapada se lee sin que cambie nada en la pantalla. Con Serato minimizado, el programa sigue contando desde la última posición y escucha el controlador.
 - **Aparición breve:** si Serato está minimizado y la posición es desconocida, o dudosa tras hot cues y loops, Serato aparece entre un cuarto de segundo y un segundo. Solo ocurre si nadie ha usado ratón, teclado ni pantalla táctil durante tres segundos.
 - **Si el PC se está usando,** la tira pide una mirada: tres parpadeos lentos cada 20 segundos, o un parpadeo lento en el final estimado. Basta con abrir Serato un momento.
-- Si quieres, los platos parpadean también: `--mit-ring`
+- Si quieres, los platos parpadean también, ver [ajustes](#ajustes-del-programa-auxiliar).
 - Si el borde no se puede leer o el aviso está desactivado en Serato, la tira parpadea a su propio ritmo según la marca de posición.
-- Desactivar: opción `--warnung 0`
+- Otro tiempo o desactivarlo: en los [ajustes](#ajustes-del-programa-auxiliar)
 - **Estado:** confirmado en el DDJ-S1 con Serato visible, izquierda y derecha. Minimizado: solo en pruebas.
 
 ## Luz de reposo (Pioneer DDJ-S1)
 - Si durante 3 minutos no suena nada y nadie toca el controlador, empieza una luz tranquila: un punto va y viene por la tira de Needle Search, los hot cues lo acompañan, las flechas del fader de tempo indican la dirección, los botones CUE de los auriculares parpadean al compás, los platos muestran cuatro arcos fijos y PLAY y CUE quedan encendidos.
 - Termina en cuanto alguien toca el controlador o suena una canción.
-- **Iniciarla ya:** **menú Inicio → Serato Companion → Iniciar luz de reposo**
-- Otra espera: opción `--pause 5` (minutos); desactivar con `--pause 0`
+- **Iniciarla ya:** icono junto al reloj → **Iniciar luz de reposo ahora**, también en el menú Inicio
+- Otra espera o desactivarla: en los [ajustes](#ajustes-del-programa-auxiliar)
 - **Estado:** confirmado en el DDJ-S1: aspecto, inicio automático y despertar girando un poco un plato.
 - **Después** las luces vuelven a ser correctas: el programa restaura hot cues, Needle Search y platos, y no toca ningún otro botón (loops, SYNC, VINYL, efectos). Lee en el archivo de música qué hot cues tiene una canción. Los hot cues puestos con el ratón en Serato pueden faltar hasta pulsar SHIFT. Confirmado en el aparato.
 - MASTER LEVEL y los dos mandos de auriculares no la despiertan: no envían nada al PC.
 
 ## ¿Está en marcha el programa?
 - La luz de **C.F. REV** del DDJ-S1 parpadea mientras el programa trabaja: en reposo, junto con los botones CUE de los auriculares; si no, la mitad de veces. Si se cuelga o falla, la luz se apaga a los pocos segundos.
-- Si el interruptor C.F. REV está activado, la luz queda fija. Desactivar: opción `--ohne-zeichen`
+- Si el interruptor C.F. REV está activado, la luz queda fija. Desactivar: en los [ajustes](#ajustes-del-programa-auxiliar)
 - **Estado:** parpadeo y ritmo confirmados en el DDJ-S1; la prioridad del interruptor, solo en pruebas.
 
 ## Límites
@@ -147,8 +153,8 @@ Si el programa auxiliar ya está en marcha, elige antes **menú Inicio → Serat
 - GitHub Actions comprueba y compila en cada push a `main` y publica la página del proyecto.
 
 ### Iniciar el programa auxiliar desde el código
-Solo para tus propios cambios; si no, basta con el instalador. Hace falta [Python](https://www.python.org/downloads/windows/) 3.12 o posterior, sin más paquetes. Cierra antes el programa instalado desde el menú Inicio.
-- **Iniciar:** `laptop/start.bat`, con las opciones detrás, por ejemplo `laptop/start.bat --warnung 30`. Luz de reposo: `laptop/standby.bat`
+Solo para tus propios cambios; si no, basta con el instalador. Hace falta [Python](https://www.python.org/downloads/windows/) 3.12 o posterior, sin más paquetes. Cierra antes el programa instalado con el icono junto al reloj.
+- **Iniciar:** `laptop/start.bat`, con las opciones detrás, por ejemplo `laptop/start.bat --warnung 30 --pause 5 --mit-ring --ohne-internet --ohne-zeichen`. `--help` las muestra todas. Luz de reposo: `laptop/standby.bat`
 - **Arranque automático:** clic derecho en `laptop/autostart.ps1`, «Ejecutar con PowerShell». Desactivar: `powershell -ExecutionPolicy Bypass -File laptop/autostart.ps1 -Aus`
 - Los títulos, las portadas y el registro están entonces en `privat/`.
 
@@ -157,7 +163,7 @@ Solo para tus propios cambios; si no, basta con el instalador. Hace falta [Pytho
 - [LovyanGFX](https://github.com/lovyan03/LovyanGFX) (FreeBSD), lector de JPEG [TJpgDec](http://elm-chan.org/fsw/tjpgd/00index.html) de ChaN en la versión de LovyanGFX (`playlist_display/tjpgd.c`), letra Raleway (SIL OFL 1.1, `tools/fonts/Raleway-OFL.txt`)
 - Pista sobre la ubicación del historial: [serato-connect](https://github.com/chrisle/serato-connect) (MIT), sin usar su código
 - Títulos y portadas: búsqueda de Deezer y Apple (iTunes). Las portadas pertenecen a los titulares de sus derechos y no están en el repositorio.
-- **Apple permite usar las portadas de su búsqueda solo para promocionar contenido de su tienda.** Antes de un evento público, comprueba tú mismo si puedes mostrarlas, o arranca con `--ohne-internet`.
+- **Apple permite usar las portadas de su búsqueda solo para promocionar contenido de su tienda.** Antes de un evento público, comprueba tú mismo si puedes mostrarlas, o desactiva «Títulos y portadas de internet» en los ajustes.
 - Página del proyecto, instalación en el navegador y compilación: proyectos propios `esp32-retro-clock` y `esp32-mini-cpu` (MIT), [ESP Web Tools](https://github.com/esphome/esp-web-tools) (Apache 2.0, `web/ewt/`)
 - Instalador: [Python](https://www.python.org/) (licencia PSF), [PyInstaller](https://pyinstaller.org/) (GPL con excepción para programas compilados), [Inno Setup](https://jrsoftware.org/isinfo.php)
 - Este proyecto: [MIT](LICENSE)

@@ -68,6 +68,11 @@ const check = (ok, what) => { if (!ok) { bad++; console.log('FEHLER: ' + what); 
       check(new Set(views).size === 4, id + ' BOOT wechselt die Ansicht nicht');
       const before = await pixels(p); await p.locator('#kKey').dispatchEvent('pointerdown'); await p.waitForTimeout(800); await p.locator('#kKey').dispatchEvent('pointerup'); await p.waitForTimeout(100);
       check(before !== await pixels(p), id + ' KEY lang ändert den Hintergrund nicht');
+      await list.locator('#menuBtn').click(); await list.locator('#start summary').click();
+      const start = await p.evaluate(async () => { const g = [...document.querySelectorAll('#start [data-geraet]')].map(e => e.dataset.geraet), i = await fetch('icon.png'), m = await (await fetch('playlist.webmanifest')).json(); return [g.length, i.headers.get('content-type'), m.name, document.querySelector('#nav').scrollWidth <= document.querySelector('#nav').clientWidth, document.querySelector('#startadresse').textContent]; });
+      check(start[0] === 3 && start[1] === 'image/png' && start[2] === 'Playlist' && start[3] && start[4].endsWith('/demo/'), id + ' Startbildschirm ' + start);
+      if (out) await p.screenshot({ path: `${out}/menue-${id}.png` });
+      await p.keyboard.press('Escape'); await p.waitForTimeout(350);
       await list.locator('.stern').first().click();
       check(await list.locator('#meine').isVisible(), id + ' Favorit fehlt');
       // E-Mail: Links bleiben auch dann heil, wenn eine Mail-App doppelt entschlüsselt und alle Umbrüche verschluckt

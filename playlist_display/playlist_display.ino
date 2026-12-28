@@ -54,6 +54,16 @@ static void sendFont() {
   server.send_P(200, "font/woff2", reinterpret_cast<const char*>(FONT_WOFF2), FONT_WOFF2_LEN);
 }
 
+// Symbol und Name fuer den Startbildschirm am Handy
+static void sendIcon() {
+  server.sendHeader("Cache-Control", "max-age=86400");
+  server.send_P(200, "image/png", reinterpret_cast<const char*>(ICON_PNG), ICON_PNG_LEN);
+}
+
+static void sendManifest() {
+  server.send_P(200, "application/manifest+json", reinterpret_cast<const char*>(MANIFEST), MANIFEST_LEN);
+}
+
 static void sendCover(const std::string& id) {
   std::shared_ptr<uint8_t> jpeg;
   size_t size = 0;
@@ -142,6 +152,8 @@ static void networkTask(void*) {
   server.on("/api/favoriten", HTTP_GET, sendFavorites);
   server.on("/api/favoriten", HTTP_POST, keepFavorites);
   server.on("/font.woff2", HTTP_GET, sendFont);
+  server.on("/icon.png", HTTP_GET, sendIcon);
+  server.on("/playlist.webmanifest", HTTP_GET, sendManifest);
   server.onNotFound([] {
     const String path = server.uri();
     if (path.startsWith("/cover/") && path.endsWith(".jpg")) sendCover(path.substring(7, path.length() - 4).c_str());
