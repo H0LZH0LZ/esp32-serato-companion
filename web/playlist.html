@@ -81,6 +81,14 @@ details.auf>summary::after{content:'';width:9px;height:9px;margin:0 8px 0 auto;b
 footer{text-align:center;font-size:12px;color:var(--mute);opacity:.7;padding:8px 16px 24px}
 #weg,#leer{margin:0 0 .5em;color:var(--mute)}
 #jetzt{margin-bottom:clamp(16px,3vw,40px)}
+/* Feld des laufenden Songs: ein einziger sichtbarer Abstand --g zwischen Equalizer, Titel, Interpret und Logos. Raleway laesst bei Zeilenhoehe 1,1
+   ueber und unter den Buchstaben je 0,195 der Schriftgroesse frei, bei 1,3 je 0,295. Das Cover ist so hoch wie die drei Zeilen zusammen */
+#jetzt{--t:clamp(1.75rem,5vw,6rem);--i:clamp(1.2rem,2.6vw,3rem);--e:clamp(20px,1.8vw,34px);--g:clamp(20px,2.6vw,52px)}
+#jetzt:not(:fullscreen) #marke{margin:0} #jetzt:not(:fullscreen) .eq{height:var(--e)}
+#jetzt:not(:fullscreen) #kopfzeile{font-size:var(--t)} #jetzt:not(:fullscreen) #titel{margin:calc(var(--g) - .195em) 0 0!important;padding-bottom:.1em} #jetzt:not(:fullscreen) #titelstern{margin:calc(var(--g) - .195em) 0 0}
+#jetzt:not(:fullscreen) #interpret{font-size:var(--i);line-height:1.3;margin:calc(var(--g) - .297*var(--t) - .295em) 0 0}
+#jetzt:not(:fullscreen) #cover,#jetzt:not(:fullscreen) #keincover .nix{width:calc(var(--e) + .71*var(--t) + .71*var(--i) + 2*var(--g));margin-bottom:calc(.297*var(--i))}
+#jetzt:not(:fullscreen) .dienste{margin-top:calc(var(--g) - .297*var(--i) - 12px);margin-bottom:-12px} #jetzt:not(:fullscreen) #gross{bottom:calc(clamp(18px,3vw,48px) - 12px)}
 /* Der Song ist bald zu Ende: Balken, Fortschritt und Restzeit blenden im Takt der Nadelsuche (0,35 s) auf und ab. Titel und Cover bleiben ruhig */
 @keyframes rand{to{border-left-color:var(--line)}} @keyframes blass{to{opacity:.2}}
 #jetzt.ende:not(:fullscreen),#mini.ende{animation:rand .35s ease-in-out infinite alternate} #jetzt.ende #zeit b,#jetzt.ende #zeit span+span{animation:blass .35s ease-in-out infinite alternate}
@@ -91,7 +99,7 @@ footer{text-align:center;font-size:12px;color:var(--mute);opacity:.7;padding:8px
 @media(prefers-reduced-motion:reduce){#mini{transition:none}}
 /* Querformat: links der laufende Song mit Display und Favoriten, rechts nur der Verlauf. Beide Seiten rollen fuer sich, der Song bleibt oben stehen */
 @media(min-width:1000px),(min-width:700px) and (orientation:landscape){
-#kopfzeile{font-size:clamp(1.5rem,2.7vw,4.5rem)} #mini{display:none} body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden} main{flex:1;min-height:0;width:100%;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);padding-top:0;padding-bottom:0}
+#jetzt{--t:clamp(1.5rem,2.7vw,4.5rem);--i:clamp(1.1rem,2vw,3rem)} #mini{display:none} body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden} main{flex:1;min-height:0;width:100%;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);padding-top:0;padding-bottom:0}
 main>div{overflow-y:auto;padding:clamp(16px,2vw,32px) 6px 12px 0;scrollbar-width:thin;scrollbar-color:var(--line) transparent;overscroll-behavior:contain}}
 @media(min-width:1000px) and (min-height:640px){#jetzt{position:sticky;top:0;z-index:1;box-shadow:0 -40px 0 var(--bg),0 14px 0 var(--bg)}}
 .nix{display:block;width:56px;height:56px;color:var(--mute);opacity:.6} #jetzt .nix{float:right;width:clamp(96px,14vw,280px);height:auto;margin:0 0 8px 16px}
