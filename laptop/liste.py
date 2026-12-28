@@ -7,8 +7,8 @@ LAENGE_UNBEKANNT = 4 * 60
 MINDESTENS = 60                 # kuerzer gelaufen gilt als angespielt
 UEBERGANG = 30                  # so lange vor dem Ende darf der naechste uebernehmen
 ALLEIN = 5                      # laeuft sonst nichts, gilt ein Song schon nach so vielen Sekunden
-ABLOESUNG = 20                  # ... und so lange, wenn schon ein neuer laeuft und gleich uebernimmt
-NACHKLANG = 5                   # so lange bleibt ein verstummter Song stehen, falls noch keiner uebernommen hat
+NACHKLANG = 30                  # so lange bleibt ein verstummter Song stehen, sonst erschiene bei jedem Wechsel kurz "nichts laeuft" (Wunsch des Nutzers)
+ABLOESUNG = NACHKLANG + 15      # ... und so lange, wenn schon ein neuer laeuft und gleich uebernimmt. Laenger, damit dazwischen keine Luecke bleibt
 
 
 @dataclass

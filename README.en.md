@@ -85,7 +85,7 @@ Changes apply right away, the program restarts briefly for them.
 
 ## Which tracks appear
 - What counts is what can really be heard: the program recognises running decks by the position in Serato and listens to PLAY, the channel faders and the crossfader. Older tracks come from Serato's history.
-- If only one track is running, it appears after 5 seconds. If another one is still running, it takes a minute and the old one has to be silent (paused, ended or fader closed).
+- If only one track is running, it appears after 5 seconds. If another one is still running, it takes a minute and the old one has to be silent (paused, ended or fader closed). Between two tracks the last one stays until the new one takes over, without a new one for 30 seconds.
 - Tracks that are only loaded, played briefly or pre-listened to with the fader closed do not appear.
 - The program knows a fader's position only after it has been moved once. Until then it counts as open.
 - After four hours without a new track, a new playlist begins.

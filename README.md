@@ -85,7 +85,7 @@ Ein Klick auf das **Playlist-Symbol neben der Uhr** öffnet das Menü. Das Symbo
 
 ## Welche Songs erscheinen
 - Es zählt, was wirklich zu hören ist: Das Programm erkennt laufende Decks an der Position in Serato und hört PLAY, Kanalfader und Crossfader mit. Ältere Songs kommen aus Seratos Verlauf.
-- Läuft nur ein Song, erscheint er nach 5 Sekunden. Läuft noch ein anderer, erst nach einer Minute und wenn der alte verstummt ist (Pause, Ende oder Fader zu).
+- Läuft nur ein Song, erscheint er nach 5 Sekunden. Läuft noch ein anderer, erst nach einer Minute und wenn der alte verstummt ist (Pause, Ende oder Fader zu). Beim Wechsel bleibt der letzte Song stehen, bis der neue übernimmt, ohne neuen Song 30 Sekunden.
 - Nur geladene, kurz angespielte oder bei geschlossenem Fader vorgehörte Songs erscheinen nicht.
 - Faderstellungen kennt das Programm erst, wenn der Fader einmal bewegt wurde. Bis dahin gilt er als offen.
 - Nach vier Stunden ohne neuen Song beginnt eine neue Playlist.

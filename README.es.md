@@ -85,7 +85,7 @@ Los cambios se aplican enseguida; el programa se reinicia un momento para ello.
 
 ## Qué canciones aparecen
 - Cuenta lo que se oye de verdad: el programa reconoce los decks en marcha por la posición en Serato y escucha PLAY, los faders de canal y el crossfader. Las canciones anteriores vienen del historial de Serato.
-- Si solo suena una canción, aparece a los 5 segundos. Si aún suena otra, tarda un minuto y la anterior tiene que haber callado (pausa, final o fader cerrado).
+- Si solo suena una canción, aparece a los 5 segundos. Si aún suena otra, tarda un minuto y la anterior tiene que haber callado (pausa, final o fader cerrado). Entre dos canciones se mantiene la última hasta que entra la nueva; sin una nueva, 30 segundos.
 - No aparecen las canciones solo cargadas, tocadas un momento o escuchadas con el fader cerrado.
 - El programa conoce la posición de un fader solo después de moverlo una vez. Hasta entonces lo considera abierto.
 - Tras cuatro horas sin una canción nueva empieza otra playlist.

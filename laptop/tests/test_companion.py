@@ -355,10 +355,10 @@ class HoerenTest(unittest.TestCase):
     def test_fuenf_sekunden(self):
         a, b = e(1, T, gespielt=False), e(2, T + 60, gespielt=False)
         self.spiele(100, (1, True, True), (None, False, True))
-        self.spiele(4, (1, False, True), (2, False, True))
+        self.spiele(28, (1, False, True), (2, False, True))
         self.assertEqual(self.sicht(a, b), (1, []))
-        self.spiele(3, (1, False, True), (2, False, True))
-        self.assertEqual(self.sicht(a, b), (None, [1]))             # nach 5 s Stille: stumm
+        self.spiele(4, (1, False, True), (2, False, True))
+        self.assertEqual(self.sicht(a, b), (None, [1]))             # nach 30 s Stille: stumm
         self.spiele(100, (1, True, True), (None, False, True))
         self.spiele(3, (1, False, True), (2, False, True))
         for _ in range(4):
@@ -366,6 +366,17 @@ class HoerenTest(unittest.TestCase):
             self.assertEqual(self.sicht(a, b), (1, []))             # kein kurzes Stumm-Symbol beim Wechsel
         self.spiele(3, (1, False, True), (2, True, True))
         self.assertEqual(self.sicht(a, b), (2, [1]))
+
+    def test_wechsel_ohne_luecke(self):
+        for pause in range(30):                                     # so lange ist zwischen zwei Songs Stille
+            self.setUp()
+            a, b = e(1, T, gespielt=False), e(2, T + 60, gespielt=False)
+            self.spiele(100, (1, True, True), (None, False, True))
+            gezeigt = []
+            for i in range(pause + 12):
+                self.spiele(1, (1, False, True), (2, i >= pause, True))
+                gezeigt.append(self.sicht(a, b)[0])
+            self.assertEqual((sorted(set(gezeigt)), gezeigt == sorted(gezeigt)), ([1, 2], True), pause)     # erst der alte, dann der neue, nie nichts
 
     def test_kurz_allein_angespielt(self):
         a, b = e(1, T, gespielt=False), e(2, T + 60, gespielt=False)
