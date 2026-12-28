@@ -3,7 +3,7 @@
 @font-face { font-family: "Raleway"; src: url("fonts/Raleway-Bold.ttf") format("truetype"); font-weight: 700; }
 * { box-sizing: border-box; }
 body { margin: 0; font-family: "Raleway", Arial, sans-serif; font-variant-numeric: lining-nums; color: #1a1a1a; font-size: 10pt; line-height: 1.4; -webkit-print-color-adjust: exact; }
-.page { position: relative; width: 210mm; height: 297mm; padding: 11mm 15mm 18mm; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-start; gap: 6mm; break-after: page; }
+.page { position: relative; width: 210mm; height: 297mm; padding: 11mm 15mm 18mm; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-start; gap: 4.6mm; break-after: page; }
 .page:last-child { break-after: auto; }
 h1 { font-size: 19pt; line-height: 1.2; margin: 0; }
 .sub { margin: 1mm 0 0; color: #555; font-size: 10.8pt; }

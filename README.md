@@ -39,7 +39,7 @@ Der PC soll vor allem Musik spielen: Webseite, WLAN und Bild macht das Board. Da
 
 ## Installation
 ### Display
-Zuerst das Hilfsprogramm beenden, falls es läuft, sonst ist der Anschluss belegt.
+Läuft das Hilfsprogramm schon, zuerst **Startmenü → Serato Companion → Serato Companion beenden**, sonst ist der Anschluss belegt. Danach über das Startmenü wieder starten.
 - **Im Browser (am einfachsten):** [Projektseite](https://h0lzh0lz.github.io/esp32-serato-companion/?lang=de#installation) in Chrome oder Edge am Computer öffnen und „Firmware installieren“ anklicken
 - **Arduino IDE:** [PlaylistDisplay.zip](https://h0lzh0lz.github.io/esp32-serato-companion/arduino/PlaylistDisplay.zip) entpacken, `PlaylistDisplay.ino` öffnen. Core „esp32 by Espressif“ 3.3.x, Bibliothek LovyanGFX 1.3.1, Board „LilyGo T-Display-S3“, *USB CDC On Boot* an
 - **PlatformIO:** `pio run -t upload`
@@ -52,19 +52,7 @@ Zuerst das Hilfsprogramm beenden, falls es läuft, sonst ist der Anschluss beleg
 - **Startmenü → Serato Companion:** Standby-Licht starten, Optionen, Beenden. Die Optionen gelten, sobald Serato das nächste Mal startet.
 - **Update:** den neuen Installer einfach darüber laufen lassen, Titel, Cover und Optionen bleiben erhalten.
 - **Entfernen:** in den Windows-Einstellungen unter Apps. Eigene Daten und Protokoll liegen in `%LOCALAPPDATA%\Serato Companion`.
-- **Vorher mit Python benutzt?** Zuerst dessen automatischen Start abschalten (siehe unten).
-
-#### Mit Python, für eigene Änderungen
-1. [Python](https://www.python.org/downloads/windows/) 3.12 oder neuer installieren, weitere Pakete braucht es nicht
-2. [Projekt als ZIP](https://github.com/H0LZH0LZ/esp32-serato-companion/archive/refs/heads/main.zip) laden und in einen festen Ordner entpacken
-3. Board per USB anschließen und `laptop/start.bat` doppelt anklicken. Das Programm findet es von selbst, auch nach dem Abziehen oder nach neuer Firmware.
-
-##### Automatischer Start mit Python
-- **Einrichten:** Rechtsklick auf `laptop/autostart.ps1`, „Mit PowerShell ausführen“. Ein unsichtbarer Wächter startet dann mit Windows, öffnet das Programm, sobald Serato läuft, und beendet es mit Serato.
-- **Abschalten:** `powershell -ExecutionPolicy Bypass -File laptop/autostart.ps1 -Aus`
-- Meldungen stehen in `privat/protokoll.txt`. Doppelt starten geht nicht, `start.bat` meldet dann nur, dass es schon läuft.
-
-Mit dem Installer trägst du die Optionen aus dieser Anleitung (zum Beispiel `--warnung 0`) im Startmenü unter **Optionen** ein, mit Python hängst du sie an `laptop/start.bat` an.
+- **Vorher mit Python benutzt?** Zuerst dessen automatischen Start abschalten, siehe [Hilfsprogramm aus dem Quellcode starten](#hilfsprogramm-aus-dem-quellcode-starten). Titel und Cover nimmst du mit, indem du den Inhalt von `privat/` nach `%LOCALAPPDATA%\Serato Companion` kopierst.
 
 ## Bedienung
 - **Gäste:** QR-Code scannen und verbinden. Die Playlist öffnet sich von selbst, bei manchen Handys erst nach einem Tipp auf „Im Netzwerk anmelden“.
@@ -76,6 +64,17 @@ Mit dem Installer trägst du die Optionen aus dieser Anleitung (zum Beispiel `--
 - **KEY kurz:** Sprache des Displays: Englisch (Standard), Deutsch oder Spanisch
 - **Webseite:** Englisch, im Menü auf Deutsch oder Spanisch umschaltbar.
 
+### Optionen des Hilfsprogramms
+**Startmenü → Serato Companion → Optionen** öffnet eine Textdatei. Vor der gewünschten Zeile das `#` löschen, bei Bedarf die Zahl ändern und speichern. Es gilt, sobald Serato das nächste Mal startet.
+
+| Option | Wirkung | Ohne Änderung |
+|---|---|---|
+| `--ohne-internet` | Titel nicht abgleichen, keine Cover holen | mit Internet |
+| `--warnung 30` | Warnung so viele Sekunden vor dem Trackende, 0 = aus | 20 |
+| `--pause 5` | Standby-Licht nach so vielen Minuten ohne Song, 0 = aus | 3 |
+| `--mit-ring` | am Trackende blitzen auch die Jogwheels | nur Nadelsuche |
+| `--ohne-zeichen` | C.F. REV blinkt nicht als Lebenszeichen | blinkt |
+| `--display COM9` | Anschluss des Displays selbst angeben | automatisch |
 
 ## Welche Songs erscheinen
 - Es zählt, was wirklich zu hören ist: Das Programm erkennt laufende Decks an der Position in Serato und hört PLAY, Kanalfader und Crossfader mit. Ältere Songs kommen aus Seratos Verlauf.
@@ -90,8 +89,8 @@ Mit dem Installer trägst du die Optionen aus dieser Anleitung (zum Beispiel `--
 - Titel und Interpret werden mit Deezer und Apple Music verglichen und von dort übernommen, zusammen mit dem Cover. Am liebsten ein sicherer Treffer: Titel, Interpret und Länge passen. Sonst gilt der ähnlichste, dessen Titel in deinem steckt. Gibt es auch den nicht, erscheint der Song mit deinem aufgeräumten Titel ohne Cover.
 - Hat der laufende Song kein Cover, tanzt auf dem Display an seiner Stelle ein großer Equalizer.
 - Gäste schalten die Cover im Menü der Seite an und aus.
-- An die Suche gehen nur Titel und Interpret. Ergebnisse bleiben in `privat/` gespeichert, jeder Song wird nur einmal gesucht.
-- Ganz ohne Internet: `laptop/start.bat --ohne-internet`
+- An die Suche gehen nur Titel und Interpret. Ergebnisse bleiben auf dem PC gespeichert, jeder Song wird nur einmal gesucht.
+- Ganz ohne Internet: Option `--ohne-internet`
 
 ## Warnung am Trackende (Pioneer DDJ-S1)
 - Ab 20 Sekunden vor dem Ende blitzt der Streifen der Nadelsuche, im selben Takt wie der Rahmen des Jogwheels in Serato.
@@ -101,21 +100,21 @@ Mit dem Installer trägst du die Optionen aus dieser Anleitung (zum Beispiel `--
 - **Wird der PC gerade benutzt,** bittet der Streifen um einen Blick: drei langsame Blinker alle 20 Sekunden, oder langsames Blinken am geschätzten Ende. Serato einmal kurz öffnen genügt.
 - Auf Wunsch blitzen die Jogwheels mit: `--mit-ring`
 - Ist der Rahmen nicht lesbar oder die Warnung in Serato ausgeschaltet, blinkt der Streifen in eigenem Takt nach der Positionsmarke.
-- Ausschalten: `laptop/start.bat --warnung 0`
+- Ausschalten: Option `--warnung 0`
 - **Stand:** mit sichtbarem Serato am DDJ-S1 bestätigt, links und rechts. Minimiert nur in Tests geprüft.
 
 ## Standby-Licht (Pioneer DDJ-S1)
 - Läuft 3 Minuten lang kein Song und berührt niemand den Controller, startet ein ruhiges Licht: Ein Punkt wandert durch die Nadelsuche hin und her, die Hot Cues wandern mit, die Pfeile am Tempo-Fader zeigen die Laufrichtung, die CUE-Tasten für den Kopfhörer blinken im Takt, die Jogwheels zeigen vier stehende Bögen, PLAY und CUE leuchten.
 - Es endet, sobald jemand den Controller berührt oder ein Song läuft.
-- **Sofort starten:** Doppelklick auf `laptop/standby.bat`
-- Andere Wartezeit: `laptop/start.bat --pause 5` (Minuten), ausschalten mit `--pause 0`
+- **Sofort starten:** **Startmenü → Serato Companion → Standby-Licht starten**
+- Andere Wartezeit: Option `--pause 5` (Minuten), ausschalten mit `--pause 0`
 - **Stand:** am DDJ-S1 bestätigt: Aussehen, automatischer Start und Aufwecken durch kurzes Drehen am Jogwheel.
 - **Danach** stimmen die Lichter wieder: Hot Cues, Nadelsuche und Jogwheels stellt das Programm selbst her, alle anderen Tasten (Loops, SYNC, VINYL, Effekte) fasst es nicht an. Welche Hot Cues ein Song hat, liest es aus der Musikdatei. Mit der Maus in Serato gesetzte Hot Cues fehlen eventuell, bis SHIFT gedrückt wird. Am Gerät bestätigt.
 - MASTER LEVEL und die beiden Kopfhörerregler wecken nicht, sie senden nichts an den PC.
 
 ## Läuft das Programm?
 - Das Licht von **C.F. REV** blinkt am DDJ-S1, solange das Programm arbeitet, im Standby zusammen mit den CUE-Tasten für den Kopfhörer, sonst halb so oft. Hängt es oder stürzt es ab, geht das Licht nach wenigen Sekunden aus.
-- Ist der Schalter C.F. REV umgelegt, leuchtet es durchgehend. Abschalten: `laptop/start.bat --ohne-zeichen`
+- Ist der Schalter C.F. REV umgelegt, leuchtet es durchgehend. Abschalten: Option `--ohne-zeichen`
 - **Stand:** Blinken und Takt am DDJ-S1 bestätigt, der Vorrang des Schalters nur in Tests geprüft.
 
 ## Grenzen
@@ -124,7 +123,7 @@ Mit dem Installer trägst du die Optionen aus dieser Anleitung (zum Beispiel `--
 
 ## Ohne Board ausprobieren
 - **Im Browser:** [Demo](https://h0lzh0lz.github.io/esp32-serato-companion/demo/?lang=de) mit erfundenen Songs, ohne Serato und ohne Installation
-- Doppelklick auf `laptop/simulator.bat`: zeigt im Browser das Display mit seinen beiden Tasten und daneben die Playlist wie auf dem Handy, mit den echten Songs aus Serato oder mit Beispielsongs.
+- **Mit dem Quellcode und Python:** Doppelklick auf `laptop/simulator.bat` zeigt im Browser das Display mit seinen beiden Tasten und daneben die Playlist wie auf dem Handy, mit den echten Songs aus Serato oder mit Beispielsongs.
 - Es läuft der echte Zeichen- und USB-Code der Firmware, dafür braucht es `g++` (zum Beispiel aus Dev-Cpp). WLAN und Chip sind nicht dabei.
 - Nur auf diesem PC erreichbar.
 
@@ -135,7 +134,7 @@ Mit dem Installer trägst du die Optionen aus dieser Anleitung (zum Beispiel `--
 | Problem | Abhilfe |
 |---|---|
 | Kein Port zur Auswahl | BOOT halten, RST antippen, BOOT loslassen. Sonst ein anderes USB-Kabel nehmen, manche laden nur. |
-| Display zeigt keinen Song | Läuft das Hilfsprogramm? Meldungen stehen in `%LOCALAPPDATA%\Serato Companion\protokoll.txt`, mit Python in `privat/protokoll.txt`. |
+| Display zeigt keinen Song | Läuft das Hilfsprogramm? Meldungen stehen in `%LOCALAPPDATA%\Serato Companion\protokoll.txt`. |
 | Handy liest den QR-Code nicht | KEY lang drücken, bis der Hintergrund weiß ist |
 | Playlist öffnet sich nicht | Mobile Daten kurz ausschalten und `http://192.168.4.1/` eintippen |
 | Keine Warnung am Trackende | Serato mit zwei Decks in der Ansicht „Horizontal“ zeigen |
@@ -146,6 +145,12 @@ Mit dem Installer trägst du die Optionen aus dieser Anleitung (zum Beispiel `--
 - Nach Änderungen an `web/playlist.html` oder am WLAN-Namen: `python tools/make_assets.py`
 - Installer für Windows: `pip install pyinstaller==6.22.3`, [Inno Setup 6](https://jrsoftware.org/isinfo.php), dann `installer/bauen.ps1`
 - GitHub Actions prüft und baut bei jedem Push auf `main` und veröffentlicht die Projektseite.
+
+### Hilfsprogramm aus dem Quellcode starten
+Nur für eigene Änderungen, sonst genügt der Installer. Nötig ist [Python](https://www.python.org/downloads/windows/) 3.12 oder neuer, weitere Pakete nicht. Das installierte Programm vorher über das Startmenü beenden.
+- **Starten:** `laptop/start.bat`, Optionen dahinter, zum Beispiel `laptop/start.bat --warnung 30`. Standby-Licht: `laptop/standby.bat`
+- **Automatischer Start:** Rechtsklick auf `laptop/autostart.ps1`, „Mit PowerShell ausführen“. Abschalten: `powershell -ExecutionPolicy Bypass -File laptop/autostart.ps1 -Aus`
+- Titel, Cover und Protokoll liegen dann in `privat/`.
 
 ## Herkunft und Lizenzen
 - Displaypins, Tasten und Zeichenfläche: eigene Projekte `esp32-claude-usage` und `esp32-mini-cpu` (MIT)

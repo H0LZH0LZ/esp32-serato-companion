@@ -39,7 +39,7 @@ El PC debe sobre todo poner música: de la página, la wifi y la imagen se encar
 
 ## Instalación
 ### Pantalla
-Cierra antes el programa auxiliar si está en marcha; si no, el puerto está ocupado.
+Si el programa auxiliar ya está en marcha, elige antes **menú Inicio → Serato Companion → Cerrar Serato Companion**; si no, el puerto está ocupado. Después vuelve a iniciarlo desde el menú Inicio.
 - **En el navegador (lo más fácil):** abre la [página del proyecto](https://h0lzh0lz.github.io/esp32-serato-companion/?lang=es#installation) en Chrome o Edge en un ordenador y haz clic en «Instalar firmware»
 - **Arduino IDE:** descomprime [PlaylistDisplay.zip](https://h0lzh0lz.github.io/esp32-serato-companion/arduino/PlaylistDisplay.zip) y abre `PlaylistDisplay.ino`. Core «esp32 by Espressif» 3.3.x, biblioteca LovyanGFX 1.3.1, placa «LilyGo T-Display-S3», *USB CDC On Boot* activado
 - **PlatformIO:** `pio run -t upload`
@@ -52,19 +52,7 @@ Cierra antes el programa auxiliar si está en marcha; si no, el puerto está ocu
 - **Menú Inicio → Serato Companion:** iniciar la luz de reposo, opciones, cerrar. Las opciones se aplican la próxima vez que arranque Serato.
 - **Actualizar:** ejecuta el instalador nuevo encima; se conservan títulos, portadas y opciones.
 - **Quitar:** en la configuración de Windows, en Aplicaciones. Tus datos y el registro están en `%LOCALAPPDATA%\Serato Companion`.
-- **¿Lo usabas con Python?** Desactiva primero su arranque automático (ver abajo).
-
-#### Con Python, para tus propios cambios
-1. Instala [Python](https://www.python.org/downloads/windows/) 3.12 o posterior; no hacen falta más paquetes
-2. Descarga el [proyecto como ZIP](https://github.com/H0LZH0LZ/esp32-serato-companion/archive/refs/heads/main.zip) y descomprímelo en una carpeta fija
-3. Conecta la placa por USB y haz doble clic en `laptop/start.bat`. El programa la encuentra solo, también tras desconectarla o instalar firmware nuevo.
-
-##### Arranque automático con Python
-- **Activar:** clic derecho en `laptop/autostart.ps1`, «Ejecutar con PowerShell». Un vigilante invisible arranca entonces con Windows, abre el programa en cuanto Serato está en marcha y lo cierra con Serato.
-- **Desactivar:** `powershell -ExecutionPolicy Bypass -File laptop/autostart.ps1 -Aus`
-- Los mensajes están en `privat/protokoll.txt`. No se puede iniciar dos veces; `start.bat` solo avisa entonces de que ya está en marcha.
-
-Con el instalador, escribe las opciones de esta guía (por ejemplo `--warnung 0`) en el menú Inicio, en **Opciones**; con Python, añádelas a `laptop/start.bat`.
+- **¿Lo usabas con Python?** Desactiva primero su arranque automático, ver [Iniciar el programa auxiliar desde el código](#iniciar-el-programa-auxiliar-desde-el-código). Para conservar títulos y portadas, copia el contenido de `privat/` en `%LOCALAPPDATA%\Serato Companion`.
 
 ## Uso
 - **Invitados:** escanear el código QR y conectarse. La playlist se abre sola; en algunos móviles, solo tras tocar «Iniciar sesión en la red».
@@ -75,6 +63,18 @@ Con el instalador, escribe las opciones de esta guía (por ejemplo `--warnung 0`
 - **BOOT largo o doble:** volver a alternar
 - **KEY corto:** idioma de la pantalla: inglés (normal), alemán o español
 - **Página web:** en inglés; en el menú se puede cambiar a alemán o español.
+
+### Opciones del programa auxiliar
+**Menú Inicio → Serato Companion → Opciones** abre un archivo de texto. Quita el `#` delante de la línea que quieras, cambia el número si hace falta y guarda. Se aplica la próxima vez que arranque Serato.
+
+| Opción | Efecto | Sin cambios |
+|---|---|---|
+| `--ohne-internet` | no comparar títulos ni buscar portadas | con internet |
+| `--warnung 30` | aviso tantos segundos antes del final, 0 = desactivado | 20 |
+| `--pause 5` | luz de reposo tras tantos minutos sin canción, 0 = desactivada | 3 |
+| `--mit-ring` | al final de la canción parpadean también los platos | solo Needle Search |
+| `--ohne-zeichen` | C.F. REV no parpadea como señal de vida | parpadea |
+| `--display COM9` | indicar el puerto de la pantalla | automático |
 
 ## Qué canciones aparecen
 - Cuenta lo que se oye de verdad: el programa reconoce los decks en marcha por la posición en Serato y escucha PLAY, los faders de canal y el crossfader. Las canciones anteriores vienen del historial de Serato.
@@ -89,8 +89,8 @@ Con el instalador, escribe las opciones de esta guía (por ejemplo `--warnung 0`
 - El título y el artista se comparan con Deezer y Apple Music y se toman de allí, junto con la portada. Mejor una coincidencia segura: título, artista y duración iguales. Si no, la más parecida cuyo título esté contenido en el tuyo. Si tampoco la hay, la canción aparece con tu título ya limpio y sin portada.
 - Si la canción que suena no tiene portada, en la pantalla baila en su lugar un ecualizador grande.
 - Los invitados activan o desactivan las portadas en el menú de la página.
-- A la búsqueda solo se envían título y artista. Los resultados se guardan en `privat/` y cada canción se busca una sola vez.
-- Totalmente sin internet: `laptop/start.bat --ohne-internet`
+- A la búsqueda solo se envían título y artista. Los resultados se guardan en el PC y cada canción se busca una sola vez.
+- Totalmente sin internet: opción `--ohne-internet`
 
 ## Aviso de final de canción (Pioneer DDJ-S1)
 - Desde 20 segundos antes del final, la tira de Needle Search parpadea al ritmo del borde del plato en Serato.
@@ -100,21 +100,21 @@ Con el instalador, escribe las opciones de esta guía (por ejemplo `--warnung 0`
 - **Si el PC se está usando,** la tira pide una mirada: tres parpadeos lentos cada 20 segundos, o un parpadeo lento en el final estimado. Basta con abrir Serato un momento.
 - Si quieres, los platos parpadean también: `--mit-ring`
 - Si el borde no se puede leer o el aviso está desactivado en Serato, la tira parpadea a su propio ritmo según la marca de posición.
-- Desactivar: `laptop/start.bat --warnung 0`
+- Desactivar: opción `--warnung 0`
 - **Estado:** confirmado en el DDJ-S1 con Serato visible, izquierda y derecha. Minimizado: solo en pruebas.
 
 ## Luz de reposo (Pioneer DDJ-S1)
 - Si durante 3 minutos no suena nada y nadie toca el controlador, empieza una luz tranquila: un punto va y viene por la tira de Needle Search, los hot cues lo acompañan, las flechas del fader de tempo indican la dirección, los botones CUE de los auriculares parpadean al compás, los platos muestran cuatro arcos fijos y PLAY y CUE quedan encendidos.
 - Termina en cuanto alguien toca el controlador o suena una canción.
-- **Iniciarla ya:** doble clic en `laptop/standby.bat`
-- Otra espera: `laptop/start.bat --pause 5` (minutos); desactivar con `--pause 0`
+- **Iniciarla ya:** **menú Inicio → Serato Companion → Iniciar luz de reposo**
+- Otra espera: opción `--pause 5` (minutos); desactivar con `--pause 0`
 - **Estado:** confirmado en el DDJ-S1: aspecto, inicio automático y despertar girando un poco un plato.
 - **Después** las luces vuelven a ser correctas: el programa restaura hot cues, Needle Search y platos, y no toca ningún otro botón (loops, SYNC, VINYL, efectos). Lee en el archivo de música qué hot cues tiene una canción. Los hot cues puestos con el ratón en Serato pueden faltar hasta pulsar SHIFT. Confirmado en el aparato.
 - MASTER LEVEL y los dos mandos de auriculares no la despiertan: no envían nada al PC.
 
 ## ¿Está en marcha el programa?
 - La luz de **C.F. REV** del DDJ-S1 parpadea mientras el programa trabaja: en reposo, junto con los botones CUE de los auriculares; si no, la mitad de veces. Si se cuelga o falla, la luz se apaga a los pocos segundos.
-- Si el interruptor C.F. REV está activado, la luz queda fija. Desactivar: `laptop/start.bat --ohne-zeichen`
+- Si el interruptor C.F. REV está activado, la luz queda fija. Desactivar: opción `--ohne-zeichen`
 - **Estado:** parpadeo y ritmo confirmados en el DDJ-S1; la prioridad del interruptor, solo en pruebas.
 
 ## Límites
@@ -123,7 +123,7 @@ Con el instalador, escribe las opciones de esta guía (por ejemplo `--warnung 0`
 
 ## Probarlo sin placa
 - **En el navegador:** [demo](https://h0lzh0lz.github.io/esp32-serato-companion/demo/?lang=es) con canciones inventadas, sin Serato y sin instalar nada
-- Doble clic en `laptop/simulator.bat`: el navegador muestra la pantalla con sus dos botones y, al lado, la playlist como en el móvil, con las canciones reales de Serato o con canciones de ejemplo.
+- **Con el código y Python:** doble clic en `laptop/simulator.bat`; el navegador muestra la pantalla con sus dos botones y, al lado, la playlist como en el móvil, con las canciones reales de Serato o con canciones de ejemplo.
 - Funciona con el código real de dibujo y USB del firmware; para ello hace falta `g++` (por ejemplo, de Dev-Cpp). La wifi y el chip no están incluidos.
 - Solo accesible desde este PC.
 
@@ -134,7 +134,7 @@ Con el instalador, escribe las opciones de esta guía (por ejemplo `--warnung 0`
 | Problema | Solución |
 |---|---|
 | No aparece ningún puerto | Mantén BOOT, toca RST, suelta BOOT. Si no, prueba otro cable USB: algunos solo cargan. |
-| La pantalla no muestra ninguna canción | ¿Está en marcha el programa auxiliar? Los mensajes están en `%LOCALAPPDATA%\Serato Companion\protokoll.txt`; con Python, en `privat/protokoll.txt`. |
+| La pantalla no muestra ninguna canción | ¿Está en marcha el programa auxiliar? Los mensajes están en `%LOCALAPPDATA%\Serato Companion\protokoll.txt`. |
 | El móvil no lee el código QR | Mantén pulsado KEY hasta que el fondo sea blanco |
 | La playlist no se abre | Desactiva un momento los datos móviles y escribe `http://192.168.4.1/` |
 | No hay aviso de final de canción | Muestra Serato con dos decks en la vista «Horizontal» |
@@ -145,6 +145,12 @@ Con el instalador, escribe las opciones de esta guía (por ejemplo `--warnung 0`
 - Tras cambios en `web/playlist.html` o en el nombre de la wifi: `python tools/make_assets.py`
 - Instalador para Windows: `pip install pyinstaller==6.22.3`, [Inno Setup 6](https://jrsoftware.org/isinfo.php) y después `installer/bauen.ps1`
 - GitHub Actions comprueba y compila en cada push a `main` y publica la página del proyecto.
+
+### Iniciar el programa auxiliar desde el código
+Solo para tus propios cambios; si no, basta con el instalador. Hace falta [Python](https://www.python.org/downloads/windows/) 3.12 o posterior, sin más paquetes. Cierra antes el programa instalado desde el menú Inicio.
+- **Iniciar:** `laptop/start.bat`, con las opciones detrás, por ejemplo `laptop/start.bat --warnung 30`. Luz de reposo: `laptop/standby.bat`
+- **Arranque automático:** clic derecho en `laptop/autostart.ps1`, «Ejecutar con PowerShell». Desactivar: `powershell -ExecutionPolicy Bypass -File laptop/autostart.ps1 -Aus`
+- Los títulos, las portadas y el registro están entonces en `privat/`.
 
 ## Origen y licencias
 - Pines de la pantalla, botones y lienzo: proyectos propios `esp32-claude-usage` y `esp32-mini-cpu` (MIT)

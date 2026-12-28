@@ -39,7 +39,7 @@ The PC should mainly play music: the board does the web page, the Wi-Fi and the 
 
 ## Installation
 ### Display
-First quit the helper program if it is running, otherwise the port is in use.
+If the helper program is already running, first choose **Start menu → Serato Companion → Quit Serato Companion**, otherwise the port is in use. Start it again from the Start menu afterwards.
 - **In the browser (easiest):** open the [project page](https://h0lzh0lz.github.io/esp32-serato-companion/?lang=en#installation) in Chrome or Edge on a computer and click "Install firmware"
 - **Arduino IDE:** unpack [PlaylistDisplay.zip](https://h0lzh0lz.github.io/esp32-serato-companion/arduino/PlaylistDisplay.zip), open `PlaylistDisplay.ino`. Core "esp32 by Espressif" 3.3.x, library LovyanGFX 1.3.1, board "LilyGo T-Display-S3", *USB CDC On Boot* enabled
 - **PlatformIO:** `pio run -t upload`
@@ -52,19 +52,7 @@ First quit the helper program if it is running, otherwise the port is in use.
 - **Start menu → Serato Companion:** start standby light, options, quit. The options apply the next time Serato starts.
 - **Update:** simply run the new installer on top, titles, covers and options are kept.
 - **Remove:** in the Windows settings under Apps. Your data and the log are in `%LOCALAPPDATA%\Serato Companion`.
-- **Used it with Python before?** First turn off its automatic start (see below).
-
-#### With Python, for your own changes
-1. Install [Python](https://www.python.org/downloads/windows/) 3.12 or later, no other packages are needed
-2. Get the [project as a ZIP](https://github.com/H0LZH0LZ/esp32-serato-companion/archive/refs/heads/main.zip) and unpack it into a permanent folder
-3. Connect the board by USB and double-click `laptop/start.bat`. The program finds it on its own, also after unplugging or after new firmware.
-
-##### Automatic start with Python
-- **Set up:** right-click `laptop/autostart.ps1`, "Run with PowerShell". An invisible watcher then starts with Windows, launches the program as soon as Serato runs, and ends it together with Serato.
-- **Turn off:** `powershell -ExecutionPolicy Bypass -File laptop/autostart.ps1 -Aus`
-- Messages are in `privat/protokoll.txt`. It cannot run twice; `start.bat` then only reports that it is already running.
-
-With the installer, enter the options from this guide (for example `--warnung 0`) in the Start menu under **Options**; with Python, append them to `laptop/start.bat`.
+- **Used it with Python before?** First turn off its automatic start, see [Run the helper program from source](#run-the-helper-program-from-source). To keep titles and covers, copy the contents of `privat/` to `%LOCALAPPDATA%\Serato Companion`.
 
 ## Usage
 - **Guests:** scan the QR code and join. The playlist opens by itself, on some phones only after tapping "Sign in to network".
@@ -76,6 +64,17 @@ With the installer, enter the options from this guide (for example `--warnung 0`
 - **KEY, short press:** language of the display: English (default), German or Spanish
 - **Web page:** English, can be switched to German or Spanish in the menu.
 
+### Options of the helper program
+**Start menu → Serato Companion → Options** opens a text file. Remove the `#` in front of the line you want, change the number if needed, and save. It applies the next time Serato starts.
+
+| Option | Effect | Unchanged |
+|---|---|---|
+| `--ohne-internet` | do not check titles, do not fetch covers | with internet |
+| `--warnung 30` | warning this many seconds before the end of a track, 0 = off | 20 |
+| `--pause 5` | standby light after this many minutes without a track, 0 = off | 3 |
+| `--mit-ring` | the platters flash too at the end of a track | needle search only |
+| `--ohne-zeichen` | C.F. REV does not blink as a sign of life | blinks |
+| `--display COM9` | choose the port of the display yourself | automatic |
 
 ## Which tracks appear
 - What counts is what can really be heard: the program recognises running decks by the position in Serato and listens to PLAY, the channel faders and the crossfader. Older tracks come from Serato's history.
@@ -90,8 +89,8 @@ With the installer, enter the options from this guide (for example `--warnung 0`
 - Title and artist are compared with Deezer and Apple Music and taken from there, together with the cover. Preferably a certain match: title, artist and length agree. Otherwise the most similar one whose title is contained in yours. If there is none, the track appears with your own tidied title and no cover.
 - If the current track has no cover, a large equalizer dances in its place on the display.
 - Guests turn covers on and off in the menu of the page.
-- Only title and artist are sent to the search. Results are kept in `privat/`, each track is looked up once.
-- Entirely without internet: `laptop/start.bat --ohne-internet`
+- Only title and artist are sent to the search. Results are kept on the PC, each track is looked up once.
+- Entirely without internet: option `--ohne-internet`
 
 ## End-of-track warning (Pioneer DDJ-S1)
 - From 20 seconds before the end, the needle search strip flashes in step with the rim of the platter in Serato.
@@ -101,21 +100,21 @@ With the installer, enter the options from this guide (for example `--warnung 0`
 - **If the PC is in use,** the strip asks for a look: three slow blinks every 20 seconds, or slow blinking at the estimated end. Opening Serato briefly is enough.
 - If you like, the platters flash too: `--mit-ring`
 - If the rim cannot be read or the warning is turned off in Serato, the strip blinks at its own pace, based on the position marker.
-- Turn it off: `laptop/start.bat --warnung 0`
+- Turn it off: option `--warnung 0`
 - **Status:** confirmed on the DDJ-S1 with Serato visible, left and right. Minimised: checked in tests only.
 
 ## Standby light (Pioneer DDJ-S1)
 - If no track plays for 3 minutes and nobody touches the controller, a calm light starts: a dot moves back and forth in the needle search strip, the hot cues move with it, the arrows at the tempo fader show the direction, the headphone CUE buttons blink in time, the platters show four still arcs, PLAY and CUE are lit.
 - It ends as soon as someone touches the controller or a track plays.
-- **Start right away:** double-click `laptop/standby.bat`
-- Different delay: `laptop/start.bat --pause 5` (minutes), turn it off with `--pause 0`
+- **Start right away:** **Start menu → Serato Companion → Start standby light**
+- Different delay: option `--pause 5` (minutes), turn it off with `--pause 0`
 - **Status:** confirmed on the DDJ-S1: look, automatic start and waking up by briefly turning a platter.
 - **Afterwards** the lights are right again: the program restores hot cues, needle search and platters itself and does not touch any other button (loops, SYNC, VINYL, effects). It reads from the music file which hot cues a track has. Hot cues set with the mouse in Serato may be missing until SHIFT is pressed. Confirmed on the device.
 - MASTER LEVEL and the two headphone knobs do not wake it, they send nothing to the PC.
 
 ## Is the program running?
 - The **C.F. REV** light on the DDJ-S1 blinks as long as the program is working, in standby together with the headphone CUE buttons, otherwise half as often. If it hangs or crashes, the light goes off after a few seconds.
-- If the C.F. REV switch is on, the light stays lit. Turn this off: `laptop/start.bat --ohne-zeichen`
+- If the C.F. REV switch is on, the light stays lit. Turn this off: option `--ohne-zeichen`
 - **Status:** blinking and timing confirmed on the DDJ-S1, the priority of the switch is checked in tests only.
 
 ## Limits
@@ -124,7 +123,7 @@ With the installer, enter the options from this guide (for example `--warnung 0`
 
 ## Try it without a board
 - **In the browser:** [demo](https://h0lzh0lz.github.io/esp32-serato-companion/demo/?lang=en) with made-up tracks, no Serato and no installation
-- Double-click `laptop/simulator.bat`: the browser shows the display with its two buttons and next to it the playlist as on a phone, with the real tracks from Serato or with sample tracks.
+- **With the source and Python:** double-click `laptop/simulator.bat`, the browser shows the display with its two buttons and next to it the playlist as on a phone, with the real tracks from Serato or with sample tracks.
 - It runs the real drawing and USB code of the firmware, which needs `g++` (for example from Dev-Cpp). Wi-Fi and the chip are not included.
 - Only reachable on this PC.
 
@@ -135,7 +134,7 @@ With the installer, enter the options from this guide (for example `--warnung 0`
 | Problem | Fix |
 |---|---|
 | No port to choose | Hold BOOT, tap RST, release BOOT. Otherwise try another USB cable, some only charge. |
-| Display shows no track | Is the helper program running? Messages are in `%LOCALAPPDATA%\Serato Companion\protokoll.txt`, with Python in `privat/protokoll.txt`. |
+| Display shows no track | Is the helper program running? Messages are in `%LOCALAPPDATA%\Serato Companion\protokoll.txt`. |
 | Phone does not read the QR code | Hold KEY until the background is white |
 | Playlist does not open | Switch mobile data off for a moment and type `http://192.168.4.1/` |
 | No end-of-track warning | Show Serato with two decks in the "Horizontal" view |
@@ -146,6 +145,12 @@ With the installer, enter the options from this guide (for example `--warnung 0`
 - After changes to `web/playlist.html` or the Wi-Fi name: `python tools/make_assets.py`
 - Installer for Windows: `pip install pyinstaller==6.22.3`, [Inno Setup 6](https://jrsoftware.org/isinfo.php), then `installer/bauen.ps1`
 - GitHub Actions checks and builds on every push to `main` and publishes the project page.
+
+### Run the helper program from source
+Only for your own changes, otherwise the installer is enough. You need [Python](https://www.python.org/downloads/windows/) 3.12 or later, no other packages. Quit the installed program from the Start menu first.
+- **Start:** `laptop/start.bat`, options after it, for example `laptop/start.bat --warnung 30`. Standby light: `laptop/standby.bat`
+- **Automatic start:** right-click `laptop/autostart.ps1`, "Run with PowerShell". Turn off: `powershell -ExecutionPolicy Bypass -File laptop/autostart.ps1 -Aus`
+- Titles, covers and log are then in `privat/`.
 
 ## Origin and licences
 - Display pins, buttons and canvas: own projects `esp32-claude-usage` and `esp32-mini-cpu` (MIT)
