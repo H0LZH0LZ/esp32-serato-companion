@@ -42,6 +42,7 @@ Auftrag, Erkenntnisse und Reihenfolge stehen in [`STARTAUFTRAG.md`](STARTAUFTRAG
 ## Regeln nur für dieses Projekt
 - Das Repository ist **öffentlich**, jeder Push ist sofort für alle sichtbar. Vor jedem Commit auf persönliche Daten achten. Nur erfundene Songs und selbst gemalte Cover zeigen.
 - Kein Produkt von Serato, Pioneer DJ oder AlphaTheta: Der Hinweis bleibt oben in README und Projektseite, keine Logos dieser Firmen.
+- `STARTAUFTRAG.md` gehört nicht auf die Projektseite (Wunsch des Nutzers).
 - **`playlist.local` ohne Nummerierung:** Jedes Board öffnet sein eigenes WLAN, darin gibt es nie ein zweites. `names.*` aus dem gemeinsamen Standard ist hier darum nicht nötig.
 - Ändern sich Bedienung oder Optionen: `web/project.html`, `docs/schnellstart/` (danach `node tools/make_schnellstart.js`) und beide README anpassen. Bilder: `python tests/test_display.py --bilder`, `node tests/test_web.js site --doku`, `python tools/make_board_images.py`.
 - Der Schlüssel für die Serato-Remote-Verbindung kommt **nicht** ins Repository.
