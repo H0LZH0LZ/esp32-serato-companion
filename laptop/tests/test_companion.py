@@ -570,8 +570,6 @@ class InstalliertTest(unittest.TestCase):
             self.assertEqual((bool(d.unter), d.grau), (da, not da))     # nichts zu waehlen: grau, kein Untermenue
         self.assertTrue(n.aendern(e, n.WARNUNG) and punkt("Jogwheels blitzen mit").grau)
         self.assertTrue(n.adresse(n.HILFE, "es").startswith("http"))
-        with open(os.path.join(os.path.dirname(LAPTOP), "playlist_display", "config.h"), encoding="utf-8") as f:
-            self.assertIn(n.BOARD_SEITE.split("/")[2], f.read())
 
     def test_puls_im_takt(self):
         import taskleiste
@@ -593,15 +591,33 @@ class InstalliertTest(unittest.TestCase):
             for vorn in ("", "hell-"):
                 self.assertTrue(os.path.exists(os.path.join(LAPTOP, "symbole", f"{vorn}{i}.ico")))
 
-    def test_playlist_vom_board_oder_vom_pc(self):
-        import socket
-
-        import einstellungen as n
+    def test_playlist_immer_vom_pc(self):
         import playlist_lokal
         import programm
-        for adresse, ziel in (("192.168.4.2", n.BOARD_SEITE), ("192.168.40.2", playlist_lokal.ADRESSE)):
-            with mock.patch.object(socket, "gethostbyname_ex", lambda _: ("", [], [adresse])):
-                self.assertEqual(programm.playlist_seite(), ziel)
+        self.assertEqual(programm.playlist_seite(), playlist_lokal.ADRESSE)     # auch mit Board, der PC bleibt im Heimnetz
+
+    def test_fremde_schriften_erkennen(self):
+        import schrift
+        for t in ("שיר לדוגמה", "Lied أغنية", "测试", "Песня", "Bài thử"):
+            self.assertTrue(schrift.fremd(t), t)
+        for t in ("", "Größe Ñ ğ ș", "Song 🌍 ❤️", "N\u0303", "10 € – „x“"):
+            self.assertFalse(schrift.fremd(t), t)
+        self.assertTrue(schrift.rechts_nach_links("2025 שיר Remix"))
+        self.assertFalse(schrift.rechts_nach_links("Remix שיר"))
+        self.assertEqual(schrift.fuer("Song", "Jemand"), [])
+
+    @unittest.skipUnless(os.name == "nt", "malt mit Windows")
+    def test_fremde_schriften_malen(self):
+        import schrift
+        for t in ("שיר", "测试歌曲", "เพลงที่", "شِيرٌ", "שיר ארוך " * 40):
+            bilder = schrift.fuer(t, t)
+            self.assertEqual([b[0] for _, b in bilder], [35, 47, 21, 27])
+            for _, b in bilder:
+                breit = b[2] | b[3] << 8
+                self.assertEqual(len(b), 4 + (breit + 1) // 2 * b[0])
+                self.assertLessEqual(breit, schrift.BREIT)
+                self.assertTrue(any(b[4:]))
+        self.assertEqual([schrift.fuer(t, "")[0][1][1] for t in ("שיר", "测试")], [1, 0])
 
     def test_playlist_vom_pc(self):
         import threading

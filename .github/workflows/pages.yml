@@ -17,8 +17,25 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  display:
+    name: Display für den Browser bauen
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ziglang==0.15.2
+      - run: bash tools/build_wasm.sh
+      - run: git diff --quiet -- web/display.wasm || echo "::notice::web/display.wasm im Repository ist älter. Alle Pakete bekommen die frische Fassung, bitte nachziehen."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: display
+          path: web/display.wasm
+          if-no-files-found: error
+
   build:
-    needs: windows     # der Installer gehört mit auf die Projektseite
+    needs: [display, windows]     # der Installer gehört mit auf die Projektseite
     runs-on: ubuntu-latest
     outputs:
       pages: ${{ steps.pages.outputs.on }}
@@ -43,18 +60,17 @@ jobs:
       - name: Werkzeuge installieren
         run: pip install platformio==6.1.18 ziglang==0.15.2
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: display
+          path: web
+      - run: python3 tools/make_assets.py
+
       - name: Tests am PC
         run: bash tests/run.sh
 
       - name: Firmware, Demo und Projektseite bauen
         run: bash tools/build_web.sh site
-
-      - name: Neues Display für web/display.wasm anbieten, falls es veraltet ist
-        if: failure() && hashFiles('site-wasm/display.wasm') != ''
-        uses: actions/upload-artifact@v4
-        with:
-          name: display
-          path: site-wasm/display.wasm
 
       - name: Installer für Windows dazulegen
         uses: actions/download-artifact@v4
@@ -73,6 +89,7 @@ jobs:
         run: echo "on=$(gh api "repos/$GITHUB_REPOSITORY" --jq .has_pages)" >> "$GITHUB_OUTPUT"
 
   windows:
+    needs: display
     name: PC-Programm unter Windows prüfen, Installer bauen
     runs-on: windows-latest
     env:
@@ -84,6 +101,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: display
+          path: web
+      - run: python tools/make_assets.py
       - run: python laptop/tests/test_companion.py
       - run: python laptop/tests/test_trackende.py
       - name: Installer bauen
@@ -100,6 +122,7 @@ jobs:
           if-no-files-found: error
 
   arduino:
+    needs: display
     name: Sketch für die Arduino IDE prüfen
     runs-on: ubuntu-latest
     steps:
@@ -124,6 +147,12 @@ jobs:
           arduino-cli core update-index
           arduino-cli core install esp32:esp32@3.3.12
           python3 tools/make_arduino.py --libs | while read -r lib; do arduino-cli lib install "$lib"; done
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: display
+          path: web
+      - run: python3 tools/make_assets.py
 
       - name: ZIP bauen, entpacken und übersetzen
         run: |

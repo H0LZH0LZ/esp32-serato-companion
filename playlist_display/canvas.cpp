@@ -99,4 +99,11 @@ void Canvas::text(const Font& f, int x, int y, const char* s, Rgb c, float a) {
   }
 }
 
+void Canvas::strip(const Strip& s, int x, int y, Rgb c) {
+  const int from = clip0 > x ? clip0 - x : 0, to = clip1 - x < s.w ? clip1 - x : s.w;
+  for (int j = 0; j < s.h; j++)
+    for (int i = from; i < to; i++)
+      if (const int v = s.alpha(i, j)) blend(x + i, y + j, c, v / 15.f);
+}
+
 }  // namespace sc

@@ -19,6 +19,7 @@ struct View {
   }
   int  lang = 0;            // 0 Englisch, 1 Deutsch, 2 Spanisch (KEY kurz schaltet weiter)
   const uint16_t* cover = nullptr;     // Cover des laufenden Songs, COVER_SIZE im Quadrat
+  const Strips* strips = nullptr;      // fertig gemalte Zeilen vom PC, siehe strips.h
   int  step = 0;            // 0 QR-Code mit playlist.local, 1 QR-Code mit IP-Adresse, 2 Cover oder Equalizer
   uint32_t turned = 0;
   uint32_t at = 0, length = 0;                   // Stelle und Laenge in ms fuer die Textansicht, length 0 = unbekannt

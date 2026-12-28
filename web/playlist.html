@@ -23,7 +23,6 @@ h1{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;hei
 .geraet{border-top:1px solid var(--line)} .geraet summary{display:flex;align-items:center;min-height:48px;font-weight:600;cursor:pointer;list-style:none} .geraet summary::-webkit-details-marker{display:none}
 .geraet summary::after{content:'';flex:none;width:8px;height:8px;margin:0 6px 0 auto;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .2s} .geraet[open] summary::after{transform:rotate(45deg)}
 @media(prefers-reduced-motion:reduce){#nav,#shade{transition:none}}
-@media(max-width:340px){#marke .eq{display:none}}
 /* Hebraeisch und Arabisch laufen von rechts nach links, stehen aber links wie alle anderen */
 #titel,#interpret,li b,li .song span{unicode-bidi:plaintext;text-align:left}
 .stapel{display:grid} .stapel>*{grid-area:1/1} .stapel>[aria-hidden]{visibility:hidden}
@@ -37,17 +36,22 @@ h1{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;hei
 /* Gleiche sichtbare Abstaende zwischen Equalizer, Titel, Interpret und Leiste: Bei Zeilenhoehe 1,3 laesst Raleway ueber den Grossbuchstaben
    und unter der Grundlinie je 0,295 der Schriftgroesse frei. --ft = Titel, --fi = Interpret */
 /* Vollbild ohne Worte: nur der Equalizer */
-#jetzt:fullscreen #marke span{display:none} #jetzt:fullscreen #marke{line-height:1;margin-bottom:calc(var(--fi)*.295)} #jetzt:fullscreen .eq{display:flex;height:1.7em;gap:.2em;margin:0} #jetzt:fullscreen .eq b{width:.3em;border-radius:.1em} #jetzt:fullscreen #interpret{font-size:inherit} #jetzt:fullscreen #kopfzeile,#jetzt:fullscreen #wer{display:block;overflow:hidden;min-width:0} #jetzt:fullscreen #titel,#jetzt:fullscreen #interpret{width:max-content;white-space:nowrap;line-height:1.3;margin:0!important} #jetzt:fullscreen [data-lauf]::after{content:attr(data-lauf);margin-inline-start:var(--luecke)} #jetzt:fullscreen #marke{grid-row:2;font-size:min(1.8vw,4vh)} #jetzt:fullscreen #kopfzeile{grid-row:3;font-size:var(--ft)} #jetzt:fullscreen #wer{grid-row:4;font-size:var(--fi)}
+#jetzt:fullscreen #marke{line-height:1;margin-bottom:calc(var(--fi)*.295)} #jetzt:fullscreen .eq{display:flex;height:1.7em;gap:.2em;margin:0} #jetzt:fullscreen .eq b{width:.3em;border-radius:.1em} #jetzt:fullscreen #interpret{font-size:inherit} #jetzt:fullscreen #kopfzeile,#jetzt:fullscreen #wer{display:block;overflow:hidden;min-width:0} #jetzt:fullscreen #titel,#jetzt:fullscreen #interpret{width:max-content;white-space:nowrap;line-height:1.3;margin:0!important} #jetzt:fullscreen #marke{grid-row:2;font-size:min(1.8vw,4vh)} #jetzt:fullscreen #kopfzeile{grid-row:3;font-size:var(--ft)} #jetzt:fullscreen #wer{grid-row:4;font-size:var(--fi)}
 #jetzt:fullscreen #zeit:not([hidden]){grid-row:5;display:grid;min-width:36vw;grid-template-columns:1fr 1fr;gap:1vh 0;margin-top:calc(var(--ft)*.295);font-size:min(1.8vw,4vh);font-variant-numeric:lining-nums tabular-nums;color:var(--mute)} #zeit i{grid-column:1/-1;height:max(4px,.8vh);border-radius:9px;background:var(--line);overflow:hidden} #zeit b{display:block;height:100%;background:var(--fg)} #zeit span+span{text-align:right}
 #jetzt:fullscreen #still:not([hidden]){grid-area:1/1/-1/-1;place-self:center;width:min(30vw,50vh)} #jetzt:fullscreen #gross{right:16px;bottom:16px} #jetzt:fullscreen.ruhe{cursor:none} #jetzt:fullscreen.ruhe #gross{opacity:0}
 @media(orientation:portrait){#jetzt:fullscreen{--ft:9vw;--fi:5.5vw;grid-template:1fr auto auto auto auto auto 1fr/minmax(0,1fr)} #jetzt:fullscreen>*{grid-column:1} #jetzt:fullscreen #cover,#jetzt:fullscreen #keincover{grid-area:2/1;justify-self:center;width:min(80vw,45vh);margin:0 0 4vh} #jetzt:fullscreen #marke{grid-row:3;font-size:4vw} #jetzt:fullscreen #kopfzeile{grid-row:4} #jetzt:fullscreen #wer{grid-row:5} #jetzt:fullscreen #zeit:not([hidden]){grid-row:6;font-size:4vw}}
 /* Das Board im eingeklappten Bereich "Display" */
 #lcdbox .pcb{position:relative;max-width:680px;margin:0 auto;aspect-ratio:1584/668} #lcdbox{padding:4px 0}
-main{display:grid;gap:clamp(16px,3vw,40px);padding:clamp(16px,2vw,32px) max(16px,3vw) 24px;max-width:2200px;margin:auto}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(16px,3vw,40px);padding:clamp(16px,2vw,32px) max(16px,3vw) 24px;max-width:2200px;margin:auto}
 #jetzt{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--acc);border-radius:var(--rad);padding:clamp(18px,3vw,48px);min-width:0}
 #jetzt p{margin:0;overflow-wrap:anywhere}
+#marke span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} /* nur fuer Vorleseprogramme, der Equalizer sagt alles */
+#marke .eq{display:flex;height:1.3em;gap:3px;margin:0} #marke .eq b{width:4px}
 #marke{color:var(--mute);font-weight:600;font-size:clamp(.95rem,1.4vw,1.6rem)}
-#kopfzeile{font-size:clamp(1.75rem,5vw,6rem)} #titel{font-weight:800;line-height:1.1;margin:.25em 0!important;text-wrap:balance}
+#kopfzeile{font-size:clamp(1.75rem,5vw,6rem)} #titel{font-weight:800;line-height:1.1;margin:.25em 0!important;width:max-content;white-space:nowrap}
+/* wie auf dem Display: Titel in einer Zeile, Interpret in hoechstens zwei; was nicht passt, laeuft durch (laufen) */
+#titelbox,#wer{min-width:0;overflow:hidden} #interpret.eine{width:max-content;white-space:nowrap} [data-lauf]::after{content:attr(data-lauf);margin-inline-start:var(--luecke)}
+li .song b,li .song span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 #interpret{font-size:clamp(1.2rem,2.6vw,3rem);color:var(--mute)}
 ol{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:var(--rad)} ol:empty{display:none}
 ol{container-type:inline-size}
@@ -58,7 +62,7 @@ li .song{min-width:0;overflow-wrap:anywhere;line-height:1.3} li b{font-weight:70
 .cover{display:block;object-fit:cover;border-radius:3px;background:var(--line)} #cover{float:right;width:clamp(96px,14vw,280px);aspect-ratio:1;margin:0 0 8px 16px}
 #jetzt::after{content:'';display:block;clear:both}
 .stern{width:48px;height:48px;padding:0;border:0;border-radius:var(--rad);background:transparent;color:var(--mute);font-size:28px;line-height:1;cursor:pointer} .stern:hover{background:var(--hov)} .stern svg{display:block;width:28px;height:28px;margin:auto;fill:none;stroke:currentColor;stroke-width:2.200;stroke-linejoin:round} .stern[aria-pressed=true]{color:#d99a00} .stern[aria-pressed=true] svg{fill:currentColor}
-.dienste{display:flex;margin-left:-12px} #jetztmehr{clear:both} #jetzt .dienste{margin:4px -10px -8px -12px} #kopfzeile{display:flex;align-items:flex-start;gap:4px} #titel{min-width:0} #titelstern{flex:none;display:flex;align-items:center;height:1.1em;margin:.25em 0} #titelstern .stern{width:44px;height:44px}
+.dienste{display:flex;margin-left:-12px} #jetztmehr{clear:both} #jetzt .dienste{margin:4px -10px -8px -12px} #kopfzeile{display:flex;align-items:flex-start;gap:4px} #titelstern{flex:none;display:flex;align-items:center;height:1.1em;margin:.25em 0} #titelstern .stern{width:44px;height:44px}
 .dienste a{color:var(--mute);display:grid;place-items:center;width:42px;height:44px;border-radius:50%;opacity:.8} .dienste a:hover,.dienste a:focus-visible{color:var(--marke);opacity:1} .dienste a svg{width:20px;height:20px;display:block}
 @container (min-width:620px){li{grid-template-columns:3em 56px 1fr 214px 48px;padding:8px 12px;font-size:18px} li time{order:0;font-size:17px} li .dienste{order:2;grid-column:auto;margin:0}
 .ohne li{grid-template-columns:3em 1fr 214px 48px} .ohne li .song{padding-right:68px} #meineliste li{grid-template-columns:1fr 214px 48px} #meineliste.bild li{grid-template-columns:56px 1fr 214px 48px} #meineliste .dienste,#meineliste.bild .dienste{grid-column:auto}}
@@ -75,7 +79,7 @@ details.auf>summary::after{content:'';width:9px;height:9px;margin:0 8px 0 auto;b
 .hinweis{margin:10px 0!important;font-size:14px;color:var(--mute)} details.auf[open]:not(:last-child){margin-bottom:12px} #tipp{margin-top:0!important} #mit{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
 footer{text-align:center;font-size:12px;color:var(--mute);opacity:.7;padding:8px 16px 24px}
 #weg,#leer{margin:0 0 .5em;color:var(--mute)}
-@media(min-width:1000px){main{grid-template-columns:3fr 2fr;align-items:start}#links{position:sticky;top:96px}}
+@media(min-width:1000px){#kopfzeile{font-size:clamp(1.75rem,3.2vw,5rem)}main{grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:start}#links{position:sticky;top:96px}}
 .nix{display:block;width:56px;height:56px;color:var(--mute);opacity:.6} #jetzt .nix{float:right;width:clamp(96px,14vw,280px);height:auto;margin:0 0 8px 16px}
 </style></head><body>
 <h1><button type="button" id="menuBtn" aria-controls="nav" aria-expanded="false" aria-label="Menü / Menu">☰</button><span data-t="kopf"></span></h1>
@@ -89,7 +93,7 @@ footer{text-align:center;font-size:12px;color:var(--mute);opacity:.7;padding:8px
 <details class="geraet" data-geraet="ios"><summary data-t="startio"></summary><p data-t="startios"></p></details>
 <details class="geraet" data-geraet="pc"><summary data-t="startpc"></summary><p data-t="startpcs"></p></details></section>
 </nav><div id="shade"></div>
-<main><div id="links"><section id="jetzt" aria-live="polite"><img id="cover" class="cover" alt="" hidden><div id="keincover" hidden></div><p id="marke"><span data-t="laeuft"></span><i class="eq" aria-hidden="true"><b></b><b></b><b></b><b></b></i></p><svg id="still" viewBox="0 0 120 120" role="img" hidden><g fill="none" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 46h20l26-24v76L30 74H10z" stroke="currentColor"/><path d="M78 46l28 28M78 74l28-28" stroke="var(--fg)"/></g></svg><div id="kopfzeile"><p id="titel"></p><span id="titelstern"></span></div><div id="wer"><p id="interpret"></p></div><div id="jetztmehr"></div><div id="zeit" aria-hidden="true" hidden><i><b></b></i><span></span><span></span></div><button type="button" id="gross"><svg class="weit" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><svg class="klein" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button></section>
+<main><div id="links"><section id="jetzt" aria-live="polite"><img id="cover" class="cover" alt="" hidden><div id="keincover" hidden></div><p id="marke"><span data-t="laeuft"></span><i class="eq" aria-hidden="true"><b></b><b></b><b></b><b></b></i></p><svg id="still" viewBox="0 0 120 120" role="img" hidden><g fill="none" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 46h20l26-24v76L30 74H10z" stroke="currentColor"/><path d="M78 46l28 28M78 74l28-28" stroke="var(--fg)"/></g></svg><div id="kopfzeile"><div id="titelbox"><p id="titel"></p></div><span id="titelstern"></span></div><div id="wer"><p id="interpret"></p></div><div id="jetztmehr"></div><div id="zeit" aria-hidden="true" hidden><i><b></b></i><span></span><span></span></div><button type="button" id="gross"><svg class="weit" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><svg class="klein" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button></section>
 </div>
 <div><p id="weg" data-t="weg" hidden></p><details id="display" class="auf"><summary data-t="display"></summary><div id="lcdbox"><div class="pcb"><canvas id="lcd" width="320" height="170" role="img" aria-label="Display"></canvas><button type="button" class="cap" data-key="key" aria-label="KEY" title="KEY"></button><button type="button" class="cap" data-key="boot" aria-label="BOOT" title="BOOT"></button></div></div></details><details id="meine" class="auf" hidden><summary id="meinekopf"><span id="meinetitel"></span><button type="button" id="loeschen"></button></summary><ol id="meineliste" class="ohne"></ol>
 <p class="hinweis" data-t="bleiben"></p><div id="mit"><button type="button" class="knopf" id="datei" data-t="datei"></button><a class="knopf" id="mail" data-t="mail"></a></div></details>
@@ -135,7 +139,7 @@ function zeichneMeine(){
 function zeichne(){
   zeichneMeine(); const eq=document.querySelector('.eq'); eq.toggleAttribute('hidden',!daten);
   if(!daten){                         // noch nie verbunden: Platzhalter (Wunsch des Nutzers), ohne Stern und Links
-    if(!$('weg').hidden){$('titel').textContent='Lorem Ipsum (Extended Club Mix)';$('interpret').textContent='The Placeholders';$('keincover').hidden=!bilder;anschmiegen()}
+    if(!$('weg').hidden){$('titel').textContent='Lorem Ipsum (Extended Club Mix)';$('interpret').textContent='The Placeholders';$('keincover').hidden=!bilder;laufen()}
     return}
   const s=daten.laufend; $('marke').hidden=!s;
   $('titel').textContent=s?s.titel||t('ohne'):''; $('still').toggleAttribute('hidden',!!s); $('still').setAttribute('aria-label',t('nichts')); $('interpret').textContent=s?s.interpret:'';
@@ -147,7 +151,7 @@ function zeichne(){
   $('liste').replaceChildren(...daten.gespielt.map(g=>{
     return eintrag(g,el('time','',g.zeit),...(mit?[coverbild(g)]:[]))}));
   zeichneZeit();$('tipp').hidden=!daten.gespielt.length||meine.length>0;
-  anschmiegen();
+  laufen();
   $('leer').hidden=daten.gespielt.length>0;
   if(brett){brett.show(daten);stelle()}
 }
@@ -173,25 +177,22 @@ $('bilder').value=bilder?'an':'aus';
 $('bilder').onchange=e=>{bilder=e.target.value==='an';merke('bilder',e.target.value);zeichne()};
 dunkel.addEventListener('change',darstellung);
 let laeufe=[], laufbild='';
-function laufen(){                    // Vollbild: Schrift bleibt gleich gross, zu lange Zeilen laufen durch wie auf dem Display
-  const z=[$('titel'),$('interpret')],bild=gross()?[innerWidth,innerHeight,...z.map(e=>e.textContent)].join('\n'):'';
+function laufen(){                    // Schrift bleibt gleich gross, zu lange Zeilen laufen durch wie auf dem Display
+  const voll=gross(),z=[$('titel'),$('interpret')],bild=[voll,innerWidth,innerHeight,$('kopfzeile').clientWidth,$('wer').clientWidth,...z.map(e=>e.textContent)].join('\n');
   if(bild===laufbild)return;laufbild=bild;
-  laeufe.forEach(a=>a.cancel());laeufe=[];z.forEach(e=>{delete e.dataset.lauf;e.style.width=e.parentNode.style.direction=''});
-  if(!bild)return;
-  const luecke=innerWidth*.07,wege=z.map(e=>{const w=e.getBoundingClientRect().width;return w>e.parentNode.clientWidth+1?w+luecke:0}),weg=Math.max(...wege);
+  laeufe.forEach(a=>a.cancel());laeufe=[];z.forEach(e=>{delete e.dataset.lauf;e.parentNode.style.direction=''});
+  const wer=z[1];wer.classList.remove('eine');
+  if(voll||wer.offsetHeight>2.5*parseFloat(getComputedStyle(wer).lineHeight))wer.classList.add('eine');
+  const em=parseFloat(getComputedStyle(z[0]).fontSize),luecke=voll?innerWidth*.07:em*1.6,tempo=voll?innerWidth*.05:em*1.1;       // Punkte je Sekunde
+  const wege=z.map((e,i)=>{if(i&&!e.classList.contains('eine'))return 0;const w=e.getBoundingClientRect().width;return w>e.parentNode.clientWidth+1?w+luecke:0}),weg=Math.max(...wege);
   if(!weg)return;
-  const warten=2500,dauer=warten+weg/(innerWidth*.05)*1000;       // beide starten gemeinsam, die kuerzere Zeile wartet am Ende
+  const warten=2500,dauer=warten+weg/tempo*1000;       // beide starten gemeinsam, die kuerzere Zeile wartet am Ende
   z.forEach((e,i)=>{if(!wege[i])return;e.style.setProperty('--luecke',luecke+'px');e.dataset.lauf=e.textContent;
     const rechts=/^[^A-Za-z\u00c0-\u024f]*[\u0590-\u08ff]/.test(e.textContent);       // von rechts nach links: beginnt rechts und laeuft andersherum
     if(rechts)e.parentNode.style.direction='rtl';
     const hin='translateX('+(rechts?'':'-')+wege[i]+'px)';
-    laeufe.push(e.animate([{transform:'none',offset:0},{transform:'none',offset:warten/dauer},{transform:hin,offset:(warten+wege[i]/(innerWidth*.05)*1000)/dauer},{transform:hin,offset:1}],{duration:dauer,iterations:Infinity}))})}
-function anschmiegen(){
-  laufen();if(gross())return;
-  // Titel nur so breit wie seine laengste Zeile, dann steht der Stern direkt daneben
-  const e=$('titel');e.style.width='';const w=document.createRange();w.selectNodeContents(e);
-  const z=[...w.getClientRects()];if(z.length)e.style.width=Math.ceil(Math.max(...z.map(q=>q.right))-e.getBoundingClientRect().left)+1+'px'}
-addEventListener('resize',anschmiegen);document.fonts&&document.fonts.ready.then(anschmiegen);
+    laeufe.push(e.animate([{transform:'none',offset:0},{transform:'none',offset:warten/dauer},{transform:hin,offset:(warten+wege[i]/tempo*1000)/dauer},{transform:hin,offset:1}],{duration:dauer,iterations:Infinity}))})}
+addEventListener('resize',laufen);document.fonts&&document.fonts.ready.then(()=>{laufbild='';laufen()});
 function menue(auf){doc.classList.toggle('navopen',auf);$('menuBtn').textContent=auf?'✕':'☰';$('menuBtn').setAttribute('aria-expanded',auf);if(!auf)$('menuBtn').focus()}
 $('menuBtn').onclick=()=>menue(!doc.classList.contains('navopen')); $('shade').onclick=()=>menue(false);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&doc.classList.contains('navopen'))menue(false)});
@@ -260,7 +261,7 @@ async function wachbleiben(){try{if(gross()&&!document.hidden)wach=await navigat
 $('gross').hidden=!document.fullscreenEnabled;                // das iPhone kennt kein Vollbild
 $('gross').onclick=()=>gross()?document.exitFullscreen():$('jetzt').requestFullscreen().catch(()=>{});
 $('jetzt').addEventListener('mousemove',regung);$('jetzt').addEventListener('touchstart',regung,{passive:true});
-document.addEventListener('fullscreenchange',()=>{regung();wachbleiben();stelle();anschmiegen()});
+document.addEventListener('fullscreenchange',()=>{regung();wachbleiben();stelle();laufen()});
 document.addEventListener('visibilitychange',wachbleiben);
 setInterval(stelle,2000);
 $('display').addEventListener('toggle',brettLaden);brettLaden();

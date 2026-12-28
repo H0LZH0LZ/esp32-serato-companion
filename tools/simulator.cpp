@@ -46,6 +46,7 @@ int main() {
         break;
       case 'P':
         view.now = millis();
+        view.strips = &feed.strips();
         view.show(live ? feed.list().title : "", live ? feed.list().artist : "", view.now);
         {
           static uint16_t pixels[sc::COVER_SIZE * sc::COVER_SIZE];

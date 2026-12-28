@@ -456,6 +456,41 @@ class BildTest(unittest.TestCase):
             self.assertEqual(codes, sorted(codes))      # sonst findet die Suche einzelne Zeichen nicht
             self.assertTrue({0x2013, 0x2019, 0x201E, 0x2026} <= set(codes))
 
+    def test_fremde_schrift(self):
+        def streifen(text, hoch, breit, rtl, zeile):        # kuenstlich: jede Zeile gleich
+            roh = bytes((hoch, rtl, breit & 255, breit >> 8)) + zeile * hoch
+            return b"TXT %08x %d %08x\n" % (zlib.crc32(text.encode()), len(roh), zlib.crc32(roh)) + roh
+        t, pfad = "测试", os.path.join(TMP.name, "streifen")
+        def zeigt(inhalt, *mehr):
+            with open(pfad, "wb") as f:
+                f.write(inhalt)
+            px = bild(t, "B", "song", "streifen", pfad, *mehr)
+            return [px[60 * W + x] >> 11 > 25 for x in range(W)]
+        self.assertEqual(bild(t, "B", "song"), bild("Unknown title", "B", "song"))      # nichts Gemaltes da: sagen, dass etwas fehlt
+        self.assertEqual(bild(t, "B", "song", "de"), bild("Unbekannter Titel", "B", "song", "de"))
+        self.assertEqual([i for i, an in enumerate(zeigt(streifen(t, 47, 40, 0, b"\xff" * 20))) if an and i > 14], list(range(18, 58)))
+        lang = b"\xff" * 50 + b"\0" * 200                     # 500 breit, nur die ersten 100 Punkte hell
+        for rtl, zeile in ((0, lang), (1, lang[::-1])):       # Anfang links oder rechts, laeuft in Leserichtung hinaus
+            hell = [i for i, an in enumerate(zeigt(streifen(t, 47, 500, rtl, zeile))) if an and i > 14]
+            spaeter = [i for i, an in enumerate(zeigt(streifen(t, 47, 500, rtl, zeile), "zeit", "3500")) if an and i > 14]
+            self.assertEqual((hell[0], hell[-1]), (208, 307) if rtl else (18, 117))
+            self.assertEqual((spaeter[0], spaeter[-1]), (240, 307) if rtl else (18, 85))
+
+    def test_fremde_schrift_ueber_usb(self):
+        port = Port()
+        v = anzeige.Verbindung(port)
+        v.hallo()
+        self.assertEqual(v.version, 2)
+        gemalt = [("测试", bytes((h, 0, 9, 0)) + b"\x5a" * 5 * h) for h in (35, 47)]
+        roh = anzeige.daten(liste(1))
+        self.assertTrue(v.abgleichen(roh, gemalt=gemalt))
+        self.assertEqual(len(v.streifen), 2)
+        self.assertFalse(v.abgleichen(roh, gemalt=gemalt))
+        for schlecht in (b"\x23\0\x09\0abc", b"\0\0\0\0\0"):
+            with self.assertRaises(OSError):
+                v._senden("TXT 00000001", schlecht)
+        port.close()
+
     def test_akzente(self):
         for a, b in (("Devoción", "Devocin"), ("Ñ", "N"), ("Größe", "Grösse")):
             self.assertNotEqual(bild(a, ""), bild(b, ""))

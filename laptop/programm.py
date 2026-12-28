@@ -73,9 +73,9 @@ def companion_laufen():
 
 
 def playlist_seite():
-    """Vom Board, wenn der PC in dessen WLAN ist, sonst vom Programm selbst. Beide zeigen dieselbe Seite."""
+    """Immer die vom Programm selbst, auch mit Board: Sie hat grosse Cover, und der PC bleibt im Heimnetz statt im WLAN des Boards."""
     import playlist_lokal
-    return einstellungen.BOARD_SEITE if einstellungen.im_board_wlan() else playlist_lokal.ADRESSE
+    return playlist_lokal.ADRESSE
 
 
 def symbol(w):

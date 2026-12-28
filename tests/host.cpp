@@ -27,10 +27,10 @@ static int stress(const std::string& jpeg) {
   uint32_t seed = 12345, now = 0xFFFF0000u;        // millis() laeuft waehrend des Tests ueber
   auto rnd = [&] { seed ^= seed << 13; seed ^= seed >> 17; return seed ^= seed << 5; };
   auto say = [&](const std::string& s) { std::string a; for (unsigned char c : s) a += feed.push(c, now); return a; };
-  static const char* PARTS[] = {"SC1 ", "SC!", "SC?", "COV ", "00000001 ", "5 ", "60000 ", "-1 ", "4294967296 ", "\n", " ", "ffffffff"};
+  static const char* PARTS[] = {"SC1 ", "SC!", "SC?", "TXT ", "COV ", "00000001 ", "5 ", "60000 ", "-1 ", "4294967296 ", "\n", " ", "ffffffff"};
   for (int round = 0; round < 3000; round++) {
     std::string junk;
-    for (int n = rnd() % 60; n-- > 0;) junk += rnd() % 3 ? std::string(PARTS[rnd() % 12]) : std::string(1, char(rnd()));
+    for (int n = rnd() % 60; n-- > 0;) junk += rnd() % 3 ? std::string(PARTS[rnd() % 13]) : std::string(1, char(rnd()));
     say(junk);
     now += 2001;                                   // Pause: angefangene Uebertragung verfaellt
     const std::string body = "T" + std::to_string(round) + "\nI\nnull\n[]";
@@ -69,6 +69,12 @@ static int stress(const std::string& jpeg) {
     v.length = rnd() % 2 ? 1 + rnd() % 300000 : 0;
     v.tone = rnd() % 4;
     v.step = rnd() % 3;
+    const int h = rnd() % 2 ? 21 + 14 * int(rnd() % 2) : 1 + int(rnd() % 60), w = 1 + int(rnd() % 700);
+    std::string body = {char(h), char(rnd()), char(w), char(w >> 8)}, head(60, 0);
+    for (int n = (w + 1) / 2 * h; n-- > 0;) body += char(rnd());
+    head.resize(size_t(snprintf(&head[0], 60, "TXT %08lx %u %08lx\n", (unsigned long)sc::crc32(rnd() % 2 ? v.title : v.artist), unsigned(body.size()), (unsigned long)sc::crc32(body))));
+    if (say(head) != "+\n" || say(body).find("OK") == std::string::npos) { printf("Streifen %d\n", round); return 1; }
+    v.strips = &feed.strips();
     sc::draw(guarded + 1000, v);
   }
   for (int i = 0; i < 1000; i++) if (guarded[i] != 0xBEEF || guarded[sc::W * sc::H + 1000 + i] != 0xBEEF) { printf("Rand\n"); return 1; }
@@ -149,6 +155,7 @@ int main(int argc, char** argv) {
     const std::string text = readFile(argv[3]);
     const size_t n = text.find('\n');
     sc::View v;
+    static sc::Feed strips;
     v.title  = text.substr(0, n);
     v.artist = n == std::string::npos ? "" : text.substr(n + 1);
     for (int i = 4; i < argc; i++) { if (!strcmp(argv[i], "de")) v.lang = 1; if (!strcmp(argv[i], "es")) v.lang = 2; if (!strcmp(argv[i], "song")) v.mode = sc::View::TEXT;
@@ -156,6 +163,7 @@ int main(int argc, char** argv) {
      
       if (!strcmp(argv[i], "ip")) v.step = 1;
       if (!strcmp(argv[i], "stelle") && i + 2 < argc) { v.at = uint32_t(atoi(argv[i + 1])); v.length = uint32_t(atoi(argv[i + 2])); i += 2; }
+      if (!strcmp(argv[i], "streifen") && i + 1 < argc) { for (unsigned char b : readFile(argv[++i])) strips.push(b, 0); v.strips = &strips.strips(); }
       if (!strcmp(argv[i], "platzhalter")) v.step = 2;
       if (!strcmp(argv[i], "hell")) v.tone = 2; if (!strcmp(argv[i], "grau")) v.tone = 1;
       if (!strcmp(argv[i], "zeit") && i + 1 < argc) v.now = uint32_t(atoi(argv[++i]));

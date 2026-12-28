@@ -1,4 +1,4 @@
-"""Die Playlist-Seite vom PC, falls kein Board da ist: dieselbe Seite wie am Handy (web/playlist.html), dieselbe Schnittstelle.
+"""Die Playlist-Seite vom PC, mit und ohne Board: dieselbe Seite wie am Handy (web/playlist.html), dieselbe Schnittstelle.
 
 Nur auf diesem PC erreichbar (127.0.0.1), nicht im WLAN. Laeuft im Programm mit und kostet nur Zeit, solange die Seite offen ist."""
 import json

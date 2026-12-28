@@ -5,6 +5,7 @@
 #include <utility>
 #include <vector>
 #include "config.h"
+#include "feed.h"
 #include "fonts.h"
 #include "qr_codes.h"
 
@@ -15,7 +16,8 @@ namespace {
 struct Theme { Rgb back, fore, soft; };
 constexpr Theme DARK = {{0x11, 0x11, 0x11}, {255, 255, 255}, {0xC4, 0xC4, 0xC4}}, LIGHT = {{255, 255, 255}, {0x11, 0x11, 0x11}, {0x44, 0x44, 0x44}},
                 GREY = {{0x48, 0x48, 0x48}, {255, 255, 255}, {0xDC, 0xDC, 0xDC}};
-Theme look = DARK;                               // gilt fuer das Bild, das draw() gerade malt
+Theme look = DARK;                               // beide gelten fuer das Bild, das draw() gerade malt
+const Strips* strips = nullptr;
 
 // Zeichen ohne Vorlage (z. B. Emojis) weglassen, Leerraum zusammenfassen
 std::string printable(const Font& f, const std::string& s) {
@@ -69,14 +71,35 @@ bool wrap(const Canvas& c, const Font& f, std::string s, int w, size_t max, std:
 struct Block {
   std::vector<std::string> lines;
   const Font* font = nullptr;
+  const Strip* strip = nullptr;                  // statt der Zeile: vom PC gemalt
   bool runs = false;
   int height() const { return int(lines.size()) * (font ? font->height : 0); }
 };
+
+// Neueste zuerst; height 0: egal wie hoch
+const Strip* painted(const std::string& s, int height) {
+  if (!strips || strips->empty() || s.empty()) return nullptr;
+  const uint32_t text = crc32(s);
+  for (auto i = strips->rbegin(); i != strips->rend(); ++i) if (i->text == text && (!height || i->h == height)) return &*i;
+  return nullptr;
+}
+
+bool visible(const std::string& s) { return painted(s, 0) || !printable(FONT_L, s).empty(); }
 
 // Der Reihe nach versuchen: Schrift und Zeilenzahl. Laufen tut er in der ersten Schrift.
 Block fit(const Canvas& c, const std::string& s, int w, std::initializer_list<std::pair<const Font*, int>> tries) {
   Block b;
   if (s.empty()) return b;
+  for (const auto& t : tries) {
+    const Strip* p = painted(s, t.first->height);
+    if (!p || (b.strip && p->w > w)) continue;   // passt keiner, laeuft der erste
+    b.strip = p;
+    b.font = t.first;
+    b.runs = p->w > w;
+    b.lines.assign(1, "");
+    if (!b.runs) break;
+  }
+  if (b.strip) return b;
   for (const auto& t : tries) {
     b.font = t.first;
     if (wrap(c, *b.font, printable(*b.font, s), w, size_t(t.second), b.lines)) return b;
@@ -90,7 +113,7 @@ Block fit(const Canvas& c, const std::string& s, int w, std::initializer_list<st
 constexpr uint32_t WAIT = 2500, SPEED = 32;       // ms Pause vor jeder Runde, Punkte je Sekunde
 constexpr int GAP = 48;
 
-int roundOf(const Canvas& c, const Block& b) { return b.runs ? width(c, *b.font, b.lines[0]) + GAP : 0; }
+int roundOf(const Canvas& c, const Block& b) { return b.runs ? (b.strip ? b.strip->w : width(c, *b.font, b.lines[0])) + GAP : 0; }
 
 // longest: Laenge der laengsten Runde. Titel und Interpret starten gemeinsam, der kuerzere wartet am Ende
 int put(Canvas& c, const Block& b, int x, int y, int w, Rgb color, uint32_t age, int longest) {
@@ -101,12 +124,21 @@ int put(Canvas& c, const Block& b, int x, int y, int w, Rgb color, uint32_t age,
     if (shift >= round) shift = 0;               // schon wieder am Anfang
     c.clip0 = x;
     c.clip1 = x + w;
-    c.text(*b.font, x - shift, y, b.lines[0].c_str(), color);
-    c.text(*b.font, x - shift + round, y, b.lines[0].c_str(), color);
+    if (b.strip && b.strip->rtl) {               // Anfang rechts, laeuft nach rechts hinaus
+      c.strip(*b.strip, x + w - b.strip->w + shift, y, color);
+      c.strip(*b.strip, x + w - b.strip->w + shift - round, y, color);
+    } else if (b.strip) {
+      c.strip(*b.strip, x - shift, y, color);
+      c.strip(*b.strip, x - shift + round, y, color);
+    } else {
+      c.text(*b.font, x - shift, y, b.lines[0].c_str(), color);
+      c.text(*b.font, x - shift + round, y, b.lines[0].c_str(), color);
+    }
     c.clip0 = 0;
     c.clip1 = W;
     return y + b.font->height;
   }
+  if (b.strip) { c.strip(*b.strip, x, y, color); return y + b.font->height; }
   for (const auto& s : b.lines) { c.text(*b.font, x, y, s.c_str(), color); y += b.font->height; }
   return y;
 }
@@ -177,16 +209,20 @@ Motion pair(Canvas& c, const Block& title, const Block& artist, int x, int w, in
 }  // namespace
 
 Motion draw(uint16_t* picture, const View& v) {
+  strips = v.strips;
   look = v.white() ? LIGHT : v.grey() ? GREY : DARK;
   Canvas c(picture);
   c.fill(0, 0, W, H, look.back);
   const uint32_t age = v.now - v.since;
-  const bool none = printable(FONT_L, v.title).empty() && printable(FONT_L, v.artist).empty();
+  // Titel nur aus Zeichen, die hier niemand malen kann: sagen, dass da einer waere
+  static const char* const UNKNOWN[3] = {"Unknown title", "Unbekannter Titel", "Título desconocido"};
+  const std::string name = v.title.find_first_not_of(" \t") == std::string::npos || visible(v.title) ? v.title : UNKNOWN[v.lang % 3];
+  const bool none = !visible(name) && !visible(v.artist);
   if (v.mode == View::TEXT) {                                  // nur der laufende Song, auch von weitem lesbar
     if (none) { drawSilence(c); return Motion::None; }
     const int x = 18, w = W - x - 12;
     if (v.length) drawTime(c, v, x, w);
-    return pair(c, fit(c, v.title, w, {{&FONT_XL, 1}}), fit(c, v.artist, w, {{&FONT_L, 1}, {&FONT_M, 1}}), x, w, v.length ? H - 42 : H, 4, age);
+    return pair(c, fit(c, name, w, {{&FONT_XL, 1}}), fit(c, v.artist, w, {{&FONT_L, 1}, {&FONT_M, 1}}), x, w, v.length ? H - 42 : H, 4, age);
   }
 
   // Links QR-Code oder Cover im selben Feld, damit der Text beim Wechsel nicht springt.
@@ -220,7 +256,7 @@ Motion draw(uint16_t* picture, const View& v) {
   static const char* const NOTES[3][3] = {{"Automatic", "Automatisch", "Automático"}, {"QR code", "QR-Code", "Código QR"}, {"Album cover", "Albumcover", "Portada"}};
   if (v.noted) c.text(FONT_S, x - 6, foot, NOTES[v.mode % 3][v.lang], look.fore);
   else c.text(FONT_S, x - 6, foot, v.step == 1 ? "http://" AP_ADDRESS "/" : "http://" AP_HOST ".local/", look.soft);
-  const std::string title = none ? "Playlist" : v.title;
+  const std::string title = none ? "Playlist" : name;
   const std::string artist = none ? (v.lang == 1 ? "Code scannen" : v.lang == 2 ? "Escanea el código" : "Scan the code") : v.artist;
   const Motion m = pair(c, fit(c, title, w, {{&FONT_XM, 1}}), fit(c, artist, w, {{&FONT_M, 1}, {&FONT_S, 2}}), x, w, foot, 2, age);
   return dance && m == Motion::None ? Motion::Rest : m;       // weiterzeichnen, ohne den Wechsel aufzuhalten

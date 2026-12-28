@@ -54,6 +54,7 @@ EXPORT(frame) const uint32_t* frame_(double at) {
   const uint32_t now = uint32_t(at);
   const bool live = feed.live(now, PC_LOST_MS);
   view.now = now;
+  view.strips = &feed.strips();
   view.show(live ? feed.list().title : "", live ? feed.list().artist : "", now);
   static std::string shown;
   const std::string id = live ? feed.list().cover() : "";

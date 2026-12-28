@@ -1,12 +1,13 @@
 """Schickt die Liste per USB an das ESP32-Display. Ohne Zusatzpakete, nur Windows.
 
 Protokoll, jede Zeile endet mit \\n:
-  PC  SC?                 ESP  SERATO-COMPANION 1
+  PC  SC?                 ESP  SERATO-COMPANION 2
   PC  SC! (alle paar s)   ESP  HAVE <crc32 der letzten Liste>
       oder SC! <Stelle ms> <Laenge ms> <1 laeuft, 0 steht>, fuer die Zeitanzeige
   PC  SC1 <laenge> <crc>  ESP  +  (nach der Zeile und nach je 1024 Byte)
   PC  <daten>             ESP  OK oder ERR
   PC  COV <kennung> <laenge> <crc>, dann ebenso: ein Cover (JPEG)
+  PC  TXT <crc des Textes> <laenge> <crc>, dann ebenso: Titel oder Interpret in fremder Schrift, gemalt (schrift.py); ab Version 2
 Daten: Titel, Interpret, laufender Song als JSON, gespielte Songs als JSON, je eine Zeile.
 Gaeste koennen darueber nichts senden: Der ESP antwortet nur auf den PC.
 """
@@ -17,15 +18,21 @@ import threading
 import time
 import zlib
 
+import schrift
+
 BLOCK = 1024
 MAX_DATEN = 60000
 MAX_COVER = 250             # so viele der neuesten Songs bekommen ein Cover
+STREIFEN = 8                # so viele gemalte Zeilen behaelt der ESP (Feed::STRIPS in feed.h)
 PLATZ = 250                 # so viele Cover behaelt der ESP, die aeltesten fallen heraus (COVERS in config.h)
+
+
+def zeile(t):
+    return re.sub(r"\s+", " ", t)
 
 
 def daten(liste):
     """Fuer_gaeste()-Liste -> Bytes. Zu lange Listen verlieren die aeltesten Songs."""
-    zeile = lambda t: re.sub(r"\s+", " ", t)
     lauf, alt = liste["laufend"], list(liste["gespielt"])
     kompakt = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":"))
     kopf = (zeile(lauf["titel"]) if lauf else "", zeile(lauf["interpret"]) if lauf else "", kompakt(lauf))
@@ -42,6 +49,8 @@ class Verbindung:
     def __init__(self, port):
         self.port = port
         self.cover = []             # was der ESP schon hat, in seiner Reihenfolge
+        self.streifen = []
+        self.version = 1
 
     def _antwort(self, *erwartet):
         for _ in range(50):         # Startmeldungen des ESP ueberlesen
@@ -54,14 +63,20 @@ class Verbindung:
 
     def hallo(self):
         self.port.write(b"\nSC?\n")
-        self._antwort("SERATO-COMPANION")
+        self.version = int((self._antwort("SERATO-COMPANION").split() + ["1"])[1])
 
-    def abgleichen(self, roh, cover=(), bild=lambda kennung: None, stelle=None):
+    def abgleichen(self, roh, cover=(), bild=lambda kennung: None, stelle=None, gemalt=()):
         """Lebenszeichen, dann schicken, was dem ESP fehlt: erst Cover, dann die Liste."""
         self.port.write(b"SC! %d %d %d\n" % (stelle[0] * 1000, stelle[1] * 1000, stelle[2]) if stelle else b"SC!\n")
         stand = self._antwort("HAVE").split()[-1]
         if stand == "none":
             self.cover.clear()      # ESP wurde neu gestartet
+            self.streifen.clear()
+        for text, bild_ in gemalt if self.version > 1 else ():
+            was = text, bild_[0]    # Text und Hoehe
+            if was not in self.streifen:
+                self._senden(f"TXT {zlib.crc32(text.encode()):08x}", bild_)
+                self.streifen = (self.streifen + [was])[-STREIFEN:]
         for kennung in [k for k in reversed(dict.fromkeys(cover)) if k not in self.cover]:
             jpeg = bild(kennung)
             if jpeg:
@@ -252,7 +267,8 @@ class Anzeige:
             while True:
                 l = self.hole()
                 songs = ([l["laufend"]] if l["laufend"] else []) + l["gespielt"]
-                v.abgleichen(daten(l), [s["cover"] for s in songs[:MAX_COVER] if s["cover"]], self.bild, self.stelle())
+                v.abgleichen(daten(l), [s["cover"] for s in songs[:MAX_COVER] if s["cover"]], self.bild, self.stelle(),
+                             schrift.fuer(zeile(l["laufend"]["titel"]), zeile(l["laufend"]["interpret"])) if l["laufend"] else ())
                 time.sleep(2)
         except Exception as e:  # abgezogen, belegt, falsches Board: spaeter wieder versuchen
             return "unser" if self.verbunden else "belegt" if port is None and isinstance(e, PermissionError) else "fremd"

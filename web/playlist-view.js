@@ -13,10 +13,31 @@
   for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) { c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; } table[n] = c >>> 0; }
   function crc(b) { var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) { c = table[(c ^ b[i]) & 255] ^ (c >>> 8); } return ((c ^ 0xFFFFFFFF) >>> 0).toString(16).padStart(8, '0'); }
   var bytes = function (s) { return new TextEncoder().encode(s); };
+  /* Titel in Schriften, die das Board nicht hat, malt der Browser und schickt sie als Bild. Gleiche Regeln wie laptop/schrift.py */
+  var foreign = function (s) { return /[\p{L}\p{M}]/u.test(s.normalize('NFC').replace(/[\u0000-\u017F\u0218-\u021B\u1E9E\uFE0F]/g, '')); };
+  var pad = null;
+  function strip(s, size, high, base) {
+    var rtl = /^[^\p{L}]*[\p{Script=Hebrew}\p{Script=Arabic}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}]/u.test(s), m, up, down, w;
+    s = s.normalize('NFC').replace(/[\p{So}\p{Sk}\p{Cn}\p{Co}\p{Cs}\p{Cc}\uFE0F]/gu, '').replace(/\s+/g, ' ').trim();
+    pad = pad || document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    function set() { pad.font = '700 ' + size + 'px Raleway,"Segoe UI",system-ui,sans-serif'; pad.direction = rtl ? 'rtl' : 'ltr'; pad.textAlign = 'left'; pad.fillStyle = '#fff'; }
+    for (var i = 0; i < 6; i++) {                 // manche Schriften sind höher als Latein: dann etwas kleiner
+      set(); m = pad.measureText(s); up = Math.ceil(m.actualBoundingBoxAscent); down = Math.ceil(m.actualBoundingBoxDescent);
+      if (up + down <= high) { break; }
+      size = Math.min(size - 1, Math.floor(size * high / (up + down)));
+    }
+    while ((w = Math.ceil(pad.measureText(s).width) + 4) > 1600) { s = Array.from(s).slice(0, -4).join('').trim() + '…'; }
+    pad.canvas.width = w; pad.canvas.height = high; set();
+    pad.fillText(s, 1, Math.max(up, Math.min(base, high - down)));
+    var p = pad.getImageData(0, 0, w, high).data, row = (w + 1) >> 1, b = new Uint8Array(4 + row * high);
+    b.set([high, rtl ? 1 : 0, w & 255, w >> 8]);
+    for (var y = 0; y < high; y++) { for (var x = 0; x < w; x++) { b[4 + y * row + (x >> 1)] |= (p[(y * w + x) * 4 + 3] >> 4) << (x & 1 ? 0 : 4); } }
+    return b;
+  }
   var id = function (i) { return 'c0ffee' + String(i % SONGS.length).padStart(2, '0'); };      // erfundene Kennung, Datei in demo/cover/
 
   window.PlaylistView = function (cv, o) {
-    var self = this, ctx = cv.getContext('2d'), ex = null, number = 5, since = Date.now() - 83000, cable = true, sent = {}, lastAlive = 0, place = null, placed = 0;
+    var self = this, ctx = cv.getContext('2d'), ex = null, number = 5, since = Date.now() - 83000, cable = true, sent = {}, lastAlive = 0, place = null, placed = 0, painted = [];
     o = o || {};
     cv.width = 320; cv.height = 170;
     function text(p) { var u = new Uint8Array(ex.memory.buffer), e = p; while (u[e]) { e++; } return new TextDecoder().decode(u.slice(p, e)); }
@@ -68,7 +89,15 @@
     self.show = function (data) {
       var now = data.laufend, name = now && now.cover;
       function send(head, b) { usb(bytes(head + b.length + ' ' + crc(b) + '\n')); usb(b); }
-      function songs() { alive(); send('SC1 ', bytes([now ? now.titel : '', now ? now.interpret : '', JSON.stringify(now), JSON.stringify(data.gespielt)].join('\n'))); }
+      function paint(s, sizes) {                  // Größe, Höhe, Grundlinie wie in playlist_display/fonts.h
+        if (!s || !foreign(s) || painted.indexOf(s) >= 0) { return; }
+        sizes.forEach(function (z) { send('TXT ' + crc(bytes(s)) + ' ', strip(s, z[0], z[1], z[2])); });
+        painted = painted.concat(s).slice(-4);    // je zwei Bilder, das Board behält acht
+      }
+      function songs() {
+        if (now) { paint(now.titel, [[30, 35, 28], [40, 47, 38]]); paint(now.interpret, [[18, 21, 17], [23, 27, 22]]); }
+        alive(); send('SC1 ', bytes([now ? now.titel : '', now ? now.interpret : '', JSON.stringify(now), JSON.stringify(data.gespielt)].join('\n')));
+      }
       songs();
       if (!name || sent[name]) { return; }
       sent[name] = 1;

@@ -1,6 +1,7 @@
 #include "feed.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <utility>
 
 namespace sc {
 
@@ -50,7 +51,7 @@ std::string Feed::push(uint8_t c, uint32_t now) {
 }
 
 std::string Feed::command(uint32_t now) {
-  if (line_ == "SC?") return "SERATO-COMPANION 1\n";
+  if (line_ == "SC?") return "SERATO-COMPANION 2\n";      // 2: versteht TXT
   if (line_ == "SC!" || line_.compare(0, 4, "SC! ") == 0) {
     unsigned long at = 0, length = 0, runs = 0;
     if (sscanf(line_.c_str() + 3, "%lu %lu %lu", &at, &length, &runs) == 3 && length && length < 86400000ul) {
@@ -68,10 +69,12 @@ std::string Feed::command(uint32_t now) {
     return has_ ? s : "HAVE none\n";
   }
   const bool cover = line_.compare(0, 4, "COV ") == 0;
-  if (cover || line_.compare(0, 4, "SC1 ") == 0) {
+  const bool strip = line_.compare(0, 4, "TXT ") == 0;
+  if (cover || strip || line_.compare(0, 4, "SC1 ") == 0) {
     size_t from = 4;
     coverId_.clear();
-    if (cover) {
+    strip_ = strip;
+    if (cover || strip) {
       coverId_ = line_.substr(4, 8);
       if (coverId_.find_first_not_of("0123456789abcdef") != std::string::npos || line_.size() < 14 || line_[12] != ' ') return "ERR\n";
       from = 13;
@@ -105,8 +108,24 @@ bool Feed::takeCover(std::string& id, std::string& jpeg) {
   return true;
 }
 
+// Hoehe, 1 = von rechts nach links, Breite (2 Byte, klein zuerst), dann die Punkte
+bool Feed::acceptStrip() {
+  if (data_.size() < 5) return false;
+  Strip s;
+  s.text = uint32_t(strtoul(coverId_.c_str(), nullptr, 16));
+  s.h = uint8_t(data_[0]);
+  s.rtl = data_[1] & 1;
+  s.w = uint16_t(uint8_t(data_[2]) | uint8_t(data_[3]) << 8);
+  if (!s.w || !s.h || data_.size() != 4 + size_t((s.w + 1) >> 1) * s.h) return false;
+  s.bits = data_.substr(4);
+  strips_.push_back(std::move(s));
+  if (strips_.size() > STRIPS) strips_.pop_front();
+  return true;
+}
+
 bool Feed::accept() {
   if (crc32(data_) != wanted_) return false;
+  if (strip_) return acceptStrip();
   if (!coverId_.empty()) {
     coverDone_ = coverId_;
     cover_.swap(data_);

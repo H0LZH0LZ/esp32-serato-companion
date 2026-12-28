@@ -2,6 +2,7 @@
 #pragma once
 #include <stdint.h>
 #include <string>
+#include "strips.h"
 
 namespace sc {
 
@@ -16,7 +17,7 @@ struct Playlist {
 
 class Feed {
 public:
-  static constexpr size_t MAX = 60000, MAX_COVER = 30000, BLOCK = 1024;
+  static constexpr size_t MAX = 60000, MAX_COVER = 30000, STRIPS = 8, BLOCK = 1024;
   // Ein Byte vom PC; liefert die Antwort oder "" . changed() ist danach einmal wahr, wenn eine neue Liste da ist.
   std::string push(uint8_t c, uint32_t now);
   bool changed() { const bool c = changed_; changed_ = false; return c; }
@@ -25,6 +26,7 @@ public:
   bool idle() const { return !left_ && line_.empty(); }      // zwischen zwei Nachrichten
   bool live(uint32_t now, uint32_t timeout) const { return seen_ && now - lastSeen_ < timeout; }
   const Playlist& list() const { return list_; }
+  const Strips& strips() const { return strips_; }           // die letzten STRIPS Stueck
   // Stelle und Laenge des laufenden Songs in ms; zaehlt zwischen zwei Meldungen selbst weiter. false = unbekannt
   bool time(uint32_t now, uint32_t& at, uint32_t& length) const;
   bool runs() const { return runs_; }
@@ -32,7 +34,10 @@ public:
 private:
   std::string command(uint32_t now);
   bool        accept();
+  bool        acceptStrip();
   Playlist    list_;
+  Strips      strips_;
+  bool        strip_ = false;                    // gerade kommt ein Streifen, sonst Cover oder Liste
   std::string line_, data_, coverId_, coverDone_, cover_;
   uint32_t    crc_ = 0, wanted_ = 0, lastByte_ = 0, lastSeen_ = 0;
   size_t      left_ = 0;

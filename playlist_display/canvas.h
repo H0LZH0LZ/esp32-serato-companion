@@ -3,6 +3,7 @@
 #include <math.h>
 #include <stddef.h>
 #include <stdint.h>
+#include "strips.h"
 
 namespace sc {
 
@@ -53,6 +54,7 @@ struct Canvas {
   void line(float x0, float y0, float x1, float y1, float width, Rgb c, float a = 1);
   int  textWidth(const Font& f, const char* s) const;
   void text(const Font& f, int x, int y, const char* s, Rgb c, float a = 1);   // y = Oberkante
+  void strip(const Strip& s, int x, int y, Rgb c);
 };
 
 // Abstand des Punktes zur Strecke

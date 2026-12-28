@@ -257,6 +257,7 @@ void loop() {
     p.end();
     redraw = true;
   }
+  view.strips = &feed.strips();
   uint32_t at = 0, length = 0;
   if (!live || !feed.time(now, at, length)) length = 0;
   xSemaphoreTake(mutex, portMAX_DELAY);

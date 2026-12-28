@@ -58,7 +58,7 @@ Si el programa auxiliar ya está en marcha, **ciérralo** antes con el icono jun
 - **Invitados:** escanear el código QR y conectarse. La playlist se abre sola; en algunos móviles, solo tras tocar «Iniciar sesión en la red».
 - **¿La playlist no se abre sola?** Escribe `http://playlist.local/` o `http://192.168.4.1/` en el navegador; ambas se alternan junto al código QR.
 - **Favoritas:** toca la estrella. La placa recuerda las favoritas de cada móvil, también hasta la noche siguiente. Para ello guarda solo una huella del identificador wifi. Si un móvil cambia su dirección wifi privada, empieza de cero. Se pueden llevar como archivo o correo, con enlaces a Spotify, Deezer, Apple Music, YouTube Music y Amazon Music. Los mismos enlaces aparecen como logos junto a cada canción y necesitan internet en el móvil.
-- **Segunda pantalla:** el icono abajo a la derecha en «Sonando ahora» muestra portada, título, progreso y tiempo restante a pantalla completa. Se cierra con Esc. En el iPhone no funciona.
+- **Segunda pantalla:** el icono abajo a la derecha en la canción actual muestra portada, título, progreso y tiempo restante a pantalla completa. Se cierra con Esc. En el iPhone no funciona.
 - **Pantalla de inicio:** el menú ☰ de la página explica en «Añadir a la pantalla de inicio» cómo poner el icono en un iPhone o Android. Solo funciona en la wifi de la placa.
 - **BOOT corto:** vista siguiente: alternando, código QR con título, portada con título, solo el título en grande con avance y tiempo restante
 - **KEY largo o doble:** fondo negro, gris, blanco y vuelta pasando por gris. Sobre negro y gris, el código QR es blanco. Si un móvil antiguo no lo lee, usa el fondo blanco.

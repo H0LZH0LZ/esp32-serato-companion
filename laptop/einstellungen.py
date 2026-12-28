@@ -33,7 +33,6 @@ TEXTE = {
 SPRACHEN = [("", None), ("de", "Deutsch"), ("en", "English"), ("es", "Español")]
 WARNUNGEN, PAUSEN = [10, 15, 20, 30, 45, 60], [1, 2, 3, 5, 10, 15, 30]
 SEITE = "https://h0lzh0lz.github.io/esp32-serato-companion/{}?lang={}"
-BOARD_SEITE = "http://192.168.4.1/"             # AP_ADDRESS in playlist_display/config.h
 # Kennungen der Menuepunkte. Zahlenwerte stecken in der Kennung selbst: 100 + Sekunden, 2000 + Minuten mal 10
 INTERNET, RING, ZEICHEN, STANDBY, HILFE, ENDE, PLAYLIST, SPRACHE, WARNUNG, PAUSE, DISPLAY = 1, 2, 3, 4, 5, 6, 7, 10, 100, 2000, 60000
 
@@ -132,15 +131,6 @@ class Punkt:
     haken: bool = False
     grau: bool = False
     unter: list = None
-
-
-def im_board_wlan():
-    """Hat der PC eine Adresse aus dem WLAN des Boards? Nur dann ist dessen Seite erreichbar."""
-    import socket
-    try:
-        return any(a.startswith(BOARD_SEITE.split("/")[2].rsplit(".", 1)[0] + ".") for a in socket.gethostbyname_ex(socket.gethostname())[2])
-    except OSError:
-        return False
 
 
 def menue(e, stand, ports, sprache, version=""):
