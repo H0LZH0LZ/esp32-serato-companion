@@ -58,6 +58,7 @@ If the helper program is already running, first **quit** it with the icon next t
 - **Guests:** scan the QR code and join. The playlist opens by itself, on some phones only after tapping "Sign in to network".
 - **Playlist does not open by itself?** Type `http://playlist.local/` or `http://192.168.4.1/` into the browser, both are shown in turn next to the QR code.
 - **Favorites:** tap the star. The board remembers the favorites per phone, also until the next evening. It stores only a fingerprint of the Wi-Fi identifier. If a phone changes its private Wi-Fi address, it starts afresh. They can be taken along as a file or e-mail, with links to Spotify, YouTube Music, Apple Music, Deezer and Amazon Music. The same links are shown as logos next to every track and need internet on the phone.
+- **Second screen:** The icon at the bottom right of “Now playing” shows cover, title, progress and time left in full screen. Esc ends it. Not available on the iPhone.
 - **Home screen:** the ☰ menu of the page explains under "Add to home screen" how to put the icon on an iPhone or Android phone. It only works on the board's Wi-Fi.
 - **BOOT, short press:** next view: changing automatically, QR code with title, album cover with title, only the title in large letters with progress and time left
 - **KEY, long press or double click:** black, grey, white and back via grey. On black and grey the QR code is white. If an older phone cannot read it, use white.

@@ -58,6 +58,7 @@ Läuft das Hilfsprogramm schon, es zuerst über das Symbol neben der Uhr **beend
 - **Gäste:** QR-Code scannen und verbinden. Die Playlist öffnet sich von selbst, bei manchen Handys erst nach einem Tipp auf „Im Netzwerk anmelden“.
 - **Playlist öffnet sich nicht von selbst?** Im Browser `http://playlist.local/` oder `http://192.168.4.1/` eintippen, beides steht im Wechsel neben dem QR-Code.
 - **Favoriten:** Stern antippen. Das Board merkt sich die Favoriten je Handy, auch bis zum nächsten Abend. Dafür speichert es nur einen Fingerabdruck der WLAN-Kennung. Wechselt ein Handy seine private WLAN-Adresse, beginnt es von vorn. Als Datei oder E-Mail lassen sie sich mitnehmen, mit Links zu Spotify, YouTube Music, Apple Music, Deezer und Amazon Music. Die gleichen Links stehen als Logos bei jedem Song, dafür braucht das Handy Internet.
+- **Zweiter Bildschirm:** Das Symbol unten rechts bei „Läuft gerade“ zeigt Cover, Titel, Fortschritt und Restzeit im Vollbild. Esc beendet es. Das iPhone kann das nicht.
 - **Startbildschirm:** Im Menü ☰ der Seite steht unter „Zum Startbildschirm“, wie das Symbol auf iPhone oder Android kommt. Es funktioniert nur im WLAN des Boards.
 - **BOOT kurz:** nächste Ansicht: automatisch im Wechsel, QR-Code mit Titel, Albumcover mit Titel, nur der Titel in groß mit Fortschritt und Restzeit
 - **KEY lang oder doppelt:** Hintergrund schwarz, grau, weiß und über Grau zurück. Auf Schwarz und Grau ist der QR-Code weiß. Liest ein älteres Handy ihn nicht, hilft Weiß.

@@ -23,6 +23,15 @@ h1{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;hei
 .geraet{border-top:1px solid var(--line)} .geraet summary{display:flex;align-items:center;min-height:48px;font-weight:600;cursor:pointer;list-style:none} .geraet summary::-webkit-details-marker{display:none}
 .geraet summary::after{content:'';flex:none;width:8px;height:8px;margin:0 6px 0 auto;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .2s} .geraet[open] summary::after{transform:rotate(45deg)}
 @media(prefers-reduced-motion:reduce){#nav,#shade{transition:none}}
+/* Vollbild: nur der laufende Song, zum Beispiel auf einem zweiten Bildschirm */
+#jetzt{position:relative} #gross{position:absolute;right:calc(clamp(18px,3vw,48px) - 12px);bottom:calc(clamp(18px,3vw,48px) - 8px);display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:var(--rad);background:transparent;color:var(--mute);cursor:pointer} #gross:hover{background:var(--hov);color:var(--fg)} #gross svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#zeit{display:none} #gross .klein,#jetzt:fullscreen .weit{display:none} #jetzt:fullscreen .klein{display:block}
+#jetzt:fullscreen{display:grid;grid-template:1fr auto auto auto 1fr/auto minmax(0,1fr);padding:4vw 5vw;border:0;border-radius:0} #jetzt:fullscreen::after,#jetzt:fullscreen #jetztmehr,#jetzt:fullscreen #titelstern{display:none}
+#jetzt:fullscreen>*{grid-column:2;margin:0} #jetzt:fullscreen #cover,#jetzt:fullscreen #keincover{grid-area:1/1/-1/2;align-self:center;float:none;width:min(38vw,80vh);margin-right:5vw} #jetzt:fullscreen #keincover .nix{float:none;width:100%;margin:0}
+#jetzt:fullscreen #marke{grid-row:1;align-self:end;font-size:min(1.8vw,4vh)} #jetzt:fullscreen #kopfzeile{grid-row:2;font-size:calc(min(5.4vw,12vh)*var(--f,1))} #jetzt:fullscreen #interpret{grid-row:3;font-size:calc(min(3vw,6.5vh)*var(--f,1))}
+#jetzt:fullscreen #zeit:not([hidden]){grid-row:4;display:grid;grid-template-columns:1fr 1fr;gap:1vh 0;margin-top:4vh;font-size:min(1.8vw,4vh);font-variant-numeric:lining-nums tabular-nums;color:var(--mute)} #zeit i{grid-column:1/-1;height:max(4px,.8vh);border-radius:9px;background:var(--line);overflow:hidden} #zeit b{display:block;height:100%;background:var(--fg)} #zeit span+span{text-align:right}
+#jetzt:fullscreen #still:not([hidden]){grid-area:1/1/-1/-1;place-self:center;width:min(30vw,50vh)} #jetzt:fullscreen #gross{right:16px;bottom:16px} #jetzt:fullscreen.ruhe{cursor:none} #jetzt:fullscreen.ruhe #gross{opacity:0}
+@media(orientation:portrait){#jetzt:fullscreen{grid-template:1fr auto auto auto auto 1fr/minmax(0,1fr)} #jetzt:fullscreen>*{grid-column:1} #jetzt:fullscreen #cover,#jetzt:fullscreen #keincover{grid-area:1/1;align-self:end;justify-self:center;width:min(80vw,45vh);margin:0 0 4vh} #jetzt:fullscreen #marke{grid-row:2;font-size:4vw} #jetzt:fullscreen #kopfzeile{grid-row:3;font-size:calc(9vw*var(--f,1))} #jetzt:fullscreen #interpret{grid-row:4;font-size:calc(5.5vw*var(--f,1))} #jetzt:fullscreen #zeit:not([hidden]){grid-row:5;font-size:4vw}}
 /* Das Board im eingeklappten Bereich "Display" */
 #lcdbox .pcb{position:relative;max-width:680px;margin:0 auto;aspect-ratio:1584/668} #lcdbox{padding:4px 0}
 main{display:grid;gap:clamp(16px,3vw,40px);padding:clamp(16px,2vw,32px) max(16px,3vw) 24px;max-width:2200px;margin:auto}
@@ -53,7 +62,7 @@ details.auf>summary::after{content:'';width:9px;height:9px;margin:0 8px 0 auto;b
 .eq b:nth-child(2){animation-duration:.8s;animation-delay:-.5s} .eq b:nth-child(3){animation-duration:1.3s;animation-delay:-.9s} .eq b:nth-child(4){animation-duration:.95s;animation-delay:-.3s}
 @keyframes eq{0%,100%{transform:scaleY(.25)}30%{transform:scaleY(1)}55%{transform:scaleY(.45)}75%{transform:scaleY(.8)}}
 @media(prefers-reduced-motion:reduce){.eq b{animation:none} .eq b:nth-child(even){transform:scaleY(.8)}}
-#still{display:block;width:clamp(96px,14vw,200px);margin:8px auto;color:var(--mute)} #still:not([hidden])~*{display:none} /* ohne Song keine leeren Zeilen darunter, sonst sitzt es zu hoch */
+#still{display:block;width:clamp(96px,14vw,200px);margin:8px auto;color:var(--mute)} #still:not([hidden])~:not(#gross){display:none} /* ohne Song keine leeren Zeilen darunter, sonst sitzt es zu hoch */
 .hinweis{margin:10px 0!important;font-size:14px;color:var(--mute)} details.auf[open]:not(:last-child){margin-bottom:12px} #tipp{margin-top:0!important} #mit{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
 footer{text-align:center;font-size:12px;color:var(--mute);opacity:.7;padding:8px 16px 24px}
 #weg,#leer{margin:0 0 .5em;color:var(--mute)}
@@ -71,7 +80,7 @@ footer{text-align:center;font-size:12px;color:var(--mute);opacity:.7;padding:8px
 <details class="geraet" data-geraet="ios"><summary data-t="startio"></summary><p data-t="startios"></p></details>
 <details class="geraet" data-geraet="pc"><summary data-t="startpc"></summary><p data-t="startpcs"></p></details></section>
 </nav><div id="shade"></div>
-<main><div id="links"><section id="jetzt" aria-live="polite"><img id="cover" class="cover" alt="" hidden><div id="keincover" hidden></div><p id="marke"><span data-t="laeuft"></span><i class="eq" aria-hidden="true"><b></b><b></b><b></b><b></b></i></p><svg id="still" viewBox="0 0 120 120" role="img" hidden><g fill="none" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 46h20l26-24v76L30 74H10z" stroke="currentColor"/><path d="M78 46l28 28M78 74l28-28" stroke="var(--fg)"/></g></svg><div id="kopfzeile"><p id="titel"></p><span id="titelstern"></span></div><p id="interpret"></p><div id="jetztmehr"></div></section>
+<main><div id="links"><section id="jetzt" aria-live="polite"><img id="cover" class="cover" alt="" hidden><div id="keincover" hidden></div><p id="marke"><span data-t="laeuft"></span><i class="eq" aria-hidden="true"><b></b><b></b><b></b><b></b></i></p><svg id="still" viewBox="0 0 120 120" role="img" hidden><g fill="none" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 46h20l26-24v76L30 74H10z" stroke="currentColor"/><path d="M78 46l28 28M78 74l28-28" stroke="var(--fg)"/></g></svg><div id="kopfzeile"><p id="titel"></p><span id="titelstern"></span></div><p id="interpret"></p><div id="jetztmehr"></div><div id="zeit" aria-hidden="true" hidden><i><b></b></i><span></span><span></span></div><button type="button" id="gross"><svg class="weit" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><svg class="klein" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button></section>
 </div>
 <div><p id="weg" data-t="weg" hidden></p><details id="display" class="auf"><summary data-t="display"></summary><div id="lcdbox"><div class="pcb"><canvas id="lcd" width="320" height="170" role="img" aria-label="Display"></canvas><button type="button" class="cap" data-key="key" aria-label="KEY" title="KEY"></button><button type="button" class="cap" data-key="boot" aria-label="BOOT" title="BOOT"></button></div></div></details><details id="meine" class="auf" hidden><summary id="meinekopf"><span id="meinetitel"></span><button type="button" id="loeschen"></button></summary><ol id="meineliste" class="ohne"></ol>
 <p class="hinweis" data-t="bleiben"></p><div id="mit"><button type="button" class="knopf" id="datei" data-t="datei"></button><a class="knopf" id="mail" data-t="mail"></a></div></details>
@@ -79,9 +88,9 @@ footer{text-align:center;font-size:12px;color:var(--mute);opacity:.7;padding:8px
 <footer>© Christian Holz · <span data-t="lizenz"></span></footer>
 <script>
 const TEXTE={
- de:{kopf:'Live DJ Set',display:'Display',laeuft:'Läuft gerade',nichts:'Gerade läuft nichts',gespielt:'Verlauf',leer:'Noch keine Songs.',weg:'Keine Verbindung. Neuer Versuch läuft.',ohne:'Unbekannter Titel',thema:'Hintergrund',auto:'Automatisch',light:'Weiß',dark:'Schwarz',grey:'Grau',cover:'Albumcover',an:'Anzeigen',aus:'Ausblenden',meine:'Favoriten',merken:'Zu den Favoriten',loeschen:'Alle löschen',sicher:'Alle löschen?',datei:'Als Datei speichern',mail:'Per E-Mail senden',tipp:'Tippe auf den Stern, um einen Song zu deinen Favoriten zu legen. Tippe auf ein Logo, um ihn beim Streaming-Anbieter zu öffnen. Dafür braucht dein Handy Internet.',dateiname:'favoriten',bleiben:'Für dein Handy gespeichert. Datei und E-Mail enthalten zu jedem Song die Links, zum Anhören daheim.',lizenz:'Software unter MIT-Lizenz',start:'Zum Startbildschirm',startwie:'Öffne dafür diese Adresse im normalen Browser:',startio:'iPhone',startios:'In Safari auf Teilen tippen (Viereck mit Pfeil), dann „Zum Home-Bildschirm“.',startan:'Android',startand:'Im Browser auf ⋮ oder ☰ tippen, dann „Zum Startbildschirm hinzufügen“.',startpc:'Computer',startpcs:'Mit Strg + D als Lesezeichen speichern, am Mac mit ⌘ + D.',startnur:'Das Symbol funktioniert nur, solange das Gerät mit diesem WLAN verbunden ist.'},
- en:{kopf:'Live DJ Set',display:'Display',laeuft:'Now playing',nichts:'Nothing is playing',gespielt:'History',leer:'No songs yet.',weg:'No connection. Trying again …',ohne:'Unknown song',thema:'Background',auto:'Automatic',light:'White',dark:'Black',grey:'Gray',cover:'Album covers',an:'Show',aus:'Hide',meine:'Favorites',merken:'Add to favorites',loeschen:'Delete all',sicher:'Delete all?',datei:'Save as a file',mail:'Send by email',tipp:'Tap the star to add a song to your favorites. Tap a logo to open it in a streaming service. Your phone needs internet for that.',dateiname:'favorites',bleiben:'Saved for your phone. The file and the email include links to every song, so you can listen at home.',lizenz:'Software under the MIT License',start:'Add to home screen',startwie:'To do this, open this address in your normal browser:',startio:'iPhone',startios:'In Safari tap Share (square with arrow), then “Add to Home Screen”.',startan:'Android',startand:'In the browser tap ⋮ or ☰, then “Add to Home screen”.',startpc:'Computer',startpcs:'Save it as a bookmark with Ctrl + D, on a Mac with ⌘ + D.',startnur:'The icon only works while the device is connected to this Wi-Fi.'},
- es:{kopf:'Live DJ Set',display:'Pantalla',laeuft:'Sonando ahora',nichts:'Ahora no suena nada',gespielt:'Historial',leer:'Todavía no hay canciones.',weg:'Sin conexión. Reintentando.',ohne:'Título desconocido',thema:'Fondo',auto:'Automático',light:'Blanco',dark:'Negro',grey:'Gris',cover:'Portadas de álbum',an:'Mostrar',aus:'Ocultar',meine:'Favoritas',merken:'Añadir a favoritas',loeschen:'Borrar todas',sicher:'¿Borrar todas?',datei:'Guardar como archivo',mail:'Enviar por correo',tipp:'Toca la estrella para añadir una canción a tus favoritas. Toca un logo para abrirla en un servicio de streaming. Tu móvil necesita internet para eso.',dateiname:'favoritas',bleiben:'Guardadas para tu móvil. El archivo y el correo incluyen enlaces a cada canción para escucharlas en casa.',lizenz:'Software con licencia MIT',start:'Añadir a la pantalla de inicio',startwie:'Para ello, abre esta dirección en tu navegador normal:',startio:'iPhone',startios:'En Safari toca Compartir (cuadrado con flecha) y después «Añadir a pantalla de inicio».',startan:'Android',startand:'En el navegador toca ⋮ o ☰ y después «Añadir a pantalla de inicio».',startpc:'Ordenador',startpcs:'Guárdala como marcador con Ctrl + D, en Mac con ⌘ + D.',startnur:'El icono solo funciona mientras el dispositivo esté conectado a esta wifi.'}};
+ de:{kopf:'Live DJ Set',gross:'Vollbild',display:'Display',laeuft:'Läuft gerade',nichts:'Gerade läuft nichts',gespielt:'Verlauf',leer:'Noch keine Songs.',weg:'Keine Verbindung. Neuer Versuch läuft.',ohne:'Unbekannter Titel',thema:'Hintergrund',auto:'Automatisch',light:'Weiß',dark:'Schwarz',grey:'Grau',cover:'Albumcover',an:'Anzeigen',aus:'Ausblenden',meine:'Favoriten',merken:'Zu den Favoriten',loeschen:'Alle löschen',sicher:'Alle löschen?',datei:'Als Datei speichern',mail:'Per E-Mail senden',tipp:'Tippe auf den Stern, um einen Song zu deinen Favoriten zu legen. Tippe auf ein Logo, um ihn beim Streaming-Anbieter zu öffnen. Dafür braucht dein Handy Internet.',dateiname:'favoriten',bleiben:'Für dein Handy gespeichert. Datei und E-Mail enthalten zu jedem Song die Links, zum Anhören daheim.',lizenz:'Software unter MIT-Lizenz',start:'Zum Startbildschirm',startwie:'Öffne dafür diese Adresse im normalen Browser:',startio:'iPhone',startios:'In Safari auf Teilen tippen (Viereck mit Pfeil), dann „Zum Home-Bildschirm“.',startan:'Android',startand:'Im Browser auf ⋮ oder ☰ tippen, dann „Zum Startbildschirm hinzufügen“.',startpc:'Computer',startpcs:'Mit Strg + D als Lesezeichen speichern, am Mac mit ⌘ + D.',startnur:'Das Symbol funktioniert nur, solange das Gerät mit diesem WLAN verbunden ist.'},
+ en:{kopf:'Live DJ Set',gross:'Full screen',display:'Display',laeuft:'Now playing',nichts:'Nothing is playing',gespielt:'History',leer:'No songs yet.',weg:'No connection. Trying again …',ohne:'Unknown song',thema:'Background',auto:'Automatic',light:'White',dark:'Black',grey:'Gray',cover:'Album covers',an:'Show',aus:'Hide',meine:'Favorites',merken:'Add to favorites',loeschen:'Delete all',sicher:'Delete all?',datei:'Save as a file',mail:'Send by email',tipp:'Tap the star to add a song to your favorites. Tap a logo to open it in a streaming service. Your phone needs internet for that.',dateiname:'favorites',bleiben:'Saved for your phone. The file and the email include links to every song, so you can listen at home.',lizenz:'Software under the MIT License',start:'Add to home screen',startwie:'To do this, open this address in your normal browser:',startio:'iPhone',startios:'In Safari tap Share (square with arrow), then “Add to Home Screen”.',startan:'Android',startand:'In the browser tap ⋮ or ☰, then “Add to Home screen”.',startpc:'Computer',startpcs:'Save it as a bookmark with Ctrl + D, on a Mac with ⌘ + D.',startnur:'The icon only works while the device is connected to this Wi-Fi.'},
+ es:{kopf:'Live DJ Set',gross:'Pantalla completa',display:'Pantalla',laeuft:'Sonando ahora',nichts:'Ahora no suena nada',gespielt:'Historial',leer:'Todavía no hay canciones.',weg:'Sin conexión. Reintentando.',ohne:'Título desconocido',thema:'Fondo',auto:'Automático',light:'Blanco',dark:'Negro',grey:'Gris',cover:'Portadas de álbum',an:'Mostrar',aus:'Ocultar',meine:'Favoritas',merken:'Añadir a favoritas',loeschen:'Borrar todas',sicher:'¿Borrar todas?',datei:'Guardar como archivo',mail:'Enviar por correo',tipp:'Toca la estrella para añadir una canción a tus favoritas. Toca un logo para abrirla en un servicio de streaming. Tu móvil necesita internet para eso.',dateiname:'favoritas',bleiben:'Guardadas para tu móvil. El archivo y el correo incluyen enlaces a cada canción para escucharlas en casa.',lizenz:'Software con licencia MIT',start:'Añadir a la pantalla de inicio',startwie:'Para ello, abre esta dirección en tu navegador normal:',startio:'iPhone',startios:'En Safari toca Compartir (cuadrado con flecha) y después «Añadir a pantalla de inicio».',startan:'Android',startand:'En el navegador toca ⋮ o ☰ y después «Añadir a pantalla de inicio».',startpc:'Ordenador',startpcs:'Guárdala como marcador con Ctrl + D, en Mac con ⌘ + D.',startnur:'El icono solo funciona mientras el dispositivo esté conectado a esta wifi.'}};
 // Zeichen der Anbieter, einfarbig grau nachgezeichnet (Wunsch des Nutzers, beim Überfahren mit der Maus in der Farbe des Anbieters); sie verlinken nur auf die Suche dort
 const DIENSTE=[
  ['Spotify','https://open.spotify.com/search/','<path transform="translate(1.500 1.500) scale(1.125)" d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>','#1db954'],
@@ -127,7 +136,7 @@ function zeichne(){
   const mehr=$('jetztmehr');mehr.hidden=!(s&&s.titel);mehr.replaceChildren();$('titelstern').replaceChildren();if(s&&s.titel){mehr.append(links(s,el('div','dienste'),true));$('titelstern').append(stern(s))}
   $('liste').replaceChildren(...daten.gespielt.map(g=>{
     return eintrag(g,el('time','',g.zeit),...(mit?[coverbild(g)]:[]))}));
-  $('tipp').hidden=!daten.gespielt.length||meine.length>0;
+  zeichneZeit();$('tipp').hidden=!daten.gespielt.length||meine.length>0;
   anschmiegen();
   $('leer').hidden=daten.gespielt.length>0;
   if(brett){brett.show(daten);stelle()}
@@ -142,7 +151,7 @@ const t=k=>TEXTE[lang][k];
 function darstellung(){doc.dataset.theme=thema==='auto'?(dunkel.matches?'dark':'light'):thema;$('thema').value=thema}
 function sprache(){
   doc.lang=lang; document.title=t('kopf'); $('lang').value=lang;
-  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));tonne();if(brettKommt)brettSprache();
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));tonne();$('gross').title=t('gross');$('gross').setAttribute('aria-label',t('gross'));if(brettKommt)brettSprache();
   zeichne();
 }
 $('lang').onchange=e=>{lang=e.target.value;merke('lang',lang);sprache()};
@@ -150,7 +159,10 @@ $('thema').onchange=e=>{thema=e.target.value;merke('thema',thema);darstellung()}
 $('bilder').value=bilder?'an':'aus';
 $('bilder').onchange=e=>{bilder=e.target.value==='an';merke('bilder',e.target.value);zeichne()};
 dunkel.addEventListener('change',darstellung);
-function anschmiegen(){                // Titel nur so breit wie seine laengste Zeile, dann steht der Stern direkt daneben
+function anschmiegen(){
+  const j=$('jetzt');j.style.removeProperty('--f');       // im Vollbild lange Titel verkleinern, bis alles passt
+  if(gross()){$('titel').style.width='';for(let f=1;f>.35&&(j.scrollHeight>j.clientHeight||$('kopfzeile').offsetHeight+$('interpret').offsetHeight>innerHeight*.6);f-=.05)j.style.setProperty('--f',f);return}
+  // Titel nur so breit wie seine laengste Zeile, dann steht der Stern direkt daneben
   const e=$('titel');e.style.width='';const w=document.createRange();w.selectNodeContents(e);
   const z=[...w.getClientRects()];if(z.length)e.style.width=Math.ceil(Math.max(...z.map(q=>q.right))-e.getBoundingClientRect().left)+1+'px'}
 addEventListener('resize',anschmiegen);document.fonts&&document.fonts.ready.then(anschmiegen);
@@ -202,8 +214,28 @@ function brettLaden(){
   s.onload=()=>{const v=new PlaylistView($('lcd'),{wasm:'display.wasm'});v.caps($('lcdbox'));v.ready.then(()=>{brett=v;brettSprache();if(daten)v.show(daten);stelle()})};
   document.body.append(s)}
 function brettSprache(){if(brett)brett.set(-1,-1,{en:0,de:1,es:2}[lang])}
-async function stelle(){              // nur solange das Display zu sehen ist
-  if(brett&&$('display').open&&!document.hidden)try{const r=await fetch('api/stelle',{cache:'no-store'});brett.time(r.ok?await r.json():null)}catch(e){brett.time(null)}}
+let ort=null, ortUm=0;
+function gross(){return document.fullscreenElement===$('jetzt')}
+async function stelle(){              // nur solange das Display oder das Vollbild zu sehen ist
+  const zeigt=brett&&$('display').open;
+  if(document.hidden||!zeigt&&!gross())return;
+  try{const r=await fetch('api/stelle',{cache:'no-store'});ort=r.ok?await r.json():null}catch(e){ort=null}
+  ortUm=Date.now();if(zeigt)brett.time(ort);zeichneZeit()}
+const uhr=(ms,mit)=>{const s=Math.floor(ms/1000),z=n=>String(n).padStart(2,'0');return mit?Math.floor(s/3600)+':'+z(Math.floor(s/60)%60)+':'+z(s%60):Math.floor(s/60)+':'+z(s%60)};
+function zeichneZeit(){
+  if(!gross())return;
+  const z=$('zeit'),l=ort&&ort.laenge;z.hidden=!l||!daten||!daten.laufend;if(z.hidden)return;
+  const m=Math.min(l,ort.ort+(ort.laeuft?Date.now()-ortUm:0)),[a,b]=z.querySelectorAll('span');       // Stunden nur bei langen Mixen
+  z.querySelector('b').style.width=m/l*100+'%';a.textContent=uhr(m,l>=36e5);b.textContent='\u2212'+uhr(l-m,l>=36e5)}
+setInterval(zeichneZeit,500);
+let ruhe=0, wach=null;                // Mauszeiger und Knopf verschwinden nach 3 s, der Bildschirm bleibt an (wo der Browser es erlaubt)
+function regung(){$('jetzt').classList.remove('ruhe');clearTimeout(ruhe);ruhe=setTimeout(()=>$('jetzt').classList.add('ruhe'),3000)}
+async function wachbleiben(){try{if(gross()&&!document.hidden)wach=await navigator.wakeLock.request('screen');else if(wach){wach.release();wach=null}}catch(e){}}
+$('gross').hidden=!document.fullscreenEnabled;                // das iPhone kennt kein Vollbild
+$('gross').onclick=()=>gross()?document.exitFullscreen():$('jetzt').requestFullscreen().catch(()=>{});
+$('jetzt').addEventListener('mousemove',regung);$('jetzt').addEventListener('touchstart',regung,{passive:true});
+document.addEventListener('fullscreenchange',()=>{regung();wachbleiben();stelle();anschmiegen()});
+document.addEventListener('visibilitychange',wachbleiben);
 setInterval(stelle,2000);
 $('display').addEventListener('toggle',brettLaden);brettLaden();
 $('keincover').append(nix());darstellung();sprache();immer();
