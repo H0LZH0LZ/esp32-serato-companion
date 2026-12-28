@@ -24,18 +24,22 @@ import urllib.request
 COVER = 160                     # Kantenlaenge in Punkten
 MAX_COVER = 30000               # Bytes
 GROSS, MAX_GROSS = 1400, 3_000_000      # Fassung fuer das Vollbild am PC, das Board bekommt sie nie
-STAND = 7                       # nach Verbesserungen erhoehen: Die Songs des Abends werden dann einmal neu gesucht
+STAND = 8                       # nach Verbesserungen erhoehen: Die Songs des Abends werden dann einmal neu gesucht
 VORRAT_PAUSE = 4                # Sekunden zwischen zwei Songs beim Vorladen, damit die Dienste nicht ueberlastet werden
 NOCHMAL = 7 * 24 * 3600         # nicht gefunden: nach einer Woche wieder suchen
 
 # Zusaetze, die nicht zum Song gehoeren
-_KLAMMER = re.compile(r"[(\[{][^)\]}]*\b(letra|lyrics?|video|clip|oficial|official|audio|hd|hq|4k|visuali[sz]er|"
+_KLAMMER = re.compile(r"[(\[{][^)\]}]*\b(letra|lyrics?|video|clip|oficial|offici?al|audio|hd|hq|4k|vis[ua]+l\w*[sz]\w*r|"
                       r"remasteri[sz]ado|remaster(ed)?|prod|bachata sensual|(?:new |future )?bachata #?20\d\d|salsa 20\d\d)\b[^)\]}]*[)\]}]", re.I)
-_KOMMENTAR = re.compile(r"\s+[-–—]\s+(?:(?:ver+y|sehr|super|mega|so|too|zu)\s+)?(top|gut|super|good|best|nice|slow|fast|langsam|schnell|mittel|start|ende?|intro|outro|"
+_KOMMENTAR = re.compile(r"\s+[-–—]\s+(?:(?:ver+y|sehr|super|mega|so|too|zu)\s+)?(top|gut|super|good|great|best|(?:bad|schlechte?)\s+quali(?:ty|t[aä]t)?|nice|slow|fast|langsam|schnell|mittel|start|ende?|intro|outro|"
                         r"topic|maybe|neu|new|alt|old|kiz\w*|salsa|bachata|merengue)\s*$", re.I)
 _ANHANG = re.compile(r"\s+[-–—_|]\s+(langes?\s+intro|kurzes?\s+intro|max\.?\s*\d+\s*%.*)\s*$|\s+#?(bachata|salsa|merengue|kizomba)\s+#?20\d\d\s*$|"
                      r"\s+\|+\s+[^|]*\b(vol\.?\s*\d+|records?|music|rising)\b.*$|\s+album\s+.{3,}$|"
-                     r"\s+(official|oficial)?\s*(lyrics?\s+)?video(clip)?(\s+(lyrics?|oficial|official))?\s*$", re.I)      # eigene Kommentare, Kanalnamen, Videohinweise
+                     r"\s+(offici?al|oficial)?\s*(lyrics?\s+)?video(clip)?(\s+(lyrics?|oficial|offici?al))?\s*$", re.I)      # eigene Kommentare, Kanalnamen, Videohinweise
+# "Official Music Video", "Video Oficial", "Visualizer" (auch verschrieben) irgendwo im Titel; ein einzelnes "Video" kann zum Titel gehoeren
+_VIDEO = re.compile(r"\s*(?:[-–—|/·:]\s*)?\b(?:(?:offici?al|oficial)\s+(?:4k\s+|hd\s+|music\s+|lyrics?\s+|dance\s+)*(?:video(?:clip)?|audio|vis[ua]+l\w*[sz]\w*r|clip)|"
+                    r"(?:music|musik|lyrics?)[ -]?video(?:clip)?|video\s?clip|video\s+(?:oficial|offici?al|lyrics?|letra|musical)|vis[ua]+l\w*[sz]\w*r)"
+                    r"(?:\s+(?:oficial|offici?al|hd|hq|4k|20\d\d))*(?!\w)", re.I)
 _JAHR = re.compile(r"\s+[-–—|]\s+(bachata|salsa|merengue|kizomba|reggaeton)\s+20\d\d\s*$", re.I)
 _VERSION = {"remix", "version", "edit", "mix", "live", "vivo", "cover", "acoustic", "acustico", "karaoke", "instrumental",
             "mashup", "bootleg", "sped", "slowed"}
@@ -51,6 +55,12 @@ def einmal(text):
     return m[1] if m else text.strip()
 
 
+def ohne_video(titel):
+    """Hinweise auf Videos weg, auch aus Titeln der Suchdienste. Bliebe nichts uebrig, bleibt der Titel."""
+    neu = re.sub(r"\(\s*\)|\[\s*\]", "", _VIDEO.sub(" ", _KLAMMER.sub(" ", titel)))
+    return re.sub(r"\s+", " ", neu).strip(" -–—|/·:") or titel
+
+
 def aufraeumen(interpret, titel):
     """Offensichtliche Zusaetze weg, ohne Internet."""
     interpret = einmal(re.sub(r"\s+-\s+Topic\b", "", interpret))
@@ -60,7 +70,7 @@ def aufraeumen(interpret, titel):
         interpret, titel = interpret[:m.start()].strip(" ,"), re.sub(r"\s*\((bachata|salsa)\)\s*$", "", titel, flags=re.I) + f" ({m[1]})"
     titel = re.sub(r"\s*\\+\s*", ", ", titel)
     kurz = "".join(z for z in titel if unicodedata.category(z) not in ("So", "Cs", "Co", "Cn") and z not in "\ufe0f\u200d")
-    kurz = _KLAMMER.sub(" ", kurz)
+    kurz = ohne_video(kurz)
     kurz = re.sub(r"(\s*#\w+)+(\s+20\d\d)?\s*$", "", kurz)
     while True:
         neu = _ANHANG.sub("", _JAHR.sub("", _KOMMENTAR.sub("", kurz.rstrip(" .!?~*") if re.search(r"\s[!?*~.]+$", kurz) else kurz)))
@@ -91,19 +101,63 @@ def aufraeumen(interpret, titel):
     return interpret, kurz
 
 
+def _remixer(zusatz):
+    """'DJ Soltrix Bachata Remix' oder 'Bachata Remix by DJ Soltrix' -> 'DJ Soltrix'"""
+    rest = re.sub(r"\b(" + "|".join(_VERSION | {"bachata", "salsa", "merengue", "kizomba", "spanish", "radio", "extended", "club", "original", "by", "de", r"(?:19|20)\d\d"}) + r")\b", " ", zusatz, flags=re.I)
+    return re.sub(r"\s+", " ", rest).strip(" -–—,.&")
+
+
+def _erster(namen):
+    return re.split(r"\s*(?:,|&|\s(?:feat|ft|x|y)\.?\s)\s*", namen, flags=re.I)[0]
+
+
+def _seite(teile, fans, auch_komma):
+    """0 oder 1: Wo steht der Interpret? Mehrere Namen verraten ihn, sonst ist er deutlich bekannter, sonst steht er links."""
+    mehrere = [bool(re.search(r"\b(feat|ft|dj)\b|\s(x|&)\s" + ("|," if auch_komma else ""), t, re.I)) for t in teile]
+    if sum(mehrere) == 1:
+        return mehrere.index(True)
+    return int(fans(_erster(teile[1])) > 10 * fans(_erster(teile[0])) + 100)
+
+
+def _ohne_interpret(titel, fans):
+    """Kein Interpret in Serato, aber eine Fassung im Titel: 'Usher - Crash - DJ Soltrix Bachata Remix', '360 (Bachata Version) - Vinny Rivera'"""
+    fassung_ = lambda t: bool(set(woerter(t)) & _VERSION)
+    klammer = re.compile(r"[(\[{]([^)\]}]*)[)\]}]")
+    teile = [t.strip() for t in re.split(r"(?:\s+[-–—]\s*|\s*[-–—]\s+)(?![^(\[]*[)\]])", titel) if t.strip()]      # nicht in Klammern trennen
+    if not fassung_(titel):
+        return "", titel
+    zusatz = [t for t in teile[1:] if fassung_(klammer.sub(" ", t))]        # "... - DJ Soltrix Bachata Remix" kommt in Klammern
+    if zusatz and (len(teile) - len(zusatz) == 2 or len(teile) == 2 and not klammer.search(teile[1])):
+        teile = [t for t in teile if t not in zusatz]
+        teile[-1] += "".join(f" ({t})" for t in zusatz)
+    if len(teile) == 2:                         # die Fassung steht hinter dem Titel, der andere Teil ist der Interpret
+        links = fassung_(teile[0]) and not fassung_(teile[1])
+        if links:
+            return teile[1], teile[0]
+        wer = [klammer.sub(" ", t).strip() for t in teile]
+        if fassung_(teile[0]) or fassung_(wer[1]) or _seite(wer, fans, False) == 0:
+            return teile[0], teile[1]
+        return wer[1], " ".join([teile[0], *(k[0] for k in klammer.finditer(teile[1]))])      # "Stay - Zedd (X Remix)"
+    if len(teile) == 1:                         # gar kein Interpret: lieber den Remixer nennen als niemanden
+        namen = [n for n in map(_remixer, (k for k in klammer.findall(teile[0]) if fassung_(k))) if n]
+        return namen[0] if namen else "", teile[0]
+    return "", titel
+
+
 def zerlegen(interpret, titel, fans=lambda name: 0):
     """Nichts gefunden: Interpret und Titel aus dem lesen, was in Serato steht. fans(name): wie bekannt der Interpret ist, 0 = unbekannt."""
     teile = re.split(r"\s+·\s+", titel)
     if len(teile) == 2 and not interpret:                       # YouTube: "Pobre Corazón · Mario Baro, Kike Utrera"
         return teile[1], teile[0]
+    if not interpret:
+        wer, was = _ohne_interpret(titel, fans)
+        if wer:
+            return wer, was
     teile = re.split(r"\s+[-–—]\s+", titel)
     if len(teile) == 2 and not any(set(woerter(t)) & _VERSION for t in teile):
-        mehrere = [bool(re.search(r"\b(feat|ft|dj)\b|\s(x|&)\s" + ("|," if not interpret else ""), t, re.I)) for t in teile]
-        erster = lambda t: re.split(r"\s*(?:,|&|\s(?:feat|ft|x|y)\.?\s)\s*", t, flags=re.I)[0]
-        bekannt = [fans(erster(t)) for t in teile]
-        wo = mehrere.index(True) if sum(mehrere) == 1 else int(bekannt[1] > 10 * bekannt[0] + 100)
+        wo = _seite(teile, fans, not interpret)
         # Steht ein Interpret daneben, ist das oft nur der Kanal. Ersetzen, wenn der im Titel deutlich bekannter ist
-        if not interpret or bekannt[wo] > 3 * fans(erster(interpret)) + 50:
+        if not interpret or fans(_erster(teile[wo])) > 3 * fans(_erster(interpret)) + 50:
             return teile[wo], teile[1 - wo]
     m = re.search(r"\s*[(\[](?:feat|ft)\.?\s+([^)\]]+)[)\]]", titel, re.I)
     if m and not interpret:                                     # "Desde Mis Ojos (feat. Mario Baro)" ohne Interpret
@@ -204,6 +258,11 @@ def fassung(titel, treffer, namen=()):
     ohne_namen = None
     for teil in (re.sub(r"\s+", " ", t).strip(" -–—()[]") for t in (*reversed(teile), ende)):
         teil = " ".join(x for x in teil.split() if not re.fullmatch(r"(19|20)\d\d", x) and not (set(woerter(x)) and set(woerter(x)) <= kennt - hat - _STIL))
+        erste = teil.split()                    # "One Dance (Cover) DJ Tronky Bachata Remix": Der Titel vorn gehoert nicht zum Zusatz
+        if erste and set(woerter(erste[0])) <= hat - _STIL:
+            while erste and set(woerter(erste[0])) <= hat:
+                erste.pop(0)
+            teil = " ".join(erste)
         w = set(woerter(teil))
         if not w & _VERSION or w <= hat | _FUELL | {"radio", "edit"}:
             continue
@@ -400,7 +459,7 @@ class Songinfo:
         """(Interpret, Titel, Cover-Kennung) sofort, notfalls nur aufgeraeumt."""
         d = self.bekannt.get(self._schluessel(e))
         if d and d["titel"]:
-            return d["interpret"], d["titel"], d["cover"]
+            return d["interpret"], ohne_video(d["titel"]), d["cover"]
         return (*zerlegen(*aufraeumen(e.interpret, e.titel)), "")
 
     def vormerken(self, eintraege):
@@ -448,6 +507,8 @@ class Songinfo:
             cover = self._cover(r["cover"]) if r and r["cover"] else ""
             if not r and hasattr(self.netz, "fans"):
                 r = dict(zip(("interpret", "titel"), zerlegen(wer, was, self.netz.fans)))
+            if r and not r["interpret"]:
+                r["interpret"] = zerlegen(wer, was)[0]
         except OSError:                 # auch Zeitueberschreitung und HTTP-Fehler
             return False
         except Exception:               # unerwartete Antwort: als nicht gefunden merken
