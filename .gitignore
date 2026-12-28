@@ -12,3 +12,5 @@ node_modules/
 .pio/
 build/
 __pycache__/
+/site/
+tools/ewt-de/work/

@@ -1,0 +1,84 @@
+// Prüft Projektseite und Demo in Chromium: Handy und PC, hell und dunkel, Deutsch und Englisch.
+//
+//   NO_FIRMWARE=1 bash tools/build_web.sh site && node tests/test_web.js site [ordner für Bilder]      braucht Playwright
+//   node tests/test_web.js site --doku      erneuert docs/img/playlist-handy.jpg und playlist-tv.jpg (nur erfundene Songs)
+const { chromium } = require('playwright');
+const http = require('http'), fs = require('fs'), path = require('path');
+const site = path.resolve(process.argv[2] || 'site'), out = process.argv[3], doku = out === '--doku';
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2' };
+let bad = 0;
+const check = (ok, what) => { if (!ok) { bad++; console.log('FEHLER: ' + what); } };
+
+(async () => {
+  const server = http.createServer((q, r) => {
+    let f = path.join(site, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html';
+    if (!f.startsWith(site) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
+    r.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
+  }).listen(0);
+  const base = `http://localhost:${server.address().port}/`;
+  const browser = await chromium.launch();
+  const open = async (url, o) => {
+    const c = await browser.newContext(o), p = await c.newPage(); p.bad = [];
+    p.on('pageerror', e => p.bad.push(e.message)); p.on('console', m => m.type() === 'error' && p.bad.push(m.text()));
+    p.on('response', r => r.status() >= 400 && p.bad.push(r.status() + ' ' + r.url()));
+    await c.route(u => !u.href.startsWith(base) && !/^(data|blob):/.test(u.href), r => { p.bad.push('fremde Adresse: ' + r.request().url()); r.abort(); });
+    await p.goto(base + url); return p;
+  };
+  const pixels = p => p.evaluate(() => { const c = document.querySelector('#lcd'), d = c.getContext('2d').getImageData(0, 0, 320, 170).data; let h = 0; for (let i = 0; i < d.length; i += 4) h = (h * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7) >>> 0; return h; });
+
+  if (doku) {
+    for (const [name, w, h] of [['handy', 390, 844], ['tv', 1280, 720]]) {
+      const p = await open('demo/?lang=de', { viewport: { width: 1300, height: 900 }, colorScheme: 'dark', deviceScaleFactor: name === 'handy' ? 2 : 1 });
+      await p.waitForFunction(() => window.view && JSON.parse(view.list()).laufend);
+      for (let i = 0; i < 3; i++) await p.evaluate(() => view.next());
+      await p.addStyleTag({ content: `iframe{position:fixed!important;inset:0;z-index:99;width:${w}px!important;height:${h}px!important;border-radius:0!important}` });
+      await p.setViewportSize({ width: w, height: h });
+      await p.frameLocator('#page').locator('#liste li').nth(5).waitFor(); await p.waitForTimeout(4500);
+      await p.screenshot({ path: path.join(__dirname, '../docs/img/playlist-' + name + '.jpg'), quality: 88, type: 'jpeg' });
+    }
+  } else {
+    const jobs = [];
+    for (const lang of ['de', 'en']) for (const colorScheme of ['light', 'dark']) for (const [size, width, height] of [['handy', 390, 844], ['pc', 1366, 900]]) jobs.push(async () => {
+      const id = `${lang}-${colorScheme}-${size}`, o = { viewport: { width, height }, colorScheme };
+      let p = await open('?lang=' + lang, o); await p.waitForTimeout(1200);
+      check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), id + ' Projektseite zu breit');
+      check(await p.evaluate(l => document.documentElement.lang === l, lang), id + ' Sprache');
+      check(await p.evaluate(() => [...document.querySelectorAll('.shows canvas')].every(c => new Set(c.getContext('2d').getImageData(0, 0, 320, 170).data).size > 2)), id + ' Anzeige leer');
+      const dead = await p.evaluate(() => [...document.querySelectorAll('a[href^="#"]')].filter(a => !document.getElementById(a.getAttribute('href').slice(1))).map(a => a.getAttribute('href')));
+      check(!dead.length, id + ' tote Sprünge ' + dead);
+      const small = await p.evaluate(() => [...document.querySelectorAll('button,select,a.row')].filter(b => b.offsetParent && b.getBoundingClientRect().height < 34).map(b => b.id || b.textContent));
+      check(!small.length, id + ' kleine Tippflächen ' + small);
+      check(!p.bad.length, id + ' Projektseite: ' + p.bad);
+      if (out) { await p.screenshot({ path: `${out}/seite-${id}.png`, fullPage: true }); }
+      await p.context().close();
+
+      p = await open('demo/?lang=' + lang, o);
+      const list = p.frameLocator('#page');
+      await list.locator('#liste li').first().waitFor({ timeout: 8000 });
+      check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), id + ' Demo zu breit');
+      const title = await list.locator('#titel').textContent();
+      check(title === 'Canción de Prueba', id + ' Titel ' + title);
+      check(await list.locator('#cover').evaluate(i => i.complete && i.naturalWidth === 160), id + ' Cover fehlt');
+      const views = [await pixels(p)];
+      for (let i = 0; i < 3; i++) { await p.click('#kBoot'); await p.waitForTimeout(450); views.push(await pixels(p)); }
+      check(new Set(views).size === 4, id + ' BOOT wechselt die Ansicht nicht');
+      const before = await pixels(p); await p.locator('#kKey').dispatchEvent('pointerdown'); await p.waitForTimeout(800); await p.locator('#kKey').dispatchEvent('pointerup'); await p.waitForTimeout(100);
+      check(before !== await pixels(p), id + ' KEY lang ändert den Hintergrund nicht');
+      await list.locator('.stern').first().click();
+      check(await list.locator('#meine').isVisible(), id + ' Favorit fehlt');
+      await p.click('#next'); await list.locator('#titel', { hasText: 'Fake It Slow' }).waitFor({ timeout: 7000 }).catch(() => check(false, id + ' nächster Song'));
+      check(!p.bad.length, id + ' Demo: ' + p.bad);
+      if (out) await p.screenshot({ path: `${out}/demo-${id}.png`, fullPage: true });
+      await p.context().close();
+    });
+    jobs.push(async () => {      // Vorschau der Übersichtsseite: liest und speichert nichts
+      const p = await open('demo/?lang=en&vorschau', { viewport: { width: 390, height: 844 } });
+      await p.frameLocator('#page').locator('#liste li').first().waitFor();
+      check(await p.locator('canvas#lcd').count() === 1 && await p.evaluate(() => localStorage.length === 0), 'Vorschau speichert etwas');
+      check(!p.bad.length, 'Vorschau: ' + p.bad); await p.context().close();
+    });
+    for (let i = 0; i < jobs.length; i += 3) await Promise.all(jobs.slice(i, i + 3).map(j => j().catch(e => check(false, e.message.split('\n')[0]))));
+    console.log(bad ? bad + ' Fehler' : 'Webseiten in Ordnung');
+  }
+  await browser.close(); server.close(); process.exit(bad ? 1 : 0);
+})();

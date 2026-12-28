@@ -8,8 +8,9 @@ Auftrag, Erkenntnisse und Reihenfolge stehen in [`STARTAUFTRAG.md`](STARTAUFTRAG
 - **`laptop/`** (Python 3.12, nur Standardbibliothek): `verlauf.py` liest Seratos Datenbank, `liste.py` bildet daraus die Liste (reine Logik), `songinfo.py` gleicht Titel mit Deezer/Apple ab und holt Cover, `anzeige.py` schickt alles per USB ans Board, `companion.py` startet alles. Kein Webserver am PC. `qr.py` wird nur von `tools/make_assets.py` benutzt.
 - **`playlist_display/`** (T-Display-S3): `feed.*` nimmt die Liste entgegen, `screen.*` zeichnet QR-Code, Titel und Interpret (beide ohne Arduino), die `.ino` macht WLAN, Umleitung, Webserver und Tasten. Quelle der Seite für Gäste: `web/playlist.html`.
 - **Erzeugt, nie von Hand ändern:** `webpage.h`, `qr_codes.h` (`tools/make_assets.py`), `fonts.h` (`tools/make_font.py`).
+- **Projektseite und Demo:** `web/project.html`, `web/demo.html`, `web/mock-api.js`, `web/playlist-view.js`, `emu/emu.cpp` (Firmware-Code als WebAssembly), gebaut von `tools/build_web.sh` und `tools/gen_pages.py`, geprüft mit `node tests/test_web.js site`. `.github/workflows/pages.yml` prüft, baut und veröffentlicht https://h0lzh0lz.github.io/esp32-serato-companion/
 - **Tests:** `python laptop/tests/test_companion.py`, `python tests/test_display.py` (Firmware-Code am PC; `--bilder` erneuert `docs/img/display-*.png`).
-- **Noch offen:** Test am Board und mit Handys, Bau mit PlatformIO.
+- **Noch offen:** Test am Board und mit Handys.
 - **Controller:** gemessene Signale in `docs/DDJ-S1-Signale.md`, Mitschnitt mit `tools/midi_mitschnitt.py`, angelernt mit `tools/assistent.py` (Fenster mit Knöpfen, vom Nutzer so gewünscht). Der Streifen der Nadelsuche lässt sich neben laufendem Serato blinken lassen (`B0 0A`/`B1 0A`, Wert 0 bis 10, am Gerät bestätigt); die Warnung am Trackende macht `laptop/trackende.py` (liest Rahmen und Positionsmarke vom Bildschirm; Tests `laptop/tests/test_trackende.py`).
 - **Standby-Licht** (`laptop/lauflicht.py`, Klasse `StandbyTastenAn`, vom Nutzer in vielen Runden ausgesucht und am Gerät bestätigt, nicht ohne Wunsch ändern): nach 3 Minuten ohne laufenden Song oder mit `laptop/standby.bat`. Roter Punkt wandert, Hot Cues wandern mit, vier stehende Bögen, PLAY und CUE dauerhaft an (Blinken ausprobiert und verworfen: Serato funkt in den dunklen Momenten dazwischen), die Pfeile am Tempo-Fader zeigen die Laufrichtung, ein Hin und Her dauert 5,6 s, CUE für den Kopfhörer blinkt doppelt so schnell wie Hot Cue 3 (REC MODE, AREA MOVE und FX ON ausprobiert und verworfen). Nie Bilder, die nach laufendem Song aussehen (Ring 1 bis 48, von links gefüllter Streifen).
 - **Lichter zurückstellen:** Serato schickt Lichter nur bei Änderungen und sie lassen sich nicht mitlesen. Darum nur Lichter anfassen, die das Programm selbst wiederherstellen kann (Hot Cues aus der Musikdatei, `laptop/hotcues.py`), alle anderen in Ruhe lassen.
@@ -21,15 +22,10 @@ Auftrag, Erkenntnisse und Reihenfolge stehen in [`STARTAUFTRAG.md`](STARTAUFTRAG
 ### Offen (2026-12-28)
 1. Erledigt am 2026-12-28: Fortschritt und Restzeit in der Textansicht (`SC! <Stelle> <Laenge> <laeuft>` alle zwei Sekunden, dazwischen zählt das Board selbst).
 2. Erledigt am 2026-12-28: vier Ansichten auf BOOT, QR-Code und Cover gleich groß (150 Punkte).
-3. **Öffentliches Repository vorbereiten (nächster Schritt, in einer Cloud-Sitzung).** Der Nutzer am 2026-12-28: „dass wir es gleich per Cloud Session auf unser GitHub posten können, öffentlich“. Reihenfolge:
-   - Doku und Projektseite in zwei Teile: **Hilfsprogramm für Serato und den DDJ-S1** (`laptop/`) und **ESP32-Display** (`playlist_display/`). Beide gehören auf die Projektseite (DE/EN, Aufbau nach dem gemeinsamen Standard unten).
-   - `LICENSE` (MIT) anlegen, Hinweise auf „privat“ hier und in den README entfernen, `STARTAUFTRAG.md` kürzen oder ersetzen (Arbeitsnotizen, teils überholt).
-   - GitHub Actions: Tests (Linux: `g++` und Python genügen für `tests/test_display.py`; `laptop/tests/test_trackende.py` ist für Windows geschrieben, unter Linux ungeprüft), Firmware mit Arduino und PlatformIO, Seite. Der PlatformIO-Bau wurde noch nie geprüft, die Firmware seit dem neuen Stumm-Symbol nicht mehr kompiliert.
-   - Bilder: `docs/img/display-*.png` sind aktuell (`python tests/test_display.py --bilder`). **`playlist-handy.jpg` und `playlist-tv.jpg` sind veraltet**: neu aufnehmen mit `python tools/simulator.py --ohne-browser --ohne-internet`, dann `POST /beispiel` und dreimal `POST /weiter`, Seite `http://127.0.0.1:8321/playlist/`. Ohne Serato-Datenbank ungeprüft, notfalls eine künstliche mit `laptop/tests/kuenstlich.py` anlegen. Immer nur erfundene Songs und keine echten Cover zeigen.
-   - Vorher noch einmal auf persönliche Daten prüfen (Dateien und Geschichte, zuletzt am 2026-12-28 nichts gefunden). Vor dem Umschalten auf öffentlich dem Nutzer das Ergebnis zeigen und kurz bestätigen lassen.
-   - Nur am PC des Nutzers möglich: alles mit Serato und dem DDJ-S1. Nichts als am Board getestet bezeichnen.
+3. Erledigt am 2026-12-28: Repository öffentlich, Projektseite, Demo, Schnellstart und GitHub Actions. Geschichte und Bilder geprüft, nichts Persönliches gefunden.
 4. **Vorladen der Sammlung** (`--vorladen`, rund 3.500 Songtitel an Deezer und Apple): eingebaut, aus, Entscheidung des Nutzers offen.
 5. Am Board noch nie getestet: WLAN, `playlist.local`, Favoriten je Handy, Scannen des schmalen und des weißen QR-Codes.
+6. **Cover:** Apple erlaubt Cover aus seiner Suche nur zur Werbung für seinen Store. Hinweis steht in README und Projektseite, Entscheidung des Nutzers offen.
 - Ausprobieren ohne Board: `laptop/simulator.bat`
 
 ### Wünsche des Nutzers
@@ -44,7 +40,10 @@ Auftrag, Erkenntnisse und Reihenfolge stehen in [`STARTAUFTRAG.md`](STARTAUFTRAG
 - **Farben von Serato** (abgelesen: `#111111`, `#222222`, `#1D1D1D`, `#444444`), Akzent **Weiß** statt Blau (im hellen Modus Schwarz), Schrift Raleway und Aufbau wie bei den anderen Projekten.
 
 ## Regeln nur für dieses Projekt
-- Das Repository ist **privat**. Vor einer Veröffentlichung den Nutzer fragen. Solange es privat ist, keine Projektseite veröffentlichen.
+- Das Repository ist **öffentlich**, jeder Push ist sofort für alle sichtbar. Vor jedem Commit auf persönliche Daten achten. Nur erfundene Songs und selbst gemalte Cover zeigen.
+- Kein Produkt von Serato, Pioneer DJ oder AlphaTheta: Der Hinweis bleibt oben in README und Projektseite, keine Logos dieser Firmen.
+- **`playlist.local` ohne Nummerierung:** Jedes Board öffnet sein eigenes WLAN, darin gibt es nie ein zweites. `names.*` aus dem gemeinsamen Standard ist hier darum nicht nötig.
+- Ändern sich Bedienung oder Optionen: `web/project.html`, `docs/schnellstart/` (danach `node tools/make_schnellstart.js`) und beide README anpassen. Bilder: `python tests/test_display.py --bilder`, `node tests/test_web.js site --doku`, `python tools/make_board_images.py`.
 - Der Schlüssel für die Serato-Remote-Verbindung kommt **nicht** ins Repository.
 - Persönliche Serato-Daten (Verlauf, Datenbank) nie einchecken, Tests mit künstlichen Daten.
 - `_Serato_` immer nur lesen, nie verändern. Ausnahme sind Mappings, und die nur mit Zustimmung und Sicherung.
@@ -137,6 +136,6 @@ Das neue Projekt bleibt trotzdem **eigenständig**: Übernommener Code wird hine
 
 
 ## Version (gilt für alle ESP-Projekte)
-- Wie in den anderen Projekten zählt `tools/version.py` die letzte Stelle mit jedem Commit an Code oder Webseite selbst hoch. **Hier noch nicht eingerichtet**, mit der Firmware aus `esp32-satellite-tracker` übernehmen.
+- `tools/version.py` zählt die letzte Stelle mit jedem Commit an Code oder Webseite selbst hoch. **Nicht von Hand erhöhen.**
 - Nur für größere Schritte die Grundversion setzen, letzte Stelle dabei `0`.
 - Commits des automatischen Baus enthalten „neu gebaut“ und zählen nicht. Diese Worte sonst in keiner Commit-Nachricht verwenden.

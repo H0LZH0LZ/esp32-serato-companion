@@ -1,5 +1,7 @@
 # Startauftrag: esp32-serato-companion
 
+> Arbeitsnotizen vom Anfang des Projekts: Ausgangslage, Erkenntnisse und Ideen. Was es heute kann, steht im [README](README.md). Ziel 1 und die Warnung aus Ziel 2 sind umgesetzt, Ziel 3 ist nur eine Idee.
+
 Ein Begleiter für **Serato DJ Pro**. Ein Programm auf dem Laptop holt Daten aus Serato und zeigt sie im Browser (Handy, Tablet, Fernseher) und auf einem ESP32-Display.
 
 ## Ausgangslage
@@ -19,14 +21,10 @@ Ein Begleiter für **Serato DJ Pro**. Ein Programm auf dem Laptop holt Daten aus
 
 Das Laptop-Programm ist in allen Schritten dasselbe und wächst mit.
 
-## Nächster Schritt
-Firmware aufspielen, dann QR-Code und Playlist mit echten Handys prüfen.
-**Seratos Daten nie einchecken**, sie enthalten Titel, Pfade und den Benutzernamen. Für Tests künstliche Daten erzeugen.
-
 ## Was wir wissen
 
 ### Verlauf (für Ziel 1), am PC des Nutzers geprüft
-- `History\Sessions` gibt es nicht mehr. Der Verlauf steht in `%LOCALAPPDATA%\Serato\Library\master.sqlite` (SQLite mit WAL), Tabellen `history_entry` und `history_session`. Der Ordner `_Serato_` liegt im Musikordner des Nutzers (nicht unter `%USERPROFILE%`), ein zweiter auf `D:`.
+- `History\Sessions` gibt es nicht mehr. Der Verlauf steht in `%LOCALAPPDATA%\Serato\Library\master.sqlite` (SQLite mit WAL), Tabellen `history_entry` und `history_session`. Der Ordner `_Serato_` liegt im Musikordner des Nutzers (nicht unter `%USERPROFILE%`).
 - Die Abfragen aus `serato-connect` 1.4.6 (`historyParserV4`) passen zu dieser Datenbank. Das Paket selbst lief nicht (kein Node.js auf dem PC).
 - Ein Eintrag entsteht **beim Laden**, mit `played = 0` und der Ladezeit als `start_time`. Später wird `played = 1`, `start_time` bleibt die Ladezeit. `end_time` kommt, wenn der Song das Deck verlässt.
 - `played` wird etwa eine Sekunde nach dem Druck auf PLAY gesetzt (einmal genau gemessen, MIDI und Verlauf gleichzeitig mitgeschrieben). Ein früherer Fall kam deutlich später, die Ursache ist ungeklärt.
@@ -43,7 +41,7 @@ Die iPad-App „Serato Remote“ ist eingestellt, laut Support zuletzt unterstü
 - **Die Tracklänge fehlt.** Sie steht in der Serato-Datenbank (`database V2`) auf dem Laptop. Restzeit geht deshalb nicht allein mit dem ESP.
 - Der Autor hat mit Serato 3.3.5.29 geprüft. Das Projekt `serato-listener` nennt 5.0.0.1251 (nur aus einem Suchauszug bekannt).
 - Unter Windows braucht Serato eventuell Apples Bonjour.
-- **Schlüssel:** Er stammt aus dem Serato-Programm und ist nicht offiziell freigegeben. Nicht in dieses Repository schreiben. Vor einer Veröffentlichung die rechtliche Seite klären.
+- **Nicht umgesetzt:** Die Antwort braucht einen Schlüssel aus dem Serato-Programm, der nicht offiziell freigegeben ist. Dieses Projekt benutzt diese Verbindung nicht.
 - Die Schnittstelle ist nicht offiziell, ein Update kann sie abschalten.
 
 ### MIDI-Mapping (für Ziel 3)
@@ -62,22 +60,6 @@ Die iPad-App „Serato Remote“ ist eingestellt, laut Support zuletzt unterstü
 - `tools/ddj-s1-led-test.html` sucht den Befehl durch Eingrenzen (Chrome oder Edge, Serato vorher schließen). Geprüft nur mit simuliertem Controller, **nicht am echten DDJ-S1**.
 - **Nachrüsten ist möglich (2026-12-27 am Gerät geprüft):** `B0 0A` (links) und `B1 0A` (rechts) mit Wert 0 bis 10 setzen den Streifen, und er blinkt auch, während Serato spielt. Alle Messungen: `docs/DDJ-S1-Signale.md`.
 - **Restzeit gelöst (Idee des Nutzers):** Der Rahmen des Jogwheels blitzt in Serato ab 20 s vor dem Ende weiß auf (je etwa 0,2 s, zum Schluss schneller, gemessen). `laptop/trackende.py` liest ihn vom Bildschirm und lässt den Streifen folgen; die Positionsmarke auf der kleinen Wellenform dient als Gegenprobe (Abweichung unter 0,5 s).
-
-## Wie Gäste auf die Liste kommen
-| Weg | Vorteil | Nachteil |
-|---|---|---|
-| ESP öffnet ein WLAN | geht ohne Internet | nur wenige gleichzeitig, Gäste müssen das WLAN wechseln |
-| WLAN vor Ort | mehr Gäste | manche Gästenetze sperren Verbindungen untereinander |
-| Seite im Internet | am bequemsten | Laptop braucht Internet |
-
-Vorschlag: Internet für Partys, WLAN für zu Hause. Noch nicht entschieden, auch der Anbieter nicht.
-
-## Offene Fragen an den Nutzer
-1. Gibt es beim Auflegen WLAN oder Internet?
-
-## Umgebung
-Die Cloud-Umgebung „DDJ-S1“ gibt Serato, Pioneer, das Handbuch und Mixxx frei, aber **nicht** die Adressen für PlatformIO. Für die Firmware kommen `api.registry.platformio.org`, `dl.registry.platformio.org`, `espressif.github.io` und `downloads.arduino.cc` dazu.
-`support.serato.com`, `support.alphatheta.com` und das Mixxx-Forum lehnen automatische Abrufe selbst ab.
 
 ## Quellen
 - Fehlendes Blinken: https://serato.com/forum/discussion/1443853

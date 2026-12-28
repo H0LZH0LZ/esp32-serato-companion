@@ -2,17 +2,29 @@
 
 Deutsch · [English](README.en.md)
 
+**[Projektseite mit Installation im Browser](https://h0lzh0lz.github.io/esp32-serato-companion/?lang=de)** · [Demo](https://h0lzh0lz.github.io/esp32-serato-companion/demo/?lang=de) · [Schnellstart (PDF)](docs/Schnellstart.pdf)
+
 > **Privates Projekt, kein Produkt von Serato, Pioneer DJ oder AlphaTheta** und nicht mit ihnen verbunden. Die Namen gehören ihren Inhabern und beschreiben nur, womit das Programm zusammenarbeitet.
 
 Playlist für Gäste zu Serato DJ Pro: Ein **LILYGO T-Display-S3** zeigt einen QR-Code, den laufenden Titel und den Interpreten. Wer den Code scannt, landet im WLAN des Boards und sieht dort alle gespielten Songs mit Cover.
 
 | Display | Seite für Gäste |
 |:---:|:---:|
-| <img src="docs/img/display-song.png" width="420" alt="Display mit QR-Code, Titel und Interpret"> | <img src="docs/img/playlist-handy.jpg" width="220" alt="Playlist am Handy"> |
+| <img src="docs/readme/display-song.png" width="420" alt="Display mit QR-Code, Titel und Interpret"> | <img src="docs/img/playlist-handy.jpg" width="220" alt="Playlist am Handy"> |
 
 Alle Bilder zeigen erfundene Songs und Cover.
 
 > **Stand:** Zeichencode, Übertragung und Webseite sind am PC geprüft, die Firmware ist **noch nicht am Board getestet**.
+
+## Funktionen
+Zwei Teile: Das **ESP32-Display** (`playlist_display/`) braucht das **Hilfsprogramm** (`laptop/`), das Hilfsprogramm läuft auch ohne Display.
+
+- **Display:** QR-Code, Titel und Interpret, Cover, Fortschritt und Restzeit, eigenes WLAN, Playlist-Seite mit Favoriten, drei Sprachen
+- **Hilfsprogramm für Serato und den Pioneer DDJ-S1:** erkennt, was wirklich zu hören ist, räumt Titel auf, holt Cover, lässt am Trackende die Nadelsuche blitzen, Standby-Licht
+
+| Cover | Nur der Titel |
+|:---:|:---:|
+| <img src="docs/readme/display-cover.png" width="380" alt="Display mit Cover"> | <img src="docs/readme/display-gross.png" width="380" alt="Display mit großem Titel und Restzeit"> |
 
 ## So hängt es zusammen
 Serato → Programm am PC → USB-Kabel → T-Display-S3 → WLAN „Playlist“ → Handys der Gäste
@@ -21,15 +33,23 @@ Ein WLAN vor Ort ist nicht nötig. Internet am PC braucht es nur für neue Cover
 
 Der PC soll vor allem Musik spielen: Webseite, WLAN und Bild macht das Board. Das Programm am PC läuft im Hintergrundmodus und brauchte in der Messung 0,04 % eines Prozessorkerns, dazu etwa 30 ms Rechenzeit je neuem Song.
 
-## Einrichten
-Nötig sind Windows, Serato DJ Pro ab Version 4, Python 3.12 und ein T-Display-S3 (nicht AMOLED, Pro oder Long).
+## Hardware
+- **Display:** LILYGO T-Display-S3 mit 1,9"-LCD (nicht AMOLED, Pro oder Long) und ein USB-C-Datenkabel zum PC
+- **Hilfsprogramm:** Windows, Serato DJ Pro ab Version 4, Python 3.12 oder neuer. Warnung und Standby-Licht brauchen einen Pioneer DDJ-S1, die Playlist nicht.
 
-1. Firmware aufspielen, einer der beiden Wege:
-   - **PlatformIO:** `pio run -t upload`
-   - **Arduino IDE:** `playlist_display/playlist_display.ino` öffnen, Core esp32 3.3.x, Bibliothek LovyanGFX 1.3.1, Board „LilyGo T-Display-S3“, *USB CDC On Boot* an, *Partition Scheme* mit 3 MB App
-2. Board per USB am PC lassen und `laptop/start.bat` doppelt anklicken. Das Programm findet es von selbst.
+## Installation
+### Display
+Zuerst das Hilfsprogramm beenden, falls es läuft, sonst ist der Anschluss belegt.
+- **Im Browser (am einfachsten):** [Projektseite](https://h0lzh0lz.github.io/esp32-serato-companion/?lang=de#installation) in Chrome oder Edge am Computer öffnen und „Firmware installieren“ anklicken
+- **Arduino IDE:** [PlaylistDisplay.zip](https://h0lzh0lz.github.io/esp32-serato-companion/arduino/PlaylistDisplay.zip) entpacken, `PlaylistDisplay.ino` öffnen. Core „esp32 by Espressif“ 3.3.x, Bibliothek LovyanGFX 1.3.1, Board „LilyGo T-Display-S3“, *USB CDC On Boot* an
+- **PlatformIO:** `pio run -t upload`
 
-## Automatischer Start
+### Hilfsprogramm (Windows)
+1. [Python](https://www.python.org/downloads/windows/) 3.12 oder neuer installieren, weitere Pakete braucht es nicht
+2. [Projekt als ZIP](https://github.com/H0LZH0LZ/esp32-serato-companion/archive/refs/heads/main.zip) laden und in einen festen Ordner entpacken
+3. Board per USB anschließen und `laptop/start.bat` doppelt anklicken. Das Programm findet es von selbst.
+
+### Automatischer Start
 - **Einrichten:** Rechtsklick auf `laptop/autostart.ps1`, „Mit PowerShell ausführen“. Ein unsichtbarer Wächter startet dann mit Windows, öffnet das Programm, sobald Serato läuft, und beendet es mit Serato.
 - **Abschalten:** `powershell -ExecutionPolicy Bypass -File laptop/autostart.ps1 -Aus`
 - Meldungen stehen in `privat/protokoll.txt`. Doppelt starten geht nicht, `start.bat` meldet dann nur, dass es schon läuft.
@@ -44,7 +64,6 @@ Nötig sind Windows, Serato DJ Pro ab Version 4, Python 3.12 und ein T-Display-S
 - **KEY kurz:** Sprache des Displays: Englisch (Standard), Deutsch oder Spanisch
 - **Webseite:** Englisch, im Menü auf Deutsch oder Spanisch umschaltbar.
 
-Zum Aufspielen neuer Firmware das Programm am PC beenden, sonst ist der Anschluss belegt.
 
 ## Welche Songs erscheinen
 - Es zählt, was wirklich zu hören ist: Das Programm erkennt laufende Decks an der Position in Serato und hört PLAY, Kanalfader und Crossfader mit. Ältere Songs kommen aus Seratos Verlauf.
@@ -70,41 +89,58 @@ Zum Aufspielen neuer Firmware das Programm am PC beenden, sonst ist der Anschlus
 - Auf Wunsch blitzen die Jogwheels mit: `--mit-ring`
 - Ist der Rahmen nicht lesbar oder die Warnung in Serato ausgeschaltet, blinkt der Streifen in eigenem Takt nach der Positionsmarke.
 - Ausschalten: `laptop/start.bat --warnung 0`
-- **Stand:** mit sichtbarem Serato am DDJ-S1 vom Nutzer bestätigt, links und rechts. Minimiert nur in Tests geprüft.
+- **Stand:** mit sichtbarem Serato am DDJ-S1 bestätigt, links und rechts. Minimiert nur in Tests geprüft.
 
 ## Standby-Licht (Pioneer DDJ-S1)
 - Läuft 3 Minuten lang kein Song und berührt niemand den Controller, startet ein ruhiges Licht: Ein Punkt wandert durch die Nadelsuche hin und her, die Hot Cues wandern mit, die Pfeile am Tempo-Fader zeigen die Laufrichtung, die CUE-Tasten für den Kopfhörer blinken im Takt, die Jogwheels zeigen vier stehende Bögen, PLAY und CUE leuchten.
 - Es endet, sobald jemand den Controller berührt oder ein Song läuft.
 - **Sofort starten:** Doppelklick auf `laptop/standby.bat`
 - Andere Wartezeit: `laptop/start.bat --pause 5` (Minuten), ausschalten mit `--pause 0`
-- **Stand:** am DDJ-S1 vom Nutzer bestätigt: Aussehen, automatischer Start und Aufwecken durch kurzes Drehen am Jogwheel.
-- **Danach** stimmen die Lichter wieder: Hot Cues, Nadelsuche und Jogwheels stellt das Programm selbst her, alle anderen Tasten (Loops, SYNC, VINYL, Effekte) fasst es nicht an. Welche Hot Cues ein Song hat, liest es aus der Musikdatei. Mit der Maus in Serato gesetzte Hot Cues fehlen eventuell, bis SHIFT gedrückt wird. Am Gerät vom Nutzer bestätigt.
+- **Stand:** am DDJ-S1 bestätigt: Aussehen, automatischer Start und Aufwecken durch kurzes Drehen am Jogwheel.
+- **Danach** stimmen die Lichter wieder: Hot Cues, Nadelsuche und Jogwheels stellt das Programm selbst her, alle anderen Tasten (Loops, SYNC, VINYL, Effekte) fasst es nicht an. Welche Hot Cues ein Song hat, liest es aus der Musikdatei. Mit der Maus in Serato gesetzte Hot Cues fehlen eventuell, bis SHIFT gedrückt wird. Am Gerät bestätigt.
 - MASTER LEVEL und die beiden Kopfhörerregler wecken nicht, sie senden nichts an den PC.
 
 ## Läuft das Programm?
 - Das Licht von **C.F. REV** blinkt am DDJ-S1, solange das Programm arbeitet, im Standby zusammen mit den CUE-Tasten für den Kopfhörer, sonst halb so oft. Hängt es oder stürzt es ab, geht das Licht nach wenigen Sekunden aus.
 - Ist der Schalter C.F. REV umgelegt, leuchtet es durchgehend. Abschalten: `laptop/start.bat --ohne-zeichen`
-- **Stand:** Blinken und Takt am DDJ-S1 vom Nutzer bestätigt, der Vorrang des Schalters nur in Tests geprüft.
+- **Stand:** Blinken und Takt am DDJ-S1 bestätigt, der Vorrang des Schalters nur in Tests geprüft.
 
 ## Grenzen
 - Höchstens zehn Handys gleichzeitig im WLAN des Boards. Wer eine Minute weg ist, macht den Platz frei.
 - Das Board behält die Cover der letzten 250 Songs, das sind rund zwölf Stunden. Sechs Stunden brauchen etwa 1 von 8 MB.
 
 ## Ohne Board ausprobieren
+- **Im Browser:** [Demo](https://h0lzh0lz.github.io/esp32-serato-companion/demo/?lang=de) mit erfundenen Songs, ohne Serato und ohne Installation
 - Doppelklick auf `laptop/simulator.bat`: zeigt im Browser das Display mit seinen beiden Tasten und daneben die Playlist wie auf dem Handy, mit den echten Songs aus Serato oder mit Beispielsongs.
 - Es läuft der echte Zeichen- und USB-Code der Firmware, dafür braucht es `g++` (zum Beispiel aus Dev-Cpp). WLAN und Chip sind nicht dabei.
 - Nur auf diesem PC erreichbar.
 
 ## Technik
 - Serato führt den Verlauf in `%LOCALAPPDATA%\Serato\Library\master.sqlite`. Das Programm liest nur und öffnet stets eine Kopie.
-- Tests: `python laptop/tests/test_companion.py`, `python laptop/tests/test_trackende.py` und `python tests/test_display.py` (braucht g++)
+
+## Fehlersuche
+| Problem | Abhilfe |
+|---|---|
+| Kein Port zur Auswahl | BOOT halten, RST antippen, BOOT loslassen. Sonst ein anderes USB-Kabel nehmen, manche laden nur. |
+| Display zeigt keinen Song | Läuft `laptop/start.bat`? Meldungen stehen im Fenster oder in `privat/protokoll.txt`. |
+| Handy liest den QR-Code nicht | KEY lang drücken, bis der Hintergrund weiß ist |
+| Playlist öffnet sich nicht | Mobile Daten kurz ausschalten und `http://192.168.4.1/` eintippen |
+| Keine Warnung am Trackende | Serato mit zwei Decks in der Ansicht „Horizontal“ zeigen |
+
+## Selbst bauen
+- Tests ohne Board und ohne Serato: `bash tests/run.sh`, unter Windows zusätzlich `python laptop/tests/test_trackende.py`
+- Projektseite und Demo: `pip install platformio==6.1.18 ziglang==0.15.2`, dann `bash tools/build_web.sh` (`NO_FIRMWARE=1` lässt die Firmware weg) und `node tests/test_web.js site`
 - Nach Änderungen an `web/playlist.html` oder am WLAN-Namen: `python tools/make_assets.py`
+- GitHub Actions prüft und baut bei jedem Push auf `main` und veröffentlicht die Projektseite.
 
 ## Herkunft und Lizenzen
 - Displaypins, Tasten und Zeichenfläche: eigene Projekte `esp32-claude-usage` und `esp32-mini-cpu` (MIT)
 - [LovyanGFX](https://github.com/lovyan03/LovyanGFX) (FreeBSD), JPEG-Leser [TJpgDec](http://elm-chan.org/fsw/tjpgd/00index.html) von ChaN in der Fassung aus LovyanGFX (`playlist_display/tjpgd.c`), Schrift Raleway (SIL OFL 1.1, `tools/fonts/Raleway-OFL.txt`)
 - Hinweis auf den Speicherort des Verlaufs: [serato-connect](https://github.com/chrisle/serato-connect) (MIT), kein Code übernommen
 - Titel und Cover: Suche von Deezer und Apple (iTunes). Die Cover gehören ihren Rechteinhabern und liegen nicht im Repository.
-- Kein Produkt von Serato oder Pioneer DJ
+- **Apple erlaubt Cover aus seiner Suche nur, um Inhalte seines Stores zu bewerben.** Prüfe vor einer öffentlichen Veranstaltung selbst, ob du sie zeigen darfst, oder starte mit `--ohne-internet`.
+- Projektseite, Browser-Installation und Bauablauf: eigene Projekte `esp32-retro-clock` und `esp32-mini-cpu` (MIT), [ESP Web Tools](https://github.com/esphome/esp-web-tools) (Apache 2.0, `web/ewt/`)
+- Dieses Projekt: [MIT](LICENSE)
+- Serato, Pioneer DJ, AlphaTheta, Spotify, YouTube Music, Apple Music, Deezer und Amazon Music sind Marken ihrer Inhaber. Das Projekt ist mit keinem von ihnen verbunden.
 
 Auftrag und Erkenntnisse: [`STARTAUFTRAG.md`](STARTAUFTRAG.md), Signale des Controllers: [`docs/DDJ-S1-Signale.md`](docs/DDJ-S1-Signale.md)

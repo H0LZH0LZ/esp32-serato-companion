@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Serato Companion</title>
+<meta name="description" content="Playlist-Display für Serato DJ Pro auf dem LILYGO T-Display-S3: Gäste scannen einen QR-Code und lesen alle gespielten Songs. Dazu Warnung am Trackende für den Pioneer DDJ-S1. Privates Projekt.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111'/%3E%3Cpath d='M7 10h12M7 16h12M7 22h7' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M21 14l6 4-6 4z' fill='%23fff'/%3E%3C/svg%3E">
+<script>
+/* Kopf-Skript: Darstellung, Sprache und Menüzustand vor dem ersten Zeichnen setzen.
+   Alle Seiten auf h0lzh0lz.github.io teilen sich einen localStorage → Präfix KEY. */
+var KEY = 'seratocompanion.';
+(function () {
+  var d = document.documentElement;
+  try {
+    var t = localStorage.getItem(KEY + 'theme');
+    if (t === 'light' || t === 'dark') { d.setAttribute('data-theme', t); d.style.colorScheme = t; }
+  } catch (e) {}
+  try {
+    var m = /[?&]lang=(de|en)(&|$)/.exec(location.search), l = m ? m[1] : null;
+    if (!l) { l = localStorage.getItem(KEY + 'lang'); }
+    if (l !== 'de' && l !== 'en') { l = /^de/i.test(navigator.language || '') ? 'de' : 'en'; }
+    d.lang = l;
+  } catch (e) { d.lang = 'de'; }
+  try { if (localStorage.getItem(KEY + 'navoff') === '1') { d.classList.add('navoff'); } } catch (e) {}
+})();
+</script>
+<style>
+@font-face{font-family:'Raleway';src:url(demo/font.woff2) format('woff2');font-weight:100 900;font-display:swap}
+/* ---------- Farben (ausschließlich über Variablen) ---------- */
+:root{
+ --rad:4px;
+ --bg:#f2f2f5;--card:#fff;--card2:#f2f2f5;--fg:#000;--mute:#38383d;--line:#e3e3e8;--hov:#e9e9ee;
+ --acc:#000;--accfg:#fff;
+ --ok:#1e7e34;--okbg:#e5f2e8;--warn:#c2410c;--warnbg:#fbece4;--err:#c62828;--errbg:#fbe9e9;
+ --sans:'Raleway',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+ --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+ --hh:64px;--nw:280px;
+ --sat:env(safe-area-inset-top,0px);--sal:env(safe-area-inset-left,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+ --bg:#000;--card:#1c1c1e;--card2:#000;--fg:#fff;--mute:#d0d0d6;--line:#2c2c2e;--hov:#2c2c2e;
+ --acc:#fff;--accfg:#000;
+ --ok:#30d158;--okbg:rgba(48,209,88,.14);--warn:#ff9f0a;--warnbg:rgba(255,159,10,.14);--err:#ff6b6b;--errbg:rgba(255,107,107,.14)}}
+:root[data-theme="dark"]{
+ --bg:#000;--card:#1c1c1e;--card2:#000;--fg:#fff;--mute:#d0d0d6;--line:#2c2c2e;--hov:#2c2c2e;
+ --acc:#fff;--accfg:#000;
+ --ok:#30d158;--okbg:rgba(48,209,88,.14);--warn:#ff9f0a;--warnbg:rgba(255,159,10,.14);--err:#ff6b6b;--errbg:rgba(255,107,107,.14)}
+
+/* ---------- Grundlagen ---------- */
+*{box-sizing:border-box}
+html{background:var(--card)}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--fg);
+ font:300 16px/1.45 var(--sans);letter-spacing:.01em;font-variant-numeric:lining-nums;
+ -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;-webkit-text-size-adjust:100%;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+b,strong{font-weight:600}
+a{color:var(--acc)}
+html[lang="de"] [data-l="en"],html[lang="en"] [data-l="de"]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
+/* Fokusrahmen nur bei Tastaturbedienung (body.kbd) */
+:focus{outline:none}
+body.kbd :focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button,select,input{font:inherit;color:inherit}
+
+/* ---------- Fortschrittsbalken ---------- */
+#prog{position:fixed;top:var(--sat);left:0;right:0;height:3px;background:var(--acc);transform:scaleX(0);
+ transform-origin:0 0;z-index:36;pointer-events:none}
+
+/* ---------- Menüknopf ---------- */
+#menuBtn{position:fixed;top:calc(10px + var(--sat));left:calc(10px + var(--sal));z-index:60;width:44px;height:44px;
+ display:flex;align-items:center;justify-content:center;border:0;border-radius:var(--rad);background:transparent;
+ color:var(--fg);font-size:22px;line-height:1;cursor:pointer}
+#menuBtn:hover{background:var(--hov)}
+
+/* ---------- Menü ---------- */
+#nav{position:fixed;left:0;top:0;bottom:0;z-index:50;width:min(78vw,280px);overflow-y:auto;overscroll-behavior:contain;
+ background:var(--card);border-right:1px solid var(--line);
+ padding:calc(64px + var(--sat)) 12px calc(24px + env(safe-area-inset-bottom)) calc(12px + var(--sal));
+ transform:translateX(-105%);visibility:hidden;transition:transform .25s,visibility .25s}
+html.navopen #nav{transform:none;visibility:visible}
+.navopt{margin:0 4px 14px}
+.navopt label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.navopt select{width:100%;min-height:44px;font-size:16px;padding:0 10px;background:var(--card2);color:var(--fg);
+ border:1px solid var(--line);border-radius:var(--rad)}
+#nav h3{margin:18px 4px 6px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;font-weight:600;
+ text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+#nav a{display:flex;align-items:center;min-height:44px;padding:6px 10px;border-radius:var(--rad);color:var(--fg);
+ text-decoration:none;font-weight:400;font-size:15px}
+#nav a:hover{background:var(--hov)}
+#nav .navh{display:flex;align-items:center}
+#nav .navh a{flex:1;min-width:0}
+#nav .subnav a{min-height:34px;padding:4px 10px 4px 28px;font-size:14px;color:var(--mute)}
+#nav a.cur{background:var(--hov);color:var(--acc);font-weight:600}
+/* Unterkapitel falten: nur das Kapitel der Lesestelle offen, Pfeil zum Öffnen von Hand */
+.navc{flex:none;width:44px;height:44px;border:0;border-radius:var(--rad);background:transparent;cursor:pointer;
+ display:flex;align-items:center;justify-content:center;color:var(--acc)}
+.navc:hover{background:var(--hov)}
+.navc::before{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .2s}
+.navg.open .navc::before{transform:rotate(45deg)}
+.navg:not(.open) .subnav{display:none}
+#shade{position:fixed;inset:0;z-index:45;background:rgba(0,0,0,.35);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+html.navopen #shade{opacity:1;visibility:visible}
+
+/* ---------- Inhalt ---------- */
+main{max-width:640px;margin:0 auto;padding:80px 16px 24px}
+@media (min-width:1000px){main{max-width:760px}}
+/* Kopfleiste */
+main>h1{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;align-items:center;margin:0;
+ height:calc(var(--hh) + var(--sat));padding:var(--sat) 60px 0 calc(68px + var(--sal));
+ background:var(--card);border-bottom:1px solid var(--line);font-weight:600;font-size:clamp(13px,4.4vw,17px);letter-spacing:.01em}
+main>h1::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:calc(var(--sat) + 50vh);background:var(--card)}
+main>h1 .ttl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Gruppen */
+.grp>h2{display:flex;align-items:center;gap:10px;min-height:52px;margin:0;padding:0 2px;font-size:18px;font-weight:700;
+ scroll-margin-top:calc(var(--hh) + var(--sat))}
+h1 .ver{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:var(--rad);background:var(--acc);color:var(--accfg);font-size:12px;font-weight:600;letter-spacing:.02em;vertical-align:2px}
+.grp>h2 .num{color:var(--mute);font-weight:600;min-width:18px}
+.grp>section{background:var(--card);border:1px solid var(--line);border-radius:var(--rad);margin:0 0 20px;padding:6px 16px}
+h2.coll{cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;border-radius:var(--rad)}
+h2.coll:hover{background:var(--hov)}
+h2.coll::after{content:"";margin-left:auto;margin-right:12px;width:8px;height:8px;border:solid var(--acc);border-width:0 2px 2px 0;
+ transform:rotate(-135deg) translate(-2px,-2px);transition:transform .2s}
+.grp.closed>h2.coll::after{transform:rotate(45deg)}
+.grp.closed>section{display:none}
+#allBtn{margin-left:auto;display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border:1px solid var(--line);
+ border-radius:var(--rad);background:var(--card);color:var(--acc);font:600 13px var(--sans);cursor:pointer;white-space:nowrap}
+#allBtn:hover{background:var(--hov)}
+#allBtn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:360px){#allBtn{width:44px;justify-content:center;padding:0}#allBtn .tx{display:none}}
+
+/* Projektkasten: laufende Anzeige neben dem Text */
+.intro{padding:0!important}
+.hero{padding:24px;border-top:4px solid var(--acc)}
+.hero p{margin:0 0 10px}
+.hero .lead{margin-top:18px}
+.hero .ht{font-size:26px;font-weight:700;line-height:1.2;text-wrap:balance}
+/* Bühne: eine Anzeige groß, die übrigen liegen seitlich daneben; Wischen, Pfeile und Punkte wie bei der Oszilloskop-Uhr */
+.shows{display:grid;max-width:620px;margin:0 auto;overflow:hidden;border-radius:12px;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.shows.drag{cursor:grabbing}
+.shows figure{grid-area:1/1;margin:0;text-align:center;transition:transform .32s cubic-bezier(.25,.7,.3,1)}
+.shows.drag figure,.shows figure.jump{transition:none}
+.shows canvas{display:block;width:100%;height:auto;aspect-ratio:320/170;padding:8px;background:#0c0c0e;border-radius:12px;box-shadow:inset 0 0 0 1px #2a2a2e}
+.shows figcaption{margin-top:10px;font-size:15px;line-height:1.4;color:var(--mute)}
+.shows figcaption b{display:block;font-size:18px;color:var(--fg)}
+.dots{display:flex;align-items:center;justify-content:center;margin:4px auto 8px}
+.dots button{min-width:0;width:44px;height:44px;padding:0;border:0;border-radius:var(--rad);background:transparent;color:var(--fg);font-size:26px;line-height:1;cursor:pointer}
+.dots button:hover{background:var(--hov)}
+.dots .dot{display:flex;align-items:center;justify-content:center;flex:0 1 44px}
+.dots .dot::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--mute);opacity:.35}
+.dots .dot[aria-current="true"]::before{width:12px;height:12px;background:var(--acc);opacity:1}
+.hero .go{text-align:center;margin:0}
+.demobtn{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-top:8px;padding:8px 18px;border-radius:var(--rad);background:var(--acc);color:var(--accfg);font-weight:600;text-decoration:none}
+.hero .go{display:flex;flex-wrap:wrap;gap:0 10px;justify-content:center}.demobtn.sec{background:var(--card2);color:var(--fg);border:1px solid var(--line);font-size:16px;cursor:pointer}
+.demobtn:hover{opacity:.85}
+.demobtn.sec:hover{background:var(--hov);opacity:1}
+@media (max-width:640px){.hero{padding:20px 16px}}
+
+/* Kacheln „Links & Dokumente“ */
+section.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;background:none!important;border:0!important;padding:0!important}
+a.row{display:flex;align-items:center;gap:10px;min-height:76px;padding:10px 14px;background:var(--card);border:1px solid var(--line);
+ border-left:4px solid var(--acc);border-radius:var(--rad);color:var(--fg);text-decoration:none}
+a.row:hover{background:var(--hov)}
+a.row .t{display:block;font-weight:700;font-size:15px;line-height:1.25}
+a.row small.note{display:block;font-size:12.5px;color:var(--mute);font-weight:400;margin-top:3px;line-height:1.35}
+a.row::after{content:"›";margin-left:auto;color:var(--acc);font-size:22px;font-weight:400;line-height:1}
+
+/* Fließtext */
+.doc{font-size:15px;line-height:1.5}
+.doc p,.doc ul,.doc ol{margin:10px 0}
+.doc ul,.doc ol{padding-left:22px}
+.doc li{margin:4px 0}
+.doc h3{font-size:16px;font-weight:700;margin:34px 0 10px;padding-left:10px;border-left:3px solid var(--acc);line-height:1.3;
+ scroll-margin-top:calc(120px + var(--sat))}
+.doc>:first-child,.doc>div>h3:first-child{margin-top:16px}
+.doc h4{font-size:15px;font-weight:600;margin:22px 0 6px}
+.doc h3 .num{color:var(--mute);margin-right:6px;font-weight:600}
+.doc p,.doc li,.doc td{overflow-wrap:break-word}
+.tw{overflow-x:auto;margin:12px 0;-webkit-overflow-scrolling:touch}
+.doc table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.4}
+.doc th{background:var(--card2);font-weight:600;text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+.doc td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.doc code{font:13px var(--mono);background:var(--card2);padding:1px 5px;border-radius:var(--rad);overflow-wrap:anywhere}
+.doc pre{font:13px/1.45 var(--mono);background:var(--card2);padding:12px;border-radius:var(--rad);overflow-x:auto;margin:12px 0}
+.doc pre code{padding:0;background:none}
+.doc .note,.doc .warn{background:var(--card2);border-left:3px solid var(--acc);border-radius:var(--rad);padding:10px 12px;margin:12px 0;font-size:14px}
+.doc .warn{border-left-color:var(--warn)}
+.doc .warn>b:first-child{color:var(--warn)}
+.step{display:flex;gap:10px;margin:12px 0;align-items:flex-start}
+.step b.n{flex:none;width:24px;height:24px;border-radius:var(--rad);background:var(--acc);color:var(--accfg);display:flex;
+ align-items:center;justify-content:center;font-size:13px;font-weight:700;margin-top:1px}
+.step>div{flex:1;min-width:0}
+.step~:is(figure,.note,.warn,.tw,pre,.flash):has(~.step){margin-left:34px}
+.doc figure{margin:16px 0}
+.doc figure img{display:block;max-width:100%;height:auto;margin:0 auto;border-radius:var(--rad)}
+.doc figure img[src$=".svg"]{background:#fff}
+.doc figcaption{font-size:12.5px;color:var(--mute);text-align:center;margin-top:6px}
+kbd{font:12.5px var(--mono);background:var(--card2);border:1px solid var(--line);border-bottom-width:2px;border-radius:var(--rad);padding:1px 6px;white-space:nowrap}
+.mono{font-family:var(--mono);font-size:.9em}
+.hl{background:var(--hov)!important;transition:background .3s}
+@media (max-width:600px){
+ .tw{overflow:visible}
+ .doc table,.doc tbody,.doc tr,.doc td{display:block;width:auto}
+ .doc thead{display:none}
+ .doc tr{border-bottom:1px solid var(--line);padding:8px 0}
+ .doc td{border:0;padding:2px 0}
+ .doc td:first-child{font-weight:600}
+ .doc td:not(:first-child)::before{content:attr(data-th);display:block;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin-top:4px}
+ .doc pre{white-space:pre-wrap;word-break:break-word}
+ .step~:is(figure,.note,.warn,.tw,pre,.flash):has(~.step){margin-left:0}
+}
+
+/* Browser-Installation */
+.flash{margin:12px 0}
+esp-web-install-button{display:block}
+.flashbtn{min-height:44px;padding:0 20px;border:0;border-radius:var(--rad);background:var(--acc);color:var(--accfg);font-weight:700;font-size:15px;cursor:pointer}
+.flashbtn:hover{opacity:.85}
+.msg{display:block;padding:10px 12px;border-radius:var(--rad);border-left:3px solid var(--acc);background:var(--card2);font-size:14px}
+.msg.warn{border-left-color:var(--warn);background:var(--warnbg)}
+/* Fußzeile */
+footer.copy{text-align:center;font-size:12px;color:var(--mute);opacity:.7;padding:8px 16px 28px}
+
+/* ---------- Ab 1100 px: Menü fest links ---------- */
+@media (min-width:1100px){
+ #nav{top:calc(var(--hh) + var(--sat));width:var(--nw);z-index:25;padding:16px 12px 24px calc(12px + var(--sal));transform:none;visibility:visible}
+ html.navoff #nav{transform:translateX(-105%);visibility:hidden}
+ #shade{display:none}
+ main{max-width:none;margin:0 0 0 var(--nw);padding:80px 40px 40px;transition:margin-left .25s}
+ main>:not(h1){max-width:900px;margin-left:auto;margin-right:auto}
+ footer.copy{margin-left:var(--nw);transition:margin-left .25s}
+ html.navoff main,html.navoff footer.copy{margin-left:0}
+}
+@media (prefers-reduced-motion:reduce){
+ *,*::before,*::after{transition:none!important;scroll-behavior:auto!important}
+}
+
+/* ---------- Druckansicht ---------- */
+@media print{
+ :root,:root[data-theme]{--bg:#fff;--card:#fff;--card2:#f2f2f5;--fg:#000;--mute:#38383d;--line:#d0d0d6;--hov:#e9e9ee;--acc:#5f6368;--accfg:#fff;--warn:#c2410c;--warnbg:#fbece4}
+ html,body{background:#fff}
+ body{padding:0}
+ #prog,#menuBtn,#nav,#shade,#allBtn,.dots,.flash,.demobtn,.navc{display:none!important}
+ main,html.navoff main{margin:0!important;padding:0!important;max-width:none}
+ main>h1{position:static;height:auto;padding:0 0 12px;border:0;font-size:22px}
+ main>h1::before{display:none}
+ .grp>section{display:block!important;break-inside:auto}
+ .grp>h2{break-after:avoid}
+ h2.coll::after{display:none}
+ .doc h3{break-after:avoid}
+ figure,.note,.warn,tr{break-inside:avoid}
+ a.row{min-height:0}
+ footer.copy{margin:0}
+}
+.lh{grid-column:1/-1;margin:10px 0 -4px;font-size:12.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.shows{max-width:none;border-radius:0}
+/* Anzeige im gezeichneten T-Display-S3: Das Board ist der Hintergrund, der Innenabstand legt das Bild auf die sichtbare Fläche */
+.shows canvas{display:block;width:100%;height:auto;aspect-ratio:auto;padding:3.22% 22.85% 3.79% 10.92%;border-radius:0;box-shadow:none;image-rendering:auto;
+ background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 1584 668' width='1584' height='668'%3E%3Cdefs%3E%3ClinearGradient id='platine' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%232a2c30'/%3E%3Cstop offset='.06' stop-color='%2317181b'/%3E%3Cstop offset='1' stop-color='%230d0e10'/%3E%3C/linearGradient%3E%3ClinearGradient id='klar' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='.5'/%3E%3Cstop offset='.25' stop-color='%23fff' stop-opacity='.16'/%3E%3Cstop offset='.8' stop-color='%23fff' stop-opacity='.2'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='.55'/%3E%3C/linearGradient%3E%3ClinearGradient id='glas' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2314171f'/%3E%3Cstop offset='.5' stop-color='%230a0c11'/%3E%3Cstop offset='1' stop-color='%230d1017'/%3E%3C/linearGradient%3E%3ClinearGradient id='blau' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%231d4f78'/%3E%3Cstop offset='.5' stop-color='%233a86b4'/%3E%3Cstop offset='1' stop-color='%2327658f'/%3E%3C/linearGradient%3E%3ClinearGradient id='folie' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%235d4526'/%3E%3Cstop offset='.5' stop-color='%238d6a3c'/%3E%3Cstop offset='1' stop-color='%234c3820'/%3E%3C/linearGradient%3E%3ClinearGradient id='metall' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%239a9ea3'/%3E%3Cstop offset='.12' stop-color='%23e3e5e7'/%3E%3Cstop offset='.5' stop-color='%23f4f5f6'/%3E%3Cstop offset='.88' stop-color='%23cfd2d5'/%3E%3Cstop offset='1' stop-color='%23868a8f'/%3E%3C/linearGradient%3E%3CradialGradient id='kappe' cx='.45' cy='.4' r='.75'%3E%3Cstop offset='0' stop-color='%23f7f6ef'/%3E%3Cstop offset='1' stop-color='%23d3d2c7'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect x='8' y='16' width='1530' height='644' rx='30' fill='%23000' opacity='.13'/%3E%3Crect x='1246' y='640' width='44' height='20' rx='4' fill='%234a4d52'/%3E%3Crect x='0' y='4' width='1530' height='644' rx='30' fill='url(%23platine)'/%3E%3Cpath d='M30 4H104V648H30Q0 648 0 618V34Q0 4 30 4Z' fill='url(%23klar)' stroke='%23c9ced3' stroke-width='3'/%3E%3Crect x='13' y='131' width='86' height='370' fill='%23c5cbd0'/%3E%3Cg transform='translate(80 452) rotate(-90) scale(0.0720 -0.0720)' fill='%234b4f54'%3E%3Cpath transform='translate(0)' d='M89 0V710H159V62H569V0Z'/%3E%3Cpath transform='translate(625)' d='M89 0V710H159V0Z'/%3E%3Cpath transform='translate(915)' d='M89 0V710H159V62H569V0Z'/%3E%3Cpath transform='translate(1540)' d='M93 710 325 328 559 710H635L360 264V0H290V266L16 710Z'/%3E%3Cpath transform='translate(2233)' d='M374 -5Q303 -5 242 26Q181 56 136 108Q91 160 66 224Q42 288 42 356Q42 428 66 492Q91 557 135 607Q179 657 239 686Q299 715 370 715Q475 715 541 672Q607 629 641 560L587 524Q553 590 496 621Q439 652 369 652Q310 652 262 627Q215 602 181 560Q147 518 130 465Q112 412 112 355Q112 295 132 242Q152 188 189 146Q226 105 274 82Q323 58 379 58Q444 58 502 90Q560 123 613 191V117Q512 -5 374 -5ZM602 295H444V349H661V0H602Z'/%3E%3Cpath transform='translate(2991)' d='M375 -5Q300 -5 239 25Q178 55 134 106Q90 158 66 222Q42 287 42 355Q42 426 67 490Q92 555 138 606Q183 656 244 686Q305 715 376 715Q451 715 512 684Q573 653 616 601Q660 549 684 485Q708 421 708 354Q708 283 683 218Q658 154 613 104Q568 53 507 24Q446 -5 375 -5ZM112 355Q112 297 131 244Q150 190 185 148Q220 107 268 82Q317 58 375 58Q436 58 484 84Q533 109 568 152Q602 194 620 247Q638 300 638 355Q638 413 619 466Q600 519 564 561Q529 603 481 627Q433 651 375 651Q315 651 266 626Q218 601 184 558Q149 516 130 463Q112 410 112 355Z'/%3E%3C/g%3E%3Cg stroke='%23dfe3e6' stroke-width='3'%3E%3Ccircle cx='66' cy='68' r='29' fill='%23a9afb4'/%3E%3Ccircle cx='66' cy='584' r='29' fill='%23a9afb4'/%3E%3C/g%3E%3Cg fill='%23e9ecee' opacity='.8'%3E%3Ccircle cx='60' cy='61' r='13'/%3E%3Ccircle cx='60' cy='577' r='13'/%3E%3C/g%3E%3Crect x='1364' y='4' width='54' height='644' fill='url(%23klar)' stroke='%23c9ced3' stroke-width='2.500'/%3E%3Crect x='1320' y='106' width='56' height='452' rx='3' fill='url(%23folie)'/%3E%3Crect x='105' y='0' width='1262' height='652' rx='5' fill='url(%23glas)' stroke='%2333363d' stroke-width='3'/%3E%3Crect x='1330' y='106' width='40' height='452' fill='url(%23folie)'/%3E%3Cpath d='M1274 14H1346L1356 60V592L1346 638H1274Z' fill='url(%23blau)'/%3E%3Crect x='1294' y='131' width='17' height='394' rx='2' fill='%234f7290' stroke='%231f4a69' stroke-width='2'/%3E%3Cg%3E%3Cg fill='%238b9095'%3E%3Crect x='1428' y='50' width='100' height='12' rx='3'/%3E%3Crect x='1428' y='130' width='100' height='12' rx='3'/%3E%3C/g%3E%3Crect x='1436' y='42' width='84' height='108' rx='8' fill='url(%23metall)' stroke='%2363676c' stroke-width='2'/%3E%3Cellipse cx='1478' cy='96' rx='29' ry='40' fill='%238f9290'/%3E%3Cellipse cx='1478' cy='96' rx='26' ry='37' fill='url(%23kappe)'/%3E%3C/g%3E%3Cg%3E%3Cg fill='%238b9095'%3E%3Crect x='1428' y='510' width='100' height='12' rx='3'/%3E%3Crect x='1428' y='590' width='100' height='12' rx='3'/%3E%3C/g%3E%3Crect x='1436' y='502' width='84' height='108' rx='8' fill='url(%23metall)' stroke='%2363676c' stroke-width='2'/%3E%3Cellipse cx='1478' cy='556' rx='29' ry='40' fill='%238f9290'/%3E%3Cellipse cx='1478' cy='556' rx='26' ry='37' fill='url(%23kappe)'/%3E%3C/g%3E%3Cg fill='%23b6babe' stroke='%23777b80' stroke-width='2'%3E%3Crect x='1428' y='205' width='24' height='16' rx='3'/%3E%3Crect x='1428' y='431' width='24' height='16' rx='3'/%3E%3C/g%3E%3Crect x='1392' y='216' width='181' height='220' rx='9' fill='url(%23metall)' stroke='%236b6f74' stroke-width='3'/%3E%3Cpath d='M1562 219V433' stroke='%239b9fa4' stroke-width='3'/%3E%3Cg fill='%23c3c6c9' stroke='%2385898e' stroke-width='2'%3E%3Crect x='1438' y='272' width='16' height='20' rx='4'/%3E%3Crect x='1438' y='360' width='16' height='20' rx='4'/%3E%3C/g%3E%3Cpath d='M1552 263H1512q-10 0-10 10v18q0 10 10 10H1552' fill='none' stroke='%233a3d41' stroke-width='7'/%3E%3Cpath d='M1552 351H1512q-10 0-10 10v18q0 10 10 10H1552' fill='none' stroke='%233a3d41' stroke-width='7'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+</style>
+</head>
+<body>
+<div id="prog" aria-hidden="true"></div>
+<button id="menuBtn" type="button" aria-controls="nav" aria-expanded="false" aria-label="Menü / Menu">☰</button>
+
+<nav id="nav" aria-hidden="true" aria-label="Menü / Menu">
+ <div class="navopt">
+  <label for="sLang">Sprache / Language</label>
+  <select id="sLang"><option value="de">Deutsch</option><option value="en">English</option></select>
+ </div>
+ <div class="navopt">
+  <label for="sTheme">Darstellung / Appearance</label>
+  <select id="sTheme"><option value="auto">Automatisch</option><option value="light">Hell</option><option value="dark">Dunkel</option></select>
+ </div>
+ <h3><span data-l="de">Abschnitte</span><span data-l="en">Sections</span></h3>
+ <a href="#projekt"><span data-l="de">Projekt</span><span data-l="en">Project</span></a>
+ <a href="#links"><span data-l="de">Links &amp; Dokumente</span><span data-l="en">Links &amp; documents</span></a>
+ <a href="#ueberblick"><span data-l="de">Überblick</span><span data-l="en">Overview</span></a>
+ <a href="#hardware"><span data-l="de">Hardware</span><span data-l="en">Hardware</span></a>
+ <a href="#installation"><span data-l="de">Installation</span><span data-l="en">Installation</span></a>
+ <a href="#bedienung"><span data-l="de">Bedienung</span><span data-l="en">Operation</span></a>
+ <a href="#technik"><span data-l="de">Technik</span><span data-l="en">How it works</span></a>
+ <a href="#fehler"><span data-l="de">Fehlersuche</span><span data-l="en">Troubleshooting</span></a>
+ <a href="#herkunft"><span data-l="de">Herkunft und Lizenzen</span><span data-l="en">Origin and licenses</span></a>
+</nav>
+
+<main>
+ <h1><span class="ttl">Serato Companion<span class="ver">v__VERSION__</span></span></h1>
+
+ <div class="grp" id="g-projekt">
+  <h2 id="projekt"><span data-l="de">Projekt</span><span data-l="en">Project</span>
+   <button id="allBtn" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="allIc" d="M4 3l4 4 4-4M4 9l4 4 4-4"/></svg><span class="tx"></span></button>
+  </h2>
+  <section class="intro">
+   <div class="hero">
+    <div class="shows" id="shows" tabindex="0" role="group">
+     <figure><canvas data-mode="1" data-tone="0" width="320" height="170" role="img" aria-label="QR-Code mit Titel / QR code with title"></canvas>
+      <figcaption data-l="de"><b>QR-Code mit Titel</b>Scannen, verbinden, Playlist lesen</figcaption><figcaption data-l="en"><b>QR code with title</b>Scan, connect, read the playlist</figcaption></figure>
+     <figure><canvas data-mode="2" data-tone="0" width="320" height="170" role="img" aria-label="Cover mit Titel / Cover with title"></canvas>
+      <figcaption data-l="de"><b>Cover mit Titel</b>Das Albumcover zum laufenden Song</figcaption><figcaption data-l="en"><b>Cover with title</b>The album cover of the current track</figcaption></figure>
+     <figure><canvas data-mode="3" data-tone="0" width="320" height="170" role="img" aria-label="Nur der Titel / Title only"></canvas>
+      <figcaption data-l="de"><b>Nur der Titel</b>Groß, mit Fortschritt und Restzeit</figcaption><figcaption data-l="en"><b>Title only</b>Large, with progress and time left</figcaption></figure>
+     <figure><canvas data-mode="1" data-tone="2" width="320" height="170" role="img" aria-label="Heller Hintergrund / Light background"></canvas>
+      <figcaption data-l="de"><b>Heller Hintergrund</b>Schwarz, Grau oder Weiß, per Taste</figcaption><figcaption data-l="en"><b>Light background</b>Black, grey or white, by button</figcaption></figure>
+    </div>
+    <div class="dots" id="dots"><button type="button" id="prev">‹</button><button type="button" id="next">›</button></div>
+    <p class="msg warn" id="noShow" hidden></p>
+    <div class="lead">
+    <p class="ht"><span data-l="de">Was läuft da gerade?</span><span data-l="en">What’s playing right now?</span></p>
+    <p data-l="de">Ein kleines Display neben dem DJ-Pult zeigt den laufenden Song und einen QR-Code. Wer ihn scannt, liest auf dem Handy alle gespielten Songs mit Cover und merkt sich seine Favoriten, ohne App und ohne WLAN vor Ort. Das Hilfsprogramm am PC holt die Songs aus Serato DJ Pro und bringt dem Pioneer DDJ-S1 nebenbei die blinkende Warnung am Trackende zurück.</p>
+    <p data-l="en">A small display next to the DJ booth shows the current track and a QR code. Whoever scans it reads all played tracks with covers on their phone and keeps their favorites, without an app and without Wi-Fi at the venue. The helper program on the PC gets the tracks from Serato DJ Pro and also brings the flashing end-of-track warning back to the Pioneer DDJ-S1.</p>
+    <p class="msg" data-l="de"><b>Privates Projekt.</b> Kein Produkt von Serato, Pioneer DJ oder AlphaTheta und nicht mit ihnen verbunden. Die Firmware ist <b>noch nicht am Board getestet</b>.</p>
+    <p class="msg" data-l="en"><b>A private project.</b> Not a product of Serato, Pioneer DJ or AlphaTheta and not affiliated with them. The firmware has <b>not been tested on the board yet</b>.</p>
+    </div>
+    <p class="go"><button type="button" class="demobtn sec" id="nextSong"></button></p>
+   </div>
+  </section>
+ </div>
+
+ <div class="grp">
+  <h2 id="links" class="coll" role="button" tabindex="0" aria-expanded="true"><span data-l="de">Links &amp; Dokumente</span><span data-l="en">Links &amp; documents</span></h2>
+  <section class="tiles">
+   <a class="row" href="demo/" target="_blank" rel="noopener"><span><span class="t">Demo</span><small class="note"><span data-l="de">Display mit Tasten und Playlist im Browser, ohne Board und ohne Serato</span><span data-l="en">Display with buttons and playlist in the browser, no board and no Serato needed</span></small></span></a>
+   <a class="row" data-l="de" href="https://github.com/H0LZH0LZ/esp32-serato-companion" target="_blank" rel="noopener"><span><span class="t">GitHub</span><small class="note">Quellcode und Anleitung</small></span></a>
+   <a class="row" data-l="en" href="https://github.com/H0LZH0LZ/esp32-serato-companion/blob/main/README.en.md" target="_blank" rel="noopener"><span><span class="t">GitHub</span><small class="note">Source code and guide</small></span></a>
+   <a class="row" data-l="de" href="Schnellstart.pdf" target="_blank" rel="noopener"><span><span class="t">Schnellstart (PDF)</span><small class="note">Zwei Seiten A4 zum Ausdrucken</small></span></a>
+   <a class="row" data-l="en" href="Quick-start.pdf" target="_blank" rel="noopener"><span><span class="t">Quick start (PDF)</span><small class="note">Two A4 pages for printing</small></span></a>
+   <p class="lh"><span data-l="de">Installieren: Display</span><span data-l="en">Install: display</span></p>
+   <a class="row" href="#installation"><span><span class="t"><span data-l="de">Im Browser</span><span data-l="en">In the browser</span></span><small class="note"><span data-l="de">Fertige Firmware mit Chrome oder Edge aufspielen</span><span data-l="en">Install the ready-made firmware with Chrome or Edge</span></small></span></a>
+   <a class="row" data-l="de" href="#arduino"><span><span class="t">Arduino IDE</span><small class="note">ZIP laden, öffnen, hochladen</small></span></a>
+   <a class="row" data-l="en" href="#arduino-en"><span><span class="t">Arduino IDE</span><small class="note">Get the ZIP, open it, upload</small></span></a>
+   <a class="row" data-l="de" href="#platformio"><span><span class="t">PlatformIO</span><small class="note">Mit einem Befehl bauen und aufspielen</small></span></a>
+   <a class="row" data-l="en" href="#platformio-en"><span><span class="t">PlatformIO</span><small class="note">Build and upload with one command</small></span></a>
+   <p class="lh"><span data-l="de">Installieren: Hilfsprogramm</span><span data-l="en">Install: helper program</span></p>
+   <a class="row" data-l="de" href="#programm"><span><span class="t">Windows</span><small class="note">Herunterladen, entpacken, starten</small></span></a>
+   <a class="row" data-l="en" href="#programm-en"><span><span class="t">Windows</span><small class="note">Download, unpack, start</small></span></a>
+   <p class="lh"><span data-l="de">Vorbilder und Quellen</span><span data-l="en">Inspiration and sources</span></p>
+   <a class="row" href="https://github.com/chrisle/serato-connect" target="_blank" rel="noopener"><span><span class="t">serato-connect</span><small class="note"><span data-l="de">Hinweis, wo Serato den Verlauf speichert</span><span data-l="en">Pointer to where Serato keeps the history</span></small></span></a>
+   <a class="row" href="https://github.com/H0LZH0LZ/esp32-serato-companion/blob/main/docs/DDJ-S1-Signale.md" target="_blank" rel="noopener"><span><span class="t"><span data-l="de">Signale des DDJ-S1</span><span data-l="en">DDJ-S1 signals</span></span><small class="note"><span data-l="de">Gemessene MIDI-Befehle für Tasten und Lichter</span><span data-l="en">Measured MIDI messages for buttons and lights (German)</span></small></span></a>
+   <a class="row" href="https://github.com/H0LZH0LZ/esp32-serato-companion/blob/main/STARTAUFTRAG.md" target="_blank" rel="noopener"><span><span class="t"><span data-l="de">Startauftrag</span><span data-l="en">Project brief</span></span><small class="note"><span data-l="de">Erkenntnisse und Ideen</span><span data-l="en">Findings and ideas (German)</span></small></span></a>
+  </section>
+ </div>
+
+ <div class="grp">
+  <h2 id="ueberblick" class="coll" role="button" tabindex="0" aria-expanded="true"><span class="num">1</span><span data-l="de">Überblick</span><span data-l="en">Overview</span></h2>
+  <section class="doc">
+   <div data-l="de">
+<p>Das Projekt hat zwei Teile. Das <b>Display braucht das Hilfsprogramm</b>, das Hilfsprogramm läuft auch ohne Display.</p>
+<h3>Playlist-Display (ESP32)</h3><ul><li><b>QR-Code, Titel und Interpret</b> auf dem Display, dazu Cover, Fortschritt und Restzeit</li><li><b>Eigenes WLAN „Playlist“</b>: Der QR-Code verbindet, die Seite öffnet sich meist von selbst</li><li><b>Alle gespielten Songs</b> mit Uhrzeit und Cover, auch groß auf Tablet oder Fernseher</li><li><b>Favoriten</b> je Handy, als Datei oder E-Mail zum Mitnehmen, mit Links zu fünf Musikdiensten</li><li><b>Gäste lesen nur</b>: Serato und den Controller erreichen sie nicht</li><li><b>Deutsch, Englisch und Spanisch</b></li></ul><h3>Hilfsprogramm für Serato und den DDJ-S1 (Windows)</h3><ul><li><b>Erkennt, was wirklich zu hören ist</b>, statt nur, was geladen wurde</li><li><b>Räumt Titel auf</b> und holt Cover aus der Suche von Deezer und Apple Music</li><li><b>Warnung am Trackende</b>: Die Nadelsuche am DDJ-S1 blitzt in den letzten 20 Sekunden</li><li><b>Standby-Licht</b> am DDJ-S1, wenn drei Minuten lang nichts läuft</li><li><b>Startet mit Serato</b>, liest nur und verändert nichts an Seratos Daten</li></ul>
+   </div>
+   <div data-l="en">
+<p>The project has two parts. The <b>display needs the helper program</b>, the helper program also works without the display.</p>
+<h3>Playlist display (ESP32)</h3><ul><li><b>QR code, title and artist</b> on the display, plus cover, progress and time left</li><li><b>Its own Wi-Fi “Playlist”</b>: the QR code connects, the page usually opens by itself</li><li><b>All played tracks</b> with time and cover, also large on a tablet or TV</li><li><b>Favorites</b> per phone, to take home as a file or email, with links to five music services</li><li><b>Guests only read</b>: they cannot reach Serato or the controller</li><li><b>German, English and Spanish</b></li></ul><h3>Helper program for Serato and the DDJ-S1 (Windows)</h3><ul><li><b>Recognises what can really be heard</b>, not just what was loaded</li><li><b>Tidies up titles</b> and gets covers from the Deezer and Apple Music search</li><li><b>End-of-track warning</b>: the needle search strip of the DDJ-S1 flashes during the last 20 seconds</li><li><b>Standby light</b> on the DDJ-S1 when nothing has played for three minutes</li><li><b>Starts with Serato</b>, only reads and changes nothing in Serato’s data</li></ul>
+   </div>
+  </section>
+ </div>
+
+ <div class="grp">
+  <h2 id="hardware" class="coll" role="button" tabindex="0" aria-expanded="true"><span class="num">2</span><span data-l="de">Hardware</span><span data-l="en">Hardware</span></h2>
+  <section class="doc">
+   <div data-l="de">
+<h3>Für das Display</h3><ul><li><a href="https://github.com/Xinyuan-LilyGO/T-Display-S3" target="_blank" rel="noopener">LILYGO T-Display-S3</a> mit 1,9″-LCD (nicht die AMOLED-, Pro- oder Long-Version)</li><li>USB-C-<b>Datenkabel</b> zum PC. Darüber kommen Strom und Songs, sonst ist nichts zu verkabeln.</li></ul><h3>Für das Hilfsprogramm</h3><ul><li>PC mit <b>Windows</b> und <b>Serato DJ Pro ab Version 4</b> (gemessen mit 5.2)</li><li>Für Warnung und Standby-Licht ein <b>Pioneer DDJ-S1</b>. Die Playlist braucht ihn nicht.</li></ul><h3>Belegung des Boards</h3><div class="tw"><table><thead><tr><th>Funktion</th><th>GPIO</th></tr></thead><tbody>
+<tr><td data-th="Funktion">Display, Daten D0–D7</td><td data-th="GPIO">39, 40, 41, 42, 45, 46, 47, 48</td></tr>
+<tr><td data-th="Funktion">Display, Steuerung</td><td data-th="GPIO">WR 8, RD 9, DC 7, CS 6, RST 5</td></tr>
+<tr><td data-th="Funktion">Hintergrundlicht, Display-Strom</td><td data-th="GPIO">38, 15</td></tr>
+<tr><td data-th="Funktion">Tasten</td><td data-th="GPIO">BOOT 0, KEY 14</td></tr>
+</tbody></table></div>
+   </div>
+   <div data-l="en">
+<h3>For the display</h3><ul><li><a href="https://github.com/Xinyuan-LilyGO/T-Display-S3" target="_blank" rel="noopener">LILYGO T-Display-S3</a> with the 1.9″ LCD (not the AMOLED, Pro or Long version)</li><li>A USB-C <b>data cable</b> to the PC. It carries power and tracks, there is nothing else to wire.</li></ul><h3>For the helper program</h3><ul><li>A PC with <b>Windows</b> and <b>Serato DJ Pro 4 or later</b> (measured with 5.2)</li><li>For the warning and the standby light a <b>Pioneer DDJ-S1</b>. The playlist does not need it.</li></ul><h3>Pins of the board</h3><div class="tw"><table><thead><tr><th>Function</th><th>GPIO</th></tr></thead><tbody>
+<tr><td data-th="Function">Display, data D0–D7</td><td data-th="GPIO">39, 40, 41, 42, 45, 46, 47, 48</td></tr>
+<tr><td data-th="Function">Display, control</td><td data-th="GPIO">WR 8, RD 9, DC 7, CS 6, RST 5</td></tr>
+<tr><td data-th="Function">Backlight, display power</td><td data-th="GPIO">38, 15</td></tr>
+<tr><td data-th="Function">Buttons</td><td data-th="GPIO">BOOT 0, KEY 14</td></tr>
+</tbody></table></div>
+   </div>
+  </section>
+ </div>
+
+ <div class="grp">
+  <h2 id="installation" class="coll" role="button" tabindex="0" aria-expanded="true"><span class="num">3</span><span data-l="de">Installation</span><span data-l="en">Installation</span></h2>
+  <section class="doc">
+   <div data-l="de">
+<h3>Display: im Browser</h3>
+<div class="step"><b class="n">1</b><div>Diese Seite in <b>Chrome oder Edge am Computer</b> öffnen und das Hilfsprogramm beenden, falls es läuft. Es belegt sonst den Anschluss.</div></div>
+<div class="step"><b class="n">2</b><div>Das Board mit einem USB-C-<b>Datenkabel</b> anschließen.</div></div>
+<div class="step"><b class="n">3</b><div>Auf <b>Firmware installieren</b> klicken und den Port wählen (meist „USB JTAG/serial debug unit“).</div></div>
+<div class="flash"><esp-web-install-button manifest="manifest.json">
+ <button slot="activate" type="button" class="flashbtn">Firmware installieren</button>
+ <span slot="unsupported" class="msg warn">Dieser Browser unterstützt kein Web Serial. Bitte Chrome oder Edge am Computer verwenden.</span>
+ <span slot="not-allowed" class="msg warn">Die Installation geht nur über HTTPS oder localhost.</span>
+</esp-web-install-button></div>
+<div class="step"><b class="n">4</b><div>Beim ersten Mal das Löschen des Geräts bestätigen. Bei einem Update <b>nicht</b> löschen, dann bleiben die Favoriten der Gäste erhalten.</div></div>
+<div class="step"><b class="n">5</b><div>Zum Schluss <kbd>RST</kbd> drücken.</div></div>
+<h3 id="arduino">Display: mit der Arduino IDE</h3>
+<div class="step"><b class="n">1</b><div><a href="arduino/PlaylistDisplay.zip" download>PlaylistDisplay.zip</a> herunterladen und entpacken.</div></div>
+<div class="step"><b class="n">2</b><div>Im <b>Boardverwalter</b> „esp32 by Espressif“ installieren (geprüft mit 3.3.12), im <b>Bibliotheksverwalter</b> <b>LovyanGFX</b> 1.3.1.</div></div>
+<div class="step"><b class="n">3</b><div><code>PlaylistDisplay/PlaylistDisplay.ino</code> öffnen, Board <b>LilyGo T-Display-S3</b> wählen, <b>USB CDC On Boot</b> auf „Enabled“ stellen und hochladen.</div></div>
+<h3 id="platformio">Display: mit PlatformIO</h3>
+<p>Für eigene Änderungen. Bibliotheken und Compiler lädt PlatformIO beim ersten Bauen selbst.</p><pre><code>git clone https://github.com/H0LZH0LZ/esp32-serato-companion
+cd esp32-serato-companion
+pio run -t upload</code></pre>
+<h3 id="programm">Hilfsprogramm für Windows</h3>
+<div class="step"><b class="n">1</b><div><a href="https://www.python.org/downloads/windows/" target="_blank" rel="noopener">Python 3.12 oder neuer</a> installieren. Weitere Pakete braucht es nicht.</div></div>
+<div class="step"><b class="n">2</b><div><a href="https://github.com/H0LZH0LZ/esp32-serato-companion/archive/refs/heads/main.zip">Das Projekt als ZIP</a> herunterladen und in einen festen Ordner entpacken.</div></div>
+<div class="step"><b class="n">3</b><div>Board per USB anschließen, Serato starten und <code>laptop/start.bat</code> doppelt anklicken. Das Programm findet das Board von selbst.</div></div>
+<div class="step"><b class="n">4</b><div>Soll es künftig von selbst mit Serato starten: Rechtsklick auf <code>laptop/autostart.ps1</code>, „Mit PowerShell ausführen“.</div></div>
+<div class="note">Automatischen Start abschalten: <code>powershell -ExecutionPolicy Bypass -File laptop/autostart.ps1 -Aus</code></div>
+   </div>
+   <div data-l="en">
+<h3>Display: in the browser</h3>
+<div class="step"><b class="n">1</b><div>Open this page in <b>Chrome or Edge on a computer</b> and quit the helper program if it is running, otherwise it occupies the port.</div></div>
+<div class="step"><b class="n">2</b><div>Connect the board with a USB-C <b>data cable</b>.</div></div>
+<div class="step"><b class="n">3</b><div>Click <b>Install firmware</b> and choose the port (usually “USB JTAG/serial debug unit”).</div></div>
+<div class="flash"><esp-web-install-button manifest="manifest.json">
+ <button slot="activate" type="button" class="flashbtn">Install firmware</button>
+ <span slot="unsupported" class="msg warn">This browser does not support Web Serial. Please use Chrome or Edge on a computer.</span>
+ <span slot="not-allowed" class="msg warn">Installing only works over HTTPS or on localhost.</span>
+</esp-web-install-button></div>
+<div class="step"><b class="n">4</b><div>The first time, confirm erasing the device. For an update do <b>not</b> erase, then the guests’ favorites are kept.</div></div>
+<div class="step"><b class="n">5</b><div>Finally press <kbd>RST</kbd>.</div></div>
+<h3 id="arduino-en">Display: with the Arduino IDE</h3>
+<div class="step"><b class="n">1</b><div>Download <a href="arduino/PlaylistDisplay.zip" download>PlaylistDisplay.zip</a> and unpack it.</div></div>
+<div class="step"><b class="n">2</b><div>In the <b>Boards Manager</b> install “esp32 by Espressif” (checked with 3.3.12), in the <b>Library Manager</b> <b>LovyanGFX</b> 1.3.1.</div></div>
+<div class="step"><b class="n">3</b><div>Open <code>PlaylistDisplay/PlaylistDisplay.ino</code>, select the board <b>LilyGo T-Display-S3</b>, set <b>USB CDC On Boot</b> to “Enabled” and upload.</div></div>
+<h3 id="platformio-en">Display: with PlatformIO</h3>
+<p>For your own changes. PlatformIO fetches libraries and compiler on the first build.</p><pre><code>git clone https://github.com/H0LZH0LZ/esp32-serato-companion
+cd esp32-serato-companion
+pio run -t upload</code></pre>
+<h3 id="programm-en">Helper program for Windows</h3>
+<div class="step"><b class="n">1</b><div>Install <a href="https://www.python.org/downloads/windows/" target="_blank" rel="noopener">Python 3.12 or later</a>. No other packages are needed.</div></div>
+<div class="step"><b class="n">2</b><div>Download <a href="https://github.com/H0LZH0LZ/esp32-serato-companion/archive/refs/heads/main.zip">the project as a ZIP</a> and unpack it into a permanent folder.</div></div>
+<div class="step"><b class="n">3</b><div>Connect the board by USB, start Serato and double-click <code>laptop/start.bat</code>. The program finds the board by itself.</div></div>
+<div class="step"><b class="n">4</b><div>To have it start together with Serato from now on: right-click <code>laptop/autostart.ps1</code>, “Run with PowerShell”.</div></div>
+<div class="note">Turn the automatic start off: <code>powershell -ExecutionPolicy Bypass -File laptop/autostart.ps1 -Aus</code></div>
+   </div>
+  </section>
+ </div>
+
+ <div class="grp">
+  <h2 id="bedienung" class="coll" role="button" tabindex="0" aria-expanded="true"><span class="num">4</span><span data-l="de">Bedienung</span><span data-l="en">Operation</span></h2>
+  <section class="doc">
+   <div data-l="de">
+<h3>Tasten am Display</h3><div class="tw"><table><thead><tr><th>Taste</th><th>Kurz</th><th>Lang (0,7 s) oder doppelt</th></tr></thead><tbody>
+<tr><td data-th="Taste"><kbd>BOOT</kbd></td><td data-th="Kurz">nächste Ansicht: im Wechsel, QR-Code, Cover, nur der Titel</td><td data-th="Lang (0,7 s) oder doppelt">zurück zum Wechsel</td></tr>
+<tr><td data-th="Taste"><kbd>KEY</kbd></td><td data-th="Kurz">Sprache: Englisch, Deutsch, Spanisch</td><td data-th="Lang (0,7 s) oder doppelt">Hintergrund: Schwarz, Grau, Weiß</td></tr>
+</tbody></table></div><h3>Für die Gäste</h3><div class="step"><b class="n">1</b><div>QR-Code scannen und mit dem WLAN <b>Playlist</b> verbinden.</div></div>
+<div class="step"><b class="n">2</b><div>Die Seite öffnet sich meist von selbst, bei manchen Handys nach einem Tipp auf „Im Netzwerk anmelden“. Sonst <code>http://playlist.local/</code> oder <code>http://192.168.4.1/</code> eintippen.</div></div>
+<div class="step"><b class="n">3</b><div>Stern antippen, um einen Song zu merken. Über <b>Favoriten</b> lässt sich die Liste als Datei oder E-Mail mitnehmen.</div></div><p>Das WLAN hat kein Passwort und kein Internet. Bis zu zehn Handys sind gleichzeitig verbunden, wer eine Minute weg ist, macht Platz.</p><h3>Welche Songs erscheinen</h3><ul><li>Läuft nur ein Song, erscheint er nach 5 Sekunden. Läuft noch ein anderer, erst nach einer Minute und wenn der alte verstummt ist.</li><li>Nur geladene, kurz angespielte oder im Kopfhörer vorgehörte Songs erscheinen nicht.</li><li>Nach vier Stunden ohne neuen Song beginnt eine neue Playlist.</li></ul><h3>Warnung am Trackende (DDJ-S1)</h3><p>Ab 20 Sekunden vor dem Ende blitzt der Streifen der Nadelsuche im Takt des Jogwheels in Serato. Das Programm liest diesen Rahmen vom Bildschirm, mit zwei Decks in der Ansicht „Horizontal“ und eingeschaltetem „Am Ende des Tracks warnen“. Ist Serato verdeckt oder minimiert, zählt es weiter. Kennt es die Position dann nicht, blendet es Serato kurz ein, aber nur, wenn gerade niemand den PC benutzt.</p><h3>Standby-Licht (DDJ-S1)</h3><p>Nach drei Minuten ohne Song wandert ein ruhiges Licht über den Controller. Eine Berührung oder ein laufender Song beendet es. Sofort starten: <code>laptop/standby.bat</code>. Solange das Programm arbeitet, blinkt außerdem <b>C.F. REV</b>.</p><h3>Optionen des Hilfsprogramms</h3><p>Angehängt an <code>laptop/start.bat</code>:</p><div class="tw"><table><thead><tr><th>Option</th><th>Wirkung</th></tr></thead><tbody>
+<tr><td data-th="Option"><code>--ohne-internet</code></td><td data-th="Wirkung">Titel nicht abgleichen, keine Cover holen</td></tr>
+<tr><td data-th="Option"><code>--warnung 0</code></td><td data-th="Wirkung">Warnung am Trackende aus, sonst Sekunden vor dem Ende (Standard 20)</td></tr>
+<tr><td data-th="Option"><code>--pause 5</code></td><td data-th="Wirkung">Minuten bis zum Standby-Licht (Standard 3), 0 = aus</td></tr>
+<tr><td data-th="Option"><code>--mit-ring</code></td><td data-th="Wirkung">am Trackende blitzen auch die Jogwheels</td></tr>
+<tr><td data-th="Option"><code>--ohne-zeichen</code></td><td data-th="Wirkung">C.F. REV nicht als Lebenszeichen blinken lassen</td></tr>
+<tr><td data-th="Option"><code>--display COM9</code></td><td data-th="Wirkung">Anschluss des Displays selbst angeben</td></tr>
+</tbody></table></div>
+   </div>
+   <div data-l="en">
+<h3>Buttons on the display</h3><div class="tw"><table><thead><tr><th>Button</th><th>Short</th><th>Long (0.7 s) or double</th></tr></thead><tbody>
+<tr><td data-th="Button"><kbd>BOOT</kbd></td><td data-th="Short">next view: rotating, QR code, cover, title only</td><td data-th="Long (0.7 s) or double">back to rotating</td></tr>
+<tr><td data-th="Button"><kbd>KEY</kbd></td><td data-th="Short">language: English, German, Spanish</td><td data-th="Long (0.7 s) or double">background: black, grey, white</td></tr>
+</tbody></table></div><h3>For the guests</h3><div class="step"><b class="n">1</b><div>Scan the QR code and join the Wi-Fi <b>Playlist</b>.</div></div>
+<div class="step"><b class="n">2</b><div>The page usually opens by itself, on some phones after tapping “Sign in to network”. Otherwise type <code>http://playlist.local/</code> or <code>http://192.168.4.1/</code>.</div></div>
+<div class="step"><b class="n">3</b><div>Tap the star to keep a track. Under <b>Favorites</b> the list can be taken home as a file or email.</div></div><p>The Wi-Fi has no password and no internet. Up to ten phones are connected at the same time, whoever is gone for a minute frees a slot.</p><h3>Which tracks appear</h3><ul><li>If only one track is running, it appears after 5 seconds. If another one is still running, it takes a minute and the old one has to be silent.</li><li>Tracks that are only loaded, played briefly or pre-listened to on headphones do not appear.</li><li>After four hours without a new track, a new playlist begins.</li></ul><h3>End-of-track warning (DDJ-S1)</h3><p>From 20 seconds before the end, the needle search strip flashes in step with the platter in Serato. The program reads that rim from the screen, with two decks in the “Horizontal” view and “Track End Warning” switched on. If Serato is covered or minimised, it keeps counting. If it does not know the position then, it shows Serato briefly, but only when nobody is using the PC.</p><h3>Standby light (DDJ-S1)</h3><p>After three minutes without a track, a calm light moves across the controller. A touch or a running track ends it. Start right away: <code>laptop/standby.bat</code>. As long as the program is working, <b>C.F. REV</b> blinks as well.</p><h3>Options of the helper program</h3><p>Appended to <code>laptop/start.bat</code>:</p><div class="tw"><table><thead><tr><th>Option</th><th>Effect</th></tr></thead><tbody>
+<tr><td data-th="Option"><code>--ohne-internet</code></td><td data-th="Effect">do not check titles, do not fetch covers</td></tr>
+<tr><td data-th="Option"><code>--warnung 0</code></td><td data-th="Effect">end-of-track warning off, otherwise seconds before the end (default 20)</td></tr>
+<tr><td data-th="Option"><code>--pause 5</code></td><td data-th="Effect">minutes until the standby light (default 3), 0 = off</td></tr>
+<tr><td data-th="Option"><code>--mit-ring</code></td><td data-th="Effect">the platters flash too at the end of a track</td></tr>
+<tr><td data-th="Option"><code>--ohne-zeichen</code></td><td data-th="Effect">do not blink C.F. REV as a sign of life</td></tr>
+<tr><td data-th="Option"><code>--display COM9</code></td><td data-th="Effect">choose the port of the display yourself</td></tr>
+</tbody></table></div>
+   </div>
+  </section>
+ </div>
+
+ <div class="grp">
+  <h2 id="technik" class="coll" role="button" tabindex="0" aria-expanded="true"><span class="num">5</span><span data-l="de">Technik</span><span data-l="en">How it works</span></h2>
+  <section class="doc">
+   <div data-l="de">
+<p><b>Serato → Hilfsprogramm → USB → Display → WLAN → Handys.</b> Der PC soll vor allem Musik spielen: Webseite, WLAN und Bild macht das Board. Das Programm brauchte in der Messung 0,04 % eines Prozessorkerns und rund 30 ms je neuem Song.</p><p>Serato führt den Verlauf in einer Datenbank auf dem PC. Das Programm liest nur und öffnet stets eine Kopie. Dazu hört es PLAY, Fader und Crossfader des Controllers mit, darum weiß es, was wirklich zu hören ist.</p><p>Titel und Interpret gleicht es mit der Suche von Deezer und Apple Music ab. Dorthin gehen nur diese beiden Angaben, jeder Song wird einmal gesucht. Mit <code>--ohne-internet</code> entfällt das ganz.</p><p>Zeichencode und USB-Empfang kennen weder Arduino noch WLAN. Dieselben Dateien laufen auf dem Board, in den Tests am PC und als WebAssembly auf dieser Seite.</p><p><b>Was Gäste können:</b> die Liste und die Cover lesen und ihre eigenen Favoriten speichern, mehr Funktionen hat der Webserver nicht. Zum PC führt nur das USB-Kabel, und dort nimmt das Programm lediglich Empfangsbestätigungen an. Ein Handy erkennt das Board an einem Fingerabdruck seiner WLAN-Kennung wieder. Das WLAN ist offen, also unverschlüsselt.</p>
+   </div>
+   <div data-l="en">
+<p><b>Serato → helper program → USB → display → Wi-Fi → phones.</b> The PC should mainly play music: web page, Wi-Fi and picture are done by the board. The program measured 0.04 % of one processor core and about 30 ms per new track.</p><p>Serato keeps the history in a database on the PC. The program only reads and always opens a copy. It also listens to PLAY, the faders and the crossfader of the controller, so it knows what can really be heard.</p><p>It compares title and artist with the Deezer and Apple Music search. Only these two details are sent, each track is looked up once. <code>--ohne-internet</code> turns this off entirely.</p><p>Drawing code and USB receiver know neither Arduino nor Wi-Fi. The same files run on the board, in the tests on a PC and as WebAssembly on this page.</p><p><b>What guests can do:</b> read the list and the covers and save their own favorites, the web server has no other functions. Only the USB cable leads to the PC, and there the program accepts nothing but acknowledgements. The board recognises a phone by a fingerprint of its Wi-Fi identifier. The Wi-Fi is open, so it is not encrypted.</p>
+   </div>
+  </section>
+ </div>
+
+ <div class="grp">
+  <h2 id="fehler" class="coll" role="button" tabindex="0" aria-expanded="true"><span class="num">6</span><span data-l="de">Fehlersuche</span><span data-l="en">Troubleshooting</span></h2>
+  <section class="doc">
+   <div data-l="de">
+<div class="tw"><table><thead><tr><th>Problem</th><th>Abhilfe</th></tr></thead><tbody>
+<tr><td data-th="Problem">Kein Port zur Auswahl</td><td data-th="Abhilfe"><kbd>BOOT</kbd> halten, <kbd>RST</kbd> antippen, <kbd>BOOT</kbd> loslassen und erneut versuchen. Sonst ein anderes USB-Kabel nehmen, manche laden nur.</td></tr>
+<tr><td data-th="Problem">Port ist belegt</td><td data-th="Abhilfe">Das Hilfsprogramm beenden, bevor du Firmware aufspielst.</td></tr>
+<tr><td data-th="Problem">Display bleibt nach der Installation dunkel</td><td data-th="Abhilfe"><kbd>RST</kbd> drücken oder das Board kurz abstecken.</td></tr>
+<tr><td data-th="Problem">Display zeigt keinen Song</td><td data-th="Abhilfe">Läuft <code>laptop/start.bat</code>? Meldungen stehen im Fenster oder in <code>privat/protokoll.txt</code>. Ohne PC gilt der Song nach 15 Sekunden als beendet.</td></tr>
+<tr><td data-th="Problem">Handy scannt den QR-Code nicht</td><td data-th="Abhilfe"><kbd>KEY</kbd> lang drücken, bis der Hintergrund weiß ist. Ältere Handys lesen den hellen Code auf dunklem Grund nicht.</td></tr>
+<tr><td data-th="Problem">Seite öffnet sich nicht</td><td data-th="Abhilfe">Mobile Daten kurz ausschalten und <code>http://192.168.4.1/</code> eintippen, mit <code>http://</code> davor.</td></tr>
+<tr><td data-th="Problem">Keine Warnung am Trackende</td><td data-th="Abhilfe">Serato mit zwei Decks in der Ansicht „Horizontal“ zeigen. Für das Blitzen im Takt des Jogwheels muss dort außerdem „Am Ende des Tracks warnen“ eingeschaltet sein.</td></tr>
+<tr><td data-th="Problem">Bildstörungen</td><td data-th="Abhilfe">In <code>playlist_display/board.h</code> <code>LCD_FREQ</code> auf 16000000 senken.</td></tr>
+</tbody></table></div><div class="note"><b>Stand:</b> Warnung am Trackende (mit sichtbarem Serato) und Standby-Licht sind am DDJ-S1 bestätigt. Display, WLAN und Seite sind nur am PC geprüft, <b>auf einem echten Board noch nicht</b>.</div>
+   </div>
+   <div data-l="en">
+<div class="tw"><table><thead><tr><th>Problem</th><th>Fix</th></tr></thead><tbody>
+<tr><td data-th="Problem">No port to choose</td><td data-th="Fix">Hold <kbd>BOOT</kbd>, tap <kbd>RST</kbd>, release <kbd>BOOT</kbd> and try again. Otherwise try another USB cable, some only charge.</td></tr>
+<tr><td data-th="Problem">Port is in use</td><td data-th="Fix">Quit the helper program before installing firmware.</td></tr>
+<tr><td data-th="Problem">Display stays dark after installing</td><td data-th="Fix">Press <kbd>RST</kbd> or unplug the board briefly.</td></tr>
+<tr><td data-th="Problem">Display shows no track</td><td data-th="Fix">Is <code>laptop/start.bat</code> running? Messages are in its window or in <code>privat/protokoll.txt</code>. Without the PC, the track counts as ended after 15 seconds.</td></tr>
+<tr><td data-th="Problem">Phone does not read the QR code</td><td data-th="Fix">Hold <kbd>KEY</kbd> until the background is white. Older phones cannot read the light code on a dark background.</td></tr>
+<tr><td data-th="Problem">Page does not open</td><td data-th="Fix">Switch mobile data off for a moment and type <code>http://192.168.4.1/</code>, including <code>http://</code>.</td></tr>
+<tr><td data-th="Problem">No end-of-track warning</td><td data-th="Fix">Show Serato with two decks in the “Horizontal” view. To flash in step with the platter, “Track End Warning” must be switched on there too.</td></tr>
+<tr><td data-th="Problem">Picture glitches</td><td data-th="Fix">Lower <code>LCD_FREQ</code> in <code>playlist_display/board.h</code> to 16000000.</td></tr>
+</tbody></table></div><div class="note"><b>Status:</b> the end-of-track warning (with Serato visible) and the standby light are confirmed on the DDJ-S1. Display, Wi-Fi and page have only been checked on a PC, <b>not on a real board yet</b>.</div>
+   </div>
+  </section>
+ </div>
+
+ <div class="grp">
+  <h2 id="herkunft" class="coll" role="button" tabindex="0" aria-expanded="true"><span data-l="de">Herkunft und Lizenzen</span><span data-l="en">Origin and licenses</span></h2>
+  <section class="doc">
+<div class="tw"><table><thead><tr><th><span data-l="de">Baustein</span><span data-l="en">Component</span></th><th><span data-l="de">Wofür</span><span data-l="en">Purpose</span></th><th><span data-l="de">Lizenz</span><span data-l="en">License</span></th></tr></thead><tbody>
+<tr><td>Serato Companion</td><td><span data-l="de">eigener Code dieses Projekts</span><span data-l="en">this project’s own code</span></td><td>MIT</td></tr>
+<tr><td><a href="https://github.com/H0LZH0LZ/esp32-mini-cpu" target="_blank" rel="noopener">esp32-mini-cpu</a>, <a href="https://github.com/H0LZH0LZ/esp32-retro-clock" target="_blank" rel="noopener">esp32-retro-clock</a></td><td><span data-l="de">eigene Projekte: Einrichtung des Displays, Zeichenfläche, Projektseite, deutsche Browser-Installation</span><span data-l="en">own projects: display setup, canvas, project page, German browser installer</span></td><td>MIT</td></tr>
+<tr><td><a href="https://github.com/lovyan03/LovyanGFX" target="_blank" rel="noopener">LovyanGFX</a></td><td><span data-l="de">Ansteuerung des Displays</span><span data-l="en">display driver</span></td><td>FreeBSD</td></tr>
+<tr><td><a href="http://elm-chan.org/fsw/tjpgd/00index.html" target="_blank" rel="noopener">TJpgDec</a> (ChaN)</td><td><span data-l="de">liest die Cover, Fassung aus LovyanGFX</span><span data-l="en">reads the covers, version from LovyanGFX</span></td><td><span data-l="de">eigene, frei nutzbar</span><span data-l="en">its own, free to use</span></td></tr>
+<tr><td><a href="https://github.com/espressif/arduino-esp32" target="_blank" rel="noopener">Arduino-ESP32</a></td><td><span data-l="de">Grundlage der Firmware</span><span data-l="en">basis of the firmware</span></td><td>LGPL 2.1</td></tr>
+<tr><td><a href="https://github.com/esphome/esp-web-tools" target="_blank" rel="noopener">ESP Web Tools</a></td><td><span data-l="de">Installation im Browser, übersetzt</span><span data-l="en">installation in the browser, translated</span></td><td>Apache 2.0</td></tr>
+<tr><td>Raleway</td><td><span data-l="de">Schrift auf Display und Webseiten</span><span data-l="en">font on the display and the web pages</span></td><td>SIL OFL 1.1</td></tr>
+<tr><td><a href="https://github.com/chrisle/serato-connect" target="_blank" rel="noopener">serato-connect</a></td><td><span data-l="de">Hinweis auf den Speicherort des Verlaufs, kein Code</span><span data-l="en">pointer to the location of the history, no code</span></td><td>MIT</td></tr>
+<tr><td><a href="https://developers.deezer.com/" target="_blank" rel="noopener">Deezer</a>, <a href="https://performance-partners.apple.com/search-api" target="_blank" rel="noopener">Apple iTunes Search</a></td><td><span data-l="de">Titel und Cover, nur beim Nutzer geladen, nicht im Projekt enthalten</span><span data-l="en">titles and covers, loaded by the user only, not part of the project</span></td><td><span data-l="de">Bedingungen der Anbieter</span><span data-l="en">terms of the providers</span></td></tr>
+</tbody></table></div>
+   <div data-l="de">
+<div class="note"><b>Marken:</b> Serato, Pioneer DJ, AlphaTheta, Spotify, YouTube Music, Apple Music, Deezer und Amazon Music gehören ihren Inhabern. Die Namen beschreiben nur, womit das Projekt zusammenarbeitet. Es ist mit keinem von ihnen verbunden.</div>
+<div class="note"><b>Cover:</b> Sie gehören ihren Rechteinhabern. Apple erlaubt Cover aus seiner Suche nur, um Inhalte seines Stores zu bewerben. Prüfe vor einer öffentlichen Veranstaltung selbst, ob du sie zeigen darfst, oder starte mit <code>--ohne-internet</code>. Alle Bilder auf dieser Seite zeigen erfundene Songs und selbst gemalte Cover.</div>
+   </div>
+   <div data-l="en">
+<div class="note"><b>Trademarks:</b> Serato, Pioneer DJ, AlphaTheta, Spotify, YouTube Music, Apple Music, Deezer and Amazon Music belong to their owners. The names only describe what the project works with. It is not affiliated with any of them.</div>
+<div class="note"><b>Covers:</b> they belong to their rights holders. Apple allows covers from its search only to promote content of its store. Before a public event, check for yourself whether you may show them, or start with <code>--ohne-internet</code>. All pictures on this page show made-up tracks and self-drawn covers.</div>
+   </div>
+  </section>
+ </div>
+</main>
+
+<div id="shade" aria-hidden="true"></div>
+<footer class="copy">© Christian Holz</footer>
+
+<script type="module" src="ewt/install-button.js"></script>
+<script src="playlist.js"></script>
+<script>
+(function () {
+'use strict';
+var root = document.documentElement;
+var $ = function (s, c) { return (c || document).querySelector(s); };
+var $$ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
+var lang = function () { return root.lang === 'en' ? 'en' : 'de'; };
+var T = function (de, en) { return lang() === 'en' ? en : de; };
+var store = function (k, v) { try { localStorage.setItem(KEY + k, v); } catch (e) {} };
+var reduced = matchMedia('(prefers-reduced-motion: reduce)');
+
+/* ================= Menü ================= */
+var menuBtn = $('#menuBtn'), nav = $('#nav'), shade = $('#shade');
+var desk = matchMedia('(min-width:1100px)');
+function navShown() { return desk.matches ? !root.classList.contains('navoff') : root.classList.contains('navopen'); }
+function syncNav() {
+  var open = navShown();
+  menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  nav.setAttribute('aria-hidden', open ? 'false' : 'true');
+  if (open) { nav.removeAttribute('inert'); } else { nav.setAttribute('inert', ''); }
+  // Auf dem Handy wird ☰ bei offenem Menü zu ✕
+  menuBtn.textContent = (!desk.matches && open) ? '✕' : '☰';
+  menuBtn.setAttribute('aria-label', open ? T('Menü schließen', 'Close menu') : T('Menü', 'Menu'));
+}
+function setNav(open) {
+  if (desk.matches) {
+    root.classList.toggle('navoff', !open);
+    store('navoff', open ? '0' : '1');
+  } else {
+    root.classList.toggle('navopen', open);
+  }
+  syncNav();
+}
+menuBtn.addEventListener('click', function () { setNav(!navShown()); });
+shade.addEventListener('click', function () { setNav(false); });
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && !desk.matches && root.classList.contains('navopen')) { setNav(false); menuBtn.focus(); }
+});
+desk.addEventListener('change', function () { root.classList.remove('navopen'); syncNav(); spy(); });
+syncNav();
+
+/* ================= Auf-/Zuklappen und Sprünge ================= */
+var groups = $$('.grp').filter(function (g) { return $('h2.coll', g); });
+var allBtn = $('#allBtn');
+function setGroup(g, open) {
+  g.classList.toggle('closed', !open);
+  $('h2.coll', g).setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+function updateAllBtn() {
+  var anyClosed = groups.some(function (g) { return g.classList.contains('closed'); });
+  var txt = anyClosed ? T('Alle aufklappen', 'Expand all') : T('Alle einklappen', 'Collapse all');
+  $('.tx', allBtn).textContent = txt;
+  allBtn.title = txt;
+  allBtn.setAttribute('aria-label', txt);
+  // Doppelpfeil nach unten = aufklappen, nach oben = einklappen
+  $('#allIc').setAttribute('d', anyClosed ? 'M4 3l4 4 4-4M4 9l4 4 4-4' : 'M4 7l4-4 4 4M4 13l4-4 4 4');
+}
+groups.forEach(function (g) {
+  var h = $('h2.coll', g);
+  h.addEventListener('click', function () { setGroup(g, g.classList.contains('closed')); updateAllBtn(); spy(); });
+  h.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); h.click(); }
+  });
+});
+allBtn.addEventListener('click', function () {
+  var anyClosed = groups.some(function (g) { return g.classList.contains('closed'); });
+  groups.forEach(function (g) { setGroup(g, anyClosed); });
+  updateAllBtn(); spy();
+});
+function highlight(el) {
+  el.classList.add('hl');
+  setTimeout(function () { el.classList.remove('hl'); }, 1600);
+}
+/* Ziel sichtbar machen: zugeklappte Gruppe öffnen; true, wenn sie zu war */
+function reveal(id) {
+  var el = id && document.getElementById(id);
+  if (!el) { return null; }
+  var g = el.closest('.grp');
+  var wasClosed = !!(g && g.classList.contains('closed'));
+  if (g && (wasClosed || el.matches('h2.coll'))) { setGroup(g, true); updateAllBtn(); }
+  return { el: el, wasClosed: wasClosed };
+}
+document.addEventListener('click', function (e) {
+  var a = e.target.closest && e.target.closest('a[href^="#"]');
+  if (!a) { return; }
+  var id = a.getAttribute('href').slice(1);
+  var r = reveal(id);
+  if (!r) { return; }
+  if (nav.contains(a)) { lockLink = a; lockUntil = Date.now() + 800; markCur(a); }
+  if (!desk.matches && nav.contains(a)) { setNav(false); }
+  if (r.wasClosed) {
+    e.preventDefault();
+    history.pushState(null, '', '#' + id);
+    r.el.scrollIntoView({ block: 'center', behavior: reduced.matches ? 'auto' : 'smooth' });
+    highlight(r.el);
+  }
+});
+function openHash() {
+  var r = reveal(decodeURIComponent(location.hash.slice(1)));
+  if (r && r.wasClosed) { r.el.scrollIntoView({ block: 'center' }); highlight(r.el); }
+}
+window.addEventListener('hashchange', openHash);
+
+/* ================= Bildlauf: Fortschritt und Menümarkierung ================= */
+var prog = $('#prog'), header = $('main > h1');
+var navLinks = $$('#nav a[href^="#"]');
+var lockLink = null, lockUntil = 0, spyQueued = false, curChapter = null;
+var manualOpen = {};
+function scroller() {
+  var b = document.body, s = getComputedStyle(b).overflowY;
+  return ((s === 'auto' || s === 'scroll') && b.scrollHeight > b.clientHeight) ? b : (document.scrollingElement || root);
+}
+function linkAvailable(a) {   // Sprache passt (Faltung zählt nicht)
+  var l = a.getAttribute('data-l');
+  return !l || l === lang();
+}
+function markCur(a) {
+  navLinks.forEach(function (x) {
+    var on = x === a;
+    x.classList.toggle('cur', on);
+    if (on) { x.setAttribute('aria-current', 'true'); } else { x.removeAttribute('aria-current'); }
+  });
+  var g = a && a.closest('.navg');
+  var ch = g ? g.getAttribute('data-ch') : null;
+  if (ch !== curChapter) { curChapter = ch; manualOpen = {}; }
+  foldNav();
+}
+function spy() {
+  spyQueued = false;
+  var sc = scroller();
+  var max = sc.scrollHeight - sc.clientHeight;
+  var p = max > 0 ? Math.min(1, sc.scrollTop / max) : 0;
+  prog.style.transform = 'scaleX(' + p + ')';
+
+  var cur = null;
+  if (lockLink && Date.now() < lockUntil) {
+    cur = lockLink;
+  } else {
+    var line = header.getBoundingClientRect().bottom + 100;
+    var last = null;
+    navLinks.forEach(function (a) {
+      if (!linkAvailable(a)) { return; }
+      var t = document.getElementById(a.getAttribute('href').slice(1));
+      if (!t || t.offsetParent === null) { return; }
+      last = a;
+      if (t.getBoundingClientRect().top <= line) { cur = a; }
+    });
+    if (max > 0 && sc.scrollTop >= max - 2 && last) { cur = last; }
+    if (!cur) { cur = navLinks[0]; }
+  }
+  markCur(cur);
+}
+function queueSpy() { if (!spyQueued) { spyQueued = true; requestAnimationFrame(spy); } }
+document.addEventListener('scroll', function (e) {
+  if (e.target && e.target.nodeType === 1 && nav.contains(e.target)) { return; }
+  queueSpy();
+}, { capture: true, passive: true });
+window.addEventListener('resize', queueSpy);
+document.addEventListener('click', function () { setTimeout(spy, 350); });
+
+/* ================= Sprache und Darstellung ================= */
+var sLang = $('#sLang'), sTheme = $('#sTheme');
+var darkMq = matchMedia('(prefers-color-scheme: dark)');
+function themeNow() { var t = root.getAttribute('data-theme'); return t === 'light' || t === 'dark' ? t : 'auto'; }
+var onLang = [], onTheme = [];
+function applyLang() {
+  sLang.value = lang();
+  var o = sTheme.options;
+  o[0].text = T('Automatisch', 'Automatic'); o[1].text = T('Hell', 'Light'); o[2].text = T('Dunkel', 'Dark');
+  $$('.navg').forEach(function (g) {
+    var b = $('.navc', g);
+    if (b) { b.setAttribute('aria-label', T('Unterkapitel ein-/ausblenden', 'Show/hide subsections')); }
+  });
+  syncNav(); updateAllBtn();
+  onLang.forEach(function (f) { f(); });
+  queueSpy();
+}
+sLang.addEventListener('change', function () {
+  root.lang = sLang.value === 'en' ? 'en' : 'de';
+  store('lang', root.lang);
+  applyLang();
+});
+sTheme.value = themeNow();
+sTheme.addEventListener('change', function () {
+  var v = sTheme.value;
+  if (v === 'light' || v === 'dark') { root.setAttribute('data-theme', v); root.style.colorScheme = v; }
+  else { root.removeAttribute('data-theme'); root.style.colorScheme = ''; v = 'auto'; }
+  store('theme', v);
+  onTheme.forEach(function (f) { f(); });
+});
+darkMq.addEventListener('change', function () { onTheme.forEach(function (f) { f(); }); });
+
+/* ================= Sonderfunktionen ================= */
+/* a) Unterkapitel im Menü falten */
+function foldNav() {
+  $$('.navg').forEach(function (g) {
+    var ch = g.getAttribute('data-ch');
+    var open = ch === curChapter || !!manualOpen[ch];
+    g.classList.toggle('open', open);
+    var b = $('.navc', g);
+    if (b) { b.setAttribute('aria-expanded', open ? 'true' : 'false'); }
+  });
+}
+$$('.navc').forEach(function (b) {
+  b.addEventListener('click', function (e) {
+    e.stopPropagation();
+    var ch = b.closest('.navg').getAttribute('data-ch');
+    if (ch === curChapter) { return; }   // Kapitel der Lesestelle bleibt offen
+    manualOpen[ch] = !manualOpen[ch];
+    foldNav();
+  });
+});
+
+/* b) Fokusrahmen nur bei Tastaturbedienung */
+document.addEventListener('keydown', function (e) { if (e.key === 'Tab') { document.body.classList.add('kbd'); } });
+document.addEventListener('pointerdown', function () { document.body.classList.remove('kbd'); });
+
+/* c) Drucken: vorher alles aufklappen, danach Zustand wiederherstellen */
+var printClosed = null;
+window.addEventListener('beforeprint', function () {
+  printClosed = groups.filter(function (g) { return g.classList.contains('closed'); });
+  printClosed.forEach(function (g) { setGroup(g, true); });
+});
+window.addEventListener('afterprint', function () {
+  if (printClosed) { printClosed.forEach(function (g) { setGroup(g, false); }); printClosed = null; updateAllBtn(); }
+});
+
+/* ================= Laufende Anzeigen (Firmware-Code als WebAssembly, playlist.js) ================= */
+(function () {
+  var views = [], more = $('#nextSong');
+  function text() {
+    document.title = 'Serato Companion';
+    more.textContent = T('Nächster Song', 'Next track');
+    $('#noShow').textContent = T('Die Anzeigen können in diesem Browser nicht gestartet werden.', 'The displays cannot be started in this browser.');
+    views.forEach(function (v) { v.set(-1, -1, lang() === 'en' ? 0 : 1); });
+  }
+  /* Bühne: pos ist die Nummer der Anzeige in der Mitte, beim Ziehen auch dazwischen. Reihum ohne Ende. */
+  var stage = $('#shows'), slides = $$('figure', stage), n = slides.length, pos = 0, dots = [];
+  function offset(i, p) { return ((i - p + n / 2) % n + n) % n - n / 2; }   // Abstand zur Mitte, -n/2 bis n/2
+  function place(p) {
+    slides.forEach(function (f, i) {
+      var d = offset(i, p);
+      // Wer hinten herum auf die andere Seite wechselt, springt unsichtbar statt durchs Bild zu fahren
+      f.classList.toggle('jump', f.off === undefined || Math.abs(f.off - (p - pos) - d) > 0.01);
+      f.off = d;
+      f.style.transform = 'translateX(' + (d * 104).toFixed(2) + '%)';
+    });
+    pos = p;
+  }
+  function go(p) {
+    place(p);
+    var cur = ((Math.round(p) % n) + n) % n;
+    slides.forEach(function (f, i) { f.setAttribute('aria-hidden', i === cur ? 'false' : 'true'); });
+    dots.forEach(function (b, i) { b.setAttribute('aria-current', i === cur ? 'true' : 'false'); });
+  }
+  slides.forEach(function (f, i) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'dot';
+    b.addEventListener('click', function () { go(pos + offset(i, pos)); });   // auf dem kürzeren Weg
+    $('#dots').insertBefore(b, $('#next'));
+    dots.push(b);
+  });
+  $('#prev').addEventListener('click', function () { go(pos - 1); });
+  $('#next').addEventListener('click', function () { go(pos + 1); });
+  stage.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); go(pos + (e.key === 'ArrowRight' ? 1 : -1)); }
+  });
+  // Finger und Maus: Die Anzeige folgt, ab 40 Punkten wird geblättert. Senkrechtes Wischen scrollt die Seite.
+  var x0 = null, base = 0, moved = false;
+  stage.addEventListener('pointerdown', function (e) { if (e.button === 0 && e.isPrimary) { x0 = e.clientX; base = pos; moved = false; } });
+  stage.addEventListener('pointermove', function (e) {
+    if (x0 === null || !e.isPrimary) { return; }
+    var dx = e.clientX - x0;
+    if (!moved && Math.abs(dx) < 6) { return; }
+    if (!moved) { moved = true; stage.classList.add('drag'); stage.setPointerCapture(e.pointerId); }
+    place(base - Math.max(-1, Math.min(1, dx / stage.clientWidth)));
+  });
+  function release(e) {
+    if (x0 === null || !e.isPrimary) { return; }
+    var dx = e.clientX - x0;
+    x0 = null;
+    stage.classList.remove('drag');
+    if (moved) { go(base + (e.type === 'pointerup' && Math.abs(dx) >= 40 ? (dx < 0 ? 1 : -1) : 0)); }
+  }
+  window.addEventListener('pointerup', release);
+  window.addEventListener('pointercancel', release);
+  function labels() {
+    stage.setAttribute('aria-label', T('Anzeigen: wischen oder Pfeiltasten', 'Displays: swipe or use the arrow keys'));
+    $('#prev').setAttribute('aria-label', T('Vorige Anzeige', 'Previous display'));
+    $('#next').setAttribute('aria-label', T('Nächste Anzeige', 'Next display'));
+    dots.forEach(function (b, i) { b.setAttribute('aria-label', $('figcaption[data-l="' + lang() + '"] b', slides[i]).textContent); });
+  }
+  go(0);
+
+  onLang.push(text, labels);
+  $$('.shows canvas').forEach(function (cv) {
+    var v = new PlaylistView(cv, { base: 'demo/', mode: +cv.getAttribute('data-mode'), tone: +cv.getAttribute('data-tone'), lang: lang() === 'en' ? 0 : 1 });
+    views.push(v);
+    v.ready.catch(function () { $('#noShow').hidden = false; });
+  });
+  more.addEventListener('click', function () { views.forEach(function (v) { v.next(); }); });
+})();
+
+applyLang();
+openHash();
+})();
+</script>
+</body>
+</html>
