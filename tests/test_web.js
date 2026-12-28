@@ -1,4 +1,4 @@
-// Prüft Projektseite und Demo in Chromium: Handy und PC, hell und dunkel, Deutsch und Englisch.
+// Prüft Projektseite und Demo in Chromium: Handy und PC, hell und dunkel, Deutsch, Englisch und Spanisch.
 //
 //   NO_FIRMWARE=1 bash tools/build_web.sh site && node tests/test_web.js site [ordner für Bilder]      braucht Playwright
 //   node tests/test_web.js site --doku      erneuert docs/img/playlist-handy.jpg und playlist-tv.jpg (nur erfundene Songs)
@@ -38,12 +38,16 @@ const check = (ok, what) => { if (!ok) { bad++; console.log('FEHLER: ' + what); 
     }
   } else {
     const jobs = [];
-    for (const lang of ['de', 'en']) for (const colorScheme of ['light', 'dark']) for (const [size, width, height] of [['handy', 390, 844], ['pc', 1366, 900]]) jobs.push(async () => {
+    for (const lang of ['de', 'en', 'es']) for (const colorScheme of ['light', 'dark']) for (const [size, width, height] of [['handy', 390, 844], ['pc', 1366, 900]]) jobs.push(async () => {
       const id = `${lang}-${colorScheme}-${size}`, o = { viewport: { width, height }, colorScheme };
       let p = await open('?lang=' + lang, o); await p.waitForTimeout(1200);
       check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), id + ' Projektseite zu breit');
       check(await p.evaluate(l => document.documentElement.lang === l, lang), id + ' Sprache');
       check(await p.evaluate(() => [...document.querySelectorAll('.shows canvas')].every(c => new Set(c.getContext('2d').getImageData(0, 0, 320, 170).data).size > 2)), id + ' Anzeige leer');
+      const mixed = await p.evaluate(l => [...document.querySelectorAll('[data-l]')].filter(e => (e.dataset.l === l) !== (getComputedStyle(e).display !== 'none')).length, lang);
+      check(!mixed, id + ' Texte in falscher Sprache: ' + mixed);
+      const count = await p.evaluate(() => ['de', 'en', 'es'].map(l => document.querySelectorAll(`[data-l=${l}]`).length));
+      check(new Set(count).size === 1, id + ' fehlende Übersetzung ' + count);
       const dead = await p.evaluate(() => [...document.querySelectorAll('a[href^="#"]')].filter(a => !document.getElementById(a.getAttribute('href').slice(1))).map(a => a.getAttribute('href')));
       check(!dead.length, id + ' tote Sprünge ' + dead);
       const small = await p.evaluate(() => [...document.querySelectorAll('button,select,a.row')].filter(b => b.offsetParent && b.getBoundingClientRect().height < 34).map(b => b.id || b.textContent));

@@ -275,6 +275,15 @@ class TrackendeTest(unittest.TestCase):
         self.assertEqual(self.st.log[-1], (0, 6 if (0, 6) in self.st.log else 5))
         self.assertEqual(len(self.st.licht), n)
 
+    def test_lauflicht_kurz_nach_dem_hochfahren(self):
+        """Die Laufzeit des Rechners darf keine Rolle spielen: schritt() rechnet nur mit der uebergebenen Zeit."""
+        from unittest import mock
+        for uhr in (5.0, 1e6):
+            with self.subTest(uhr=uhr), mock.patch.object(t.time, "monotonic", return_value=uhr):
+                self.setUp()
+                self.__dict__.pop("zeit", None)
+                self.test_lauflicht_in_der_pause()
+
     def test_lauflicht_wie_im_original(self):
         import lauflicht
         l = lauflicht.Lauflicht(1)

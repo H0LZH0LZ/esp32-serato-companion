@@ -1,15 +1,15 @@
-// Baut die zweiseitigen Schnellstartanleitungen als PDF: docs/Schnellstart.pdf und docs/Quick-start.pdf
+// Baut die zweiseitigen Schnellstartanleitungen als PDF: docs/Schnellstart.pdf, docs/Quick-start.pdf und docs/Guia-rapida.pdf
 //
 //   node tools/make_schnellstart.js        braucht Playwright mit Chromium
 //
-// Quelle: docs/schnellstart/de.html und en.html (Texte), style.css, fonts/ (Raleway). Bricht ab, wenn etwas nicht auf die Seite passt.
+// Quelle: docs/schnellstart/de.html, en.html und es.html (Texte), style.css, fonts/ (Raleway). Bricht ab, wenn etwas nicht auf die Seite passt.
 const { chromium } = require('playwright');
 const path = require('path');
 const root = path.join(__dirname, '..', 'docs');
 
 (async () => {
   const browser = await chromium.launch();
-  for (const [lang, name] of [['de', 'Schnellstart.pdf'], ['en', 'Quick-start.pdf']]) {
+  for (const [lang, name] of [['de', 'Schnellstart.pdf'], ['en', 'Quick-start.pdf'], ['es', 'Guia-rapida.pdf']]) {
     const page = await browser.newPage();
     await page.goto('file://' + path.join(root, 'schnellstart', lang + '.html'));
     const problems = await page.evaluate(async () => {

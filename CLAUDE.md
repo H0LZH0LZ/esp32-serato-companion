@@ -26,7 +26,7 @@ Auftrag, Erkenntnisse und Reihenfolge stehen in [`STARTAUFTRAG.md`](STARTAUFTRAG
 4. **Vorladen der Sammlung** (`--vorladen`, rund 3.500 Songtitel an Deezer und Apple): eingebaut, aus, Entscheidung des Nutzers offen.
 5. Am Board noch nie getestet: WLAN, `playlist.local`, Favoriten je Handy, Scannen des schmalen und des weißen QR-Codes.
 6. **Cover:** Apple erlaubt Cover aus seiner Suche nur zur Werbung für seinen Store. Hinweis steht in README und Projektseite, Entscheidung des Nutzers offen.
-7. **Schwankender Test:** `test_lauflicht_in_der_pause` (`test_trackende.py`, „(0, 5) not found in []“) scheiterte zweimal, einmal davon in GitHub Actions unter Windows. In über 1.100 Wiederholungen unter Linux nicht nachzustellen, Ursache unbekannt.
+7. Erledigt am 2026-12-28: `test_lauflicht_in_der_pause` scheiterte auf frisch gestarteten Rechnern, weil `_freigeben` im Schritt die Laufzeit des Rechners statt der übergebenen Zeit nahm. Im Betrieb sind beide gleich.
 - Ausprobieren ohne Board: `laptop/simulator.bat`
 
 ### Wünsche des Nutzers
@@ -43,10 +43,11 @@ Auftrag, Erkenntnisse und Reihenfolge stehen in [`STARTAUFTRAG.md`](STARTAUFTRAG
 ## Regeln nur für dieses Projekt
 - Das Repository ist **öffentlich**, jeder Push ist sofort für alle sichtbar. Vor jedem Commit auf persönliche Daten achten. Nur erfundene Songs und selbst gemalte Cover zeigen.
 - Kein Produkt von Serato, Pioneer DJ oder AlphaTheta: Der Hinweis bleibt oben in README und Projektseite, keine Logos dieser Firmen.
+- **Drei Sprachen, nur in diesem Projekt** (Wunsch des Nutzers, „Easter Egg“, keine Regel für die anderen): Projektseite, Demo, Playlist-Seite, Display, Kurzanleitung (`docs/Guia-rapida.pdf`) und `README.es.md` gibt es auch auf Spanisch. Jede inhaltliche Änderung in allen drei Sprachen. Nur das Fenster der Browser-Installation ist bei Spanisch englisch.
 - **Demo:** exakt die Seite des Boards, darüber nur Display und Tasten, sonst nichts (Wunsch des Nutzers).
 - `STARTAUFTRAG.md` gehört nicht auf die Projektseite (Wunsch des Nutzers).
 - **`playlist.local` ohne Nummerierung:** Jedes Board öffnet sein eigenes WLAN, darin gibt es nie ein zweites. `names.*` aus dem gemeinsamen Standard ist hier darum nicht nötig.
-- Ändern sich Bedienung oder Optionen: `web/project.html`, `docs/schnellstart/` (danach `node tools/make_schnellstart.js`) und beide README anpassen. Bilder: `python tests/test_display.py --bilder`, `node tests/test_web.js site --doku`, `python tools/make_board_images.py`.
+- Ändern sich Bedienung oder Optionen: `web/project.html`, `docs/schnellstart/` (danach `node tools/make_schnellstart.js`) und alle drei README anpassen. Bilder: `python tests/test_display.py --bilder`, `node tests/test_web.js site --doku`, `python tools/make_board_images.py`.
 - Der Schlüssel für die Serato-Remote-Verbindung kommt **nicht** ins Repository.
 - Persönliche Serato-Daten (Verlauf, Datenbank) nie einchecken, Tests mit künstlichen Daten.
 - `_Serato_` immer nur lesen, nie verändern. Ausnahme sind Mappings, und die nur mit Zustimmung und Sicherung.

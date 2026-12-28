@@ -533,10 +533,10 @@ class Warnung:
                 self.controller.wach.clear()
                 self._freigeben()
 
-    def _freigeben(self):
+    def _freigeben(self, t=None):
         with self.sperre:
             if self.licht and self._geweckt():
-                self._standby_aus(time.monotonic())
+                self._standby_aus(time.monotonic() if t is None else t)
 
     def _zeigen(self):
         alt = None
@@ -571,7 +571,7 @@ class Warnung:
     def schritt(self, t):
         """Einmal nachsehen. True, solange ein Song kurz vor dem Ende ist."""
         self.jetzt = t
-        self._freigeben()                               # vor allem anderen: Serato schaltet seine Lichter gleich selbst
+        self._freigeben(t)                              # vor allem anderen: Serato schaltet seine Lichter gleich selbst
         messen = t >= self.marke_ab
         if messen:
             self.marke_ab = t + 0.12

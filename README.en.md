@@ -1,6 +1,6 @@
 # esp32-serato-companion
 
-[Deutsch](README.md) · English
+[Deutsch](README.md) · English · [Español](README.es.md)
 
 **[Project page with browser installation](https://h0lzh0lz.github.io/esp32-serato-companion/?lang=en)** · [Demo](https://h0lzh0lz.github.io/esp32-serato-companion/demo/?lang=en) · [Quick start (PDF)](docs/Quick-start.pdf)
 
