@@ -83,7 +83,7 @@ Un clic en el **icono de la playlist junto al reloj** abre el menú. El icono la
 | Los platos parpadean | sí o no | no |
 | C.F. REV parpadea | sí o no | sí |
 | Iniciar reposo ahora | | |
-| Abrir playlist | en el navegador como en el móvil, siempre directamente del PC, con o sin placa. La dirección `http://127.0.0.1:8322/` no cambia nunca y sirve como marcador. Con Serato cerrado muestra «Esperando a Serato» y la última playlist | |
+| Abrir playlist | en el navegador como en el móvil, siempre directamente del PC, con o sin placa. La dirección `http://127.0.0.1:8322/` no cambia nunca y sirve como marcador. Con Serato cerrado muestra «Esperando la conexión con Serato DJ Pro» y la última playlist | |
 
 Los cambios se aplican enseguida; el programa se reinicia un momento para ello.
 
