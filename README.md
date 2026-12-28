@@ -2,6 +2,8 @@
 
 Deutsch · [English](README.en.md)
 
+> **Privates Projekt, kein Produkt von Serato, Pioneer DJ oder AlphaTheta** und nicht mit ihnen verbunden. Die Namen gehören ihren Inhabern und beschreiben nur, womit das Programm zusammenarbeitet.
+
 Playlist für Gäste zu Serato DJ Pro: Ein **LILYGO T-Display-S3** zeigt einen QR-Code, den laufenden Titel und den Interpreten. Wer den Code scannt, landet im WLAN des Boards und sieht dort alle gespielten Songs mit Cover.
 
 | Display | Seite für Gäste |
