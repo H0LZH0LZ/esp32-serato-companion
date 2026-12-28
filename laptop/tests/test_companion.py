@@ -481,8 +481,8 @@ class InstalliertTest(unittest.TestCase):
         breiteste = max(len(x.text) for l in n.TEXTE for p in n.menue(e, "ohne", ["COM3"], l) for x in [p] + (p.unter or []))
         self.assertLess(breiteste, 34)                          # sonst passt rechts kein Untermenue mehr daneben
         self.assertEqual([p.text for p in m if p.unter][:3], ["Warnung am Trackende: 25 s", "Standby-Licht: nach 3 min", "Display: COM7"])
-        self.assertEqual([x.text for x in m[4].unter if x.haken], ["25 s"])     # auch Werte dazwischen
-        self.assertEqual([x.text for x in m[4].unter][:2], ["aus", "10 s"])
+        self.assertEqual([x.text for x in m[3].unter if x.haken], ["25 s"])     # auch Werte dazwischen
+        self.assertEqual([x.text for x in m[3].unter][:2], ["aus", "10 s"])
 
     def test_menue_aendert(self):
         import einstellungen as n
@@ -496,6 +496,14 @@ class InstalliertTest(unittest.TestCase):
         self.assertEqual(e.sprache, "es")
         self.assertIsNone(klick("Beenden"))
         self.assertIsNone(klick("Playlist öffnen"))
+        gruppen = [[]]
+        for p in n.menue(e, "aktiv", ["COM3", "COM5"], "de"):
+            gruppen[-1].append(p) if p.text else gruppen.append([])
+        self.assertEqual([len(g) for g in gruppen], [2, 4, 3, 3, 1])
+        self.assertTrue(all(p.unter for p in gruppen[1]) and not any(p.unter for g in gruppen[2:] for p in g))      # Auswahl oben, Schalter darunter
+        for ports, fest, da in (([], "", False), (["COM3"], "", False), (["COM3", "COM5"], "", True), ([], "COM7", True)):
+            d = next(p for p in n.menue(n.Einstellungen(display=fest), "aktiv", ports, "de") if p.text.startswith("Display:"))
+            self.assertEqual((bool(d.unter), d.grau), (da, not da))     # nichts zu waehlen: grau, kein Untermenue
         self.assertTrue(n.aendern(e, n.WARNUNG) and punkt("Jogwheels blitzen mit").grau)
         self.assertTrue(n.adresse(n.HILFE, "es").startswith("http"))
         with open(os.path.join(os.path.dirname(LAPTOP), "playlist_display", "config.h"), encoding="utf-8") as f:

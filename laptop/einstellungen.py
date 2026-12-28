@@ -152,15 +152,18 @@ def menue(e, stand, ports, sprache, version=""):
         Punkt(wert(x, form), ab + round(x * mal), x == jetzt) for x in [0] + sorted({*werte, *([jetzt] if jetzt else [])})])
     return [
         Punkt(" ".join(filter(None, ("Serato Companion", version))), grau=True), Punkt(t[stand], grau=True), Punkt(),
-        Punkt(t["internet"], INTERNET, e.internet),
+        # Oben, wo es etwas auszuwaehlen gibt, darunter an und aus, dann Aktionen (Wunsch des Nutzers). So ist auch Platz fuer die Untermenues
         auswahl(t["warnung"], e.warnung, WARNUNGEN, "sekunden", WARNUNG, 1),
-        Punkt(t["ring"], RING, e.ring, grau=not e.warnung),
         auswahl(t["pause"], e.pause, PAUSEN, "minuten", PAUSE, 10),
-        Punkt(t["zeichen"], ZEICHEN, e.zeichen),
         Punkt(f"{t['display']}: {e.display or t['auto']}", unter=[Punkt(t["auto"], DISPLAY, not e.display)]
-              + [Punkt(p, DISPLAY + 1 + i, p == e.display) for i, p in enumerate(ports)]),
+              + [Punkt(p, DISPLAY + 1 + i, p == e.display) for i, p in enumerate(ports)])
+        if e.display or len(ports) > 1 else Punkt(f"{t['display']}: {t['auto']}", grau=True),       # nichts zu waehlen
         Punkt(t["sprache"], unter=[Punkt(n or t["auto"], SPRACHE + i, k == e.sprache) for i, (k, n) in enumerate(SPRACHEN)]),
-        Punkt(),                               # Sprache steht oben: Weiter unten ragte ihr Untermenue hinter die Taskleiste
+        Punkt(),
+        Punkt(t["internet"], INTERNET, e.internet),
+        Punkt(t["ring"], RING, e.ring, grau=not e.warnung),
+        Punkt(t["zeichen"], ZEICHEN, e.zeichen),
+        Punkt(),
         Punkt(t["standby"], STANDBY, grau=stand == "wartet"),
         Punkt(t["playlist"], PLAYLIST, grau=stand == "wartet"),         # vom Board oder vom PC, siehe programm.py
         Punkt(t["hilfe"], HILFE), Punkt(), Punkt(t["ende"], ENDE)]

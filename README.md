@@ -71,15 +71,15 @@ Ein Klick auf das **Playlist-Symbol neben der Uhr** öffnet das Menü. Das Symbo
 
 | Menüpunkt | Auswahl | Standard |
 |---|---|---|
-| Titel und Cover online | an oder aus | an |
 | Warnung am Trackende | aus, 10 bis 60 Sekunden vorher | 20 s |
-| Jogwheels blitzen mit | an oder aus | aus |
 | Standby-Licht | aus, nach 1 bis 30 Minuten | 3 min |
+| Display | automatisch oder ein fester Anschluss (grau, solange es nur einen gibt) | automatisch |
+| Sprache | wie Windows, Deutsch, Englisch, Spanisch | wie Windows |
+| Titel und Cover online | an oder aus | an |
+| Jogwheels blitzen mit | an oder aus | aus |
 | C.F. REV blinkt | an oder aus | an |
-| Display | automatisch oder ein fester Anschluss | automatisch |
 | Standby jetzt starten | | |
 | Playlist öffnen | im Browser wie am Handy: vom Board, wenn der PC im WLAN „Playlist“ ist, sonst direkt vom PC | |
-| Sprache | wie Windows, Deutsch, Englisch, Spanisch | wie Windows |
 
 Änderungen gelten sofort, das Programm startet dafür kurz neu.
 

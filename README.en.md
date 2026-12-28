@@ -71,15 +71,15 @@ Click the **playlist icon next to the clock** to open the menu. The icon pulses 
 
 | Menu item | Choice | Default |
 |---|---|---|
-| Titles and covers online | on or off | on |
 | End-of-track warning | off, 10 to 60 seconds before | 20 s |
-| Platters flash too | on or off | off |
 | Standby light | off, after 1 to 30 minutes | 3 min |
+| Display | automatic or a fixed port (gray while there is only one) | automatic |
+| Language | like Windows, German, English, Spanish | like Windows |
+| Titles and covers online | on or off | on |
+| Platters flash too | on or off | off |
 | C.F. REV blinks | on or off | on |
-| Display | automatic or a fixed port | automatic |
 | Start standby now | | |
 | Open playlist | in the browser as on a phone: from the board if the PC is on the Wi-Fi "Playlist", otherwise straight from the PC | |
-| Language | like Windows, German, English, Spanish | like Windows |
 
 Changes apply right away, the program restarts briefly for them.
 

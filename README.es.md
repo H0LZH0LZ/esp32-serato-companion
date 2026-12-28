@@ -71,15 +71,15 @@ Un clic en el **icono de la playlist junto al reloj** abre el menú. El icono la
 
 | Punto del menú | Elección | Normal |
 |---|---|---|
-| Títulos y portadas online | sí o no | sí |
 | Aviso de final de canción | desactivado, de 10 a 60 segundos antes | 20 s |
-| Los platos parpadean | sí o no | no |
 | Luz de reposo | desactivada, tras 1 a 30 minutos | 3 min |
+| Pantalla | automático o un puerto fijo (gris mientras solo haya uno) | automático |
+| Idioma | como Windows, alemán, inglés, español | como Windows |
+| Títulos y portadas online | sí o no | sí |
+| Los platos parpadean | sí o no | no |
 | C.F. REV parpadea | sí o no | sí |
-| Pantalla | automático o un puerto fijo | automático |
 | Iniciar reposo ahora | | |
 | Abrir playlist | en el navegador como en el móvil: de la placa si el PC está en la wifi «Playlist», si no directamente del PC | |
-| Idioma | como Windows, alemán, inglés, español | como Windows |
 
 Los cambios se aplican enseguida; el programa se reinicia un momento para ello.
 
