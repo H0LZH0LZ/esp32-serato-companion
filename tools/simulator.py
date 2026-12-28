@@ -3,6 +3,7 @@
 
   python tools/simulator.py                startet und oeffnet den Browser (oder Doppelklick auf laptop/simulator.bat)
   python tools/simulator.py --ohne-browser
+  python tools/simulator.py --beispiel     erfundene Songs statt der echten
 
 Echt sind: Zeichencode und USB-Empfang der Firmware (mit g++ uebersetzt), das USB-Protokoll des Laptop-Programms,
 die Playlist-Seite aus webpage.h und die Songs aus Serato (nur gelesen). Nicht dabei: WLAN, Chip, Speichergrenzen.
@@ -28,6 +29,7 @@ ROOT = os.path.dirname(HIER)
 sys.path[:0] = [os.path.join(ROOT, "laptop"), os.path.join(ROOT, "laptop", "tests")]
 import anzeige  # noqa: E402
 import companion  # noqa: E402
+import gen_pages  # noqa: E402
 import hoeren  # noqa: E402
 import kuenstlich  # noqa: E402
 import songinfo  # noqa: E402
@@ -52,6 +54,14 @@ def aus_webpage_h(name):
     """Genau die Bytes, die auch das Board ausliefert."""
     with open(os.path.join(ROOT, "playlist_display", "webpage.h"), encoding="utf-8") as f:
         return bytes(map(int, re.findall(r"\d+", re.search(name + r"\[\] PROGMEM = \{(.*?)\}", f.read(), re.S)[1])))
+
+
+def startseite():
+    """Aufbau der Demo: genau die Seite vom Handy, darueber nur Display und Tasten."""
+    s = gen_pages.put(gen_pages.read("web/playlist.html"), "<head>", '<head><base href="/playlist/">')
+    s = gen_pages.put(s, "</style></head>", gen_pages.read("web/board.css") + gen_pages.BOARD_CSS + "</style></head>")
+    s = gen_pages.put(s, "\n<main>", gen_pages.BOARD + "<main>")
+    return gen_pages.put(s, "</body>", "<script>\n" + gen_pages.read("tools/simulator.js") + "</script></body>").encode()
 
 
 class Board:
@@ -151,8 +161,7 @@ class Simulation:
 
 def dienst(sim, port=PORT):
     seite, schrift, symbol, manifest = map(aus_webpage_h, ("PAGE_GZ", "FONT_WOFF2", "ICON_PNG", "MANIFEST"))
-    with open(os.path.join(HIER, "simulator.html"), "rb") as f:
-        start = f.read()
+    start = startseite()
 
     class Antwort(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -224,6 +233,7 @@ def main():
     p = argparse.ArgumentParser(description="Playlist-Display ohne Board, im Browser")
     p.add_argument("--ohne-browser", action="store_true")
     p.add_argument("--ohne-internet", action="store_true", help="Titel nicht abgleichen, keine neuen Cover holen")
+    p.add_argument("--beispiel", action="store_true", help="erfundene Songs statt der echten")
     a = p.parse_args()
     adresse = f"http://127.0.0.1:{PORT}/"
     with tempfile.TemporaryDirectory(prefix="serato-simulator-") as ordner:
@@ -243,6 +253,7 @@ def main():
         echt.info.starten()
         echt.pruefen()
         sim = Simulation(exe, echt)
+        sim.beispiel = a.beispiel
         try:
             server = dienst(sim)
         except OSError:
