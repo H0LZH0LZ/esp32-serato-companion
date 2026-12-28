@@ -111,26 +111,16 @@ int put(Canvas& c, const Block& b, int x, int y, int w, Rgb color, uint32_t age,
   return y;
 }
 
-// Durchgestrichener Lautsprecher: Gerade laeuft nichts
+// Lautsprecher mit X wie in Windows: Gerade laeuft nichts. Dieselben Punkte wie #still in web/playlist.html
 void drawSilence(Canvas& c) {
-  const float cy = H / 2.f;
-  c.roundRect(97, cy - 22, 40, 44, 5, look.soft, look.soft);
-  for (int i = 0; i < 44; i++) {                 // Trichter, wird nach rechts breiter
-    const float half = 20 + i * 0.86f;
-    c.fill(128 + i, int(cy - half), 1, int(half * 2), look.soft);
-  }
-  for (int ring = 0; ring < 2; ring++) {         // zwei Schallwellen
-    const float r = 26 + ring * 24;
-    float px = 0, py = 0;
-    for (int k = 0; k <= 20; k++) {
-      const float a = (k / 10.f - 1) * 0.9f, x = 172 + r * cosf(a), y = cy + r * sinf(a);
-      if (k) c.line(px, py, x, y, 8, look.soft);
-      px = x;
-      py = y;
-    }
-  }
-  c.line(100, cy + 66, 224, cy - 66, 21, look.back);  // Abstand zum Strich
-  c.line(100, cy + 66, 224, cy - 66, 9, look.fore);
+  static const int8_t box[][2] = {{10, 46}, {30, 46}, {56, 22}, {56, 98}, {30, 74}, {10, 74}, {10, 46}};
+  const float k = 1.2f, x0 = W / 2.f - 58 * k, y0 = H / 2.f - 60 * k;
+  auto stroke = [&](int x1, int y1, int x2, int y2, Rgb color) {
+    c.line(x0 + x1 * k, y0 + y1 * k, x0 + x2 * k, y0 + y2 * k, 9, color);
+  };
+  for (int i = 0; i < 6; i++) stroke(box[i][0], box[i][1], box[i + 1][0], box[i + 1][1], look.soft);
+  stroke(78, 46, 106, 74, look.fore);
+  stroke(78, 74, 106, 46, look.fore);
 }
 
 // Kein Cover gefunden: Rahmen mit X
