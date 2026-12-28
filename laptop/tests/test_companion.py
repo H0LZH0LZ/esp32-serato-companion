@@ -623,6 +623,21 @@ class InstalliertTest(unittest.TestCase):
         }.items():
             self.assertEqual(songinfo.zerlegen(*vorher, lambda n: fans(n, 0)), nachher)
         self.assertEqual(songinfo.aufraeumen("DJ Tron", "malu sin nada dj tron bachata remix"), ("DJ Tron", "malu sin nada (DJ Tron Bachata Remix)"))
+        for vorher, nachher in {("Muster, DJ Tron", "lied dj tron bachata remix"): "lied (DJ Tron Bachata Remix)",
+                                ("Muster, DJ Tron", "lied zwei bachata remix by dj tron"): "lied zwei (DJ Tron Bachata Remix)",
+                                ("Muster, DJ Sol", "Lied - DJ Sol Bachata Remix"): "Lied (DJ Sol Bachata Remix)",
+                                ("Muster", "Lied - DJ Fremd Remix"): "Lied - DJ Fremd Remix",
+                                ("Muster", "Lied _ leise"): "Lied"}.items():
+            self.assertEqual(songinfo.aufraeumen(*vorher), (vorher[0], nachher))
+        class Nur:
+            mitwirkende = staticmethod(lambda t: t["alle"])
+        a, b = ({"id": i, "titel": "Lied", "alle": w} for i, w in enumerate((["Muster"], ["Muster", "DJ Sol"])))
+        self.assertIs(songinfo._mit_dj(Nur, "Muster, DJ Sol", a, {0: (2, a), 1: (1.5, b)}), b)
+        self.assertIs(songinfo._mit_dj(Nur, "Muster", a, {0: (2, a), 1: (1.5, b)}), a)
+        self.assertIs(songinfo._mit_dj(Nur, "Muster, DJ Mond", a, {0: (2, a), 1: (1.5, b)}), a)
+        self.assertEqual(songinfo.bewerte("Muster, DJ Sol", "Lied (DJ Sol Bachata Remix)", 200, {"titel": "Lied", "namen": ["Muster"], "laenge": 200}), 0)
+        self.assertIn("Muster Lied", songinfo.anfragen("Muster, DJ Sol", "Lied (DJ Sol Bachata Remix)"))
+        self.assertEqual(songinfo.fassung("One Dance (Cover) DJ Sol Bachata Remix", "One Dance", ["Muster"]), ("DJ Sol Bachata Remix", "DJ Sol"))
         self.assertEqual(songinfo.aufraeumen("DJ Tron", "nico el lied cover"), ("DJ Tron", "nico el lied (Cover)"))
         self.assertIn("malu sin nada", songinfo.anfragen("DJ Tron", "malu sin nada (DJ Tron Bachata Remix)"))
 
