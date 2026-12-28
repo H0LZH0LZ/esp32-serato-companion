@@ -29,11 +29,11 @@ const check = (ok, what) => { if (!ok) { bad++; console.log('FEHLER: ' + what); 
   if (doku) {
     for (const [name, w, h] of [['handy', 390, 844], ['tv', 1280, 720]]) {
       const p = await open('demo/?lang=de', { viewport: { width: 1300, height: 900 }, colorScheme: 'dark', deviceScaleFactor: name === 'handy' ? 2 : 1 });
-      await p.waitForFunction(() => window.view && JSON.parse(view.list()).laufend);
+      await p.waitForFunction(() => window.view && view.ready && document.querySelector('#liste li'));
       for (let i = 0; i < 3; i++) await p.evaluate(() => view.next());
-      await p.addStyleTag({ content: `iframe{position:fixed!important;inset:0;z-index:99;width:${w}px!important;height:${h}px!important;border-radius:0!important}` });
+      await p.addStyleTag({ content: '#board{display:none}' });       // nur die Seite, wie auf dem Handy
       await p.setViewportSize({ width: w, height: h });
-      await p.frameLocator('#page').locator('#liste li').nth(5).waitFor(); await p.waitForTimeout(4500);
+      await p.locator('#liste li').nth(5).waitFor(); await p.waitForTimeout(4500);
       await p.screenshot({ path: path.join(__dirname, '../docs/img/playlist-' + name + '.jpg'), quality: 88, type: 'jpeg' });
     }
   } else {
@@ -53,7 +53,7 @@ const check = (ok, what) => { if (!ok) { bad++; console.log('FEHLER: ' + what); 
       await p.context().close();
 
       p = await open('demo/?lang=' + lang, o);
-      const list = p.frameLocator('#page');
+      const list = p;
       await list.locator('#liste li').first().waitFor({ timeout: 8000 });
       check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), id + ' Demo zu breit');
       const title = await list.locator('#titel').textContent();
@@ -66,14 +66,16 @@ const check = (ok, what) => { if (!ok) { bad++; console.log('FEHLER: ' + what); 
       check(before !== await pixels(p), id + ' KEY lang ändert den Hintergrund nicht');
       await list.locator('.stern').first().click();
       check(await list.locator('#meine').isVisible(), id + ' Favorit fehlt');
-      await p.click('#next'); await list.locator('#titel', { hasText: 'Fake It Slow' }).waitFor({ timeout: 7000 }).catch(() => check(false, id + ' nächster Song'));
+      await p.evaluate(() => view.next()); await list.locator('#titel', { hasText: 'Fake It Slow' }).waitFor({ timeout: 7000 }).catch(() => check(false, id + ' nächster Song'));
       check(!p.bad.length, id + ' Demo: ' + p.bad);
+      const extra = await p.evaluate(() => { const b = document.querySelector('#board'); return [b.querySelectorAll('button').length, document.querySelectorAll('body>*:not(script)').length]; });
+      check(extra[0] === 2 && extra[1] === 5, id + ' Demo zeigt mehr als Display, Tasten und Seite ' + extra);
       if (out) await p.screenshot({ path: `${out}/demo-${id}.png`, fullPage: true });
       await p.context().close();
     });
     jobs.push(async () => {      // Vorschau der Übersichtsseite: liest und speichert nichts
       const p = await open('demo/?lang=en&vorschau', { viewport: { width: 390, height: 844 } });
-      await p.frameLocator('#page').locator('#liste li').first().waitFor();
+      await p.locator('#liste li').first().waitFor();
       check(await p.locator('canvas#lcd').count() === 1 && await p.evaluate(() => localStorage.length === 0), 'Vorschau speichert etwas');
       check(!p.bad.length, 'Vorschau: ' + p.bad); await p.context().close();
     });

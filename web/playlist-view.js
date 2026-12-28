@@ -10,7 +10,7 @@
   for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) { c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; } table[n] = c >>> 0; }
   function crc(b) { var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) { c = table[(c ^ b[i]) & 255] ^ (c >>> 8); } return ((c ^ 0xFFFFFFFF) >>> 0).toString(16).padStart(8, '0'); }
   var bytes = function (s) { return new TextEncoder().encode(s); };
-  var id = function (i) { return 'c0ffee' + String(i % SONGS.length).padStart(2, '0'); };      // erfundene Kennung, Datei in demo/playlist/cover/
+  var id = function (i) { return 'c0ffee' + String(i % SONGS.length).padStart(2, '0'); };      // erfundene Kennung, Datei in demo/cover/
 
   window.PlaylistView = function (cv, o) {
     var self = this, ctx = cv.getContext('2d'), ex = null, number = 5, since = Date.now() - 83000, cable = true, sent = {}, lastAlive = 0;
@@ -46,7 +46,7 @@
     function sendCover(i) {
       var name = id(i);
       if (sent[name]) { return Promise.resolve(); }
-      return fetch((o.base || '') + 'playlist/cover/' + name + '.jpg').then(function (r) { if (!r.ok) { throw 0; } return r.arrayBuffer(); }).then(function (a) {
+      return fetch((o.base || '') + 'cover/' + name + '.jpg').then(function (r) { if (!r.ok) { throw 0; } return r.arrayBuffer(); }).then(function (a) {
         var b = new Uint8Array(a);
         sent[name] = 1;
         usb(bytes('COV ' + name + ' ' + b.length + ' ' + crc(b) + '\n')); usb(b);
