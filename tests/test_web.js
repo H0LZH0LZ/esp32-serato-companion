@@ -5,7 +5,7 @@
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const site = path.resolve(process.argv[2] || 'site'), out = process.argv[3], doku = out === '--doku';
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2' };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2', '.wasm': 'application/wasm' };
 let bad = 0;
 const check = (ok, what) => { if (!ok) { bad++; console.log('FEHLER: ' + what); } };
 
@@ -29,9 +29,8 @@ const check = (ok, what) => { if (!ok) { bad++; console.log('FEHLER: ' + what); 
   if (doku) {
     for (const [name, w, h] of [['handy', 390, 844], ['tv', 1280, 720]]) {
       const p = await open('demo/?lang=de', { viewport: { width: 1300, height: 900 }, colorScheme: 'dark', deviceScaleFactor: name === 'handy' ? 2 : 1 });
-      await p.waitForFunction(() => window.view && view.ready && document.querySelector('#liste li'));
-      for (let i = 0; i < 3; i++) await p.evaluate(() => view.next());
-      await p.addStyleTag({ content: '#board{display:none}' });       // nur die Seite, wie auf dem Handy
+      await p.waitForFunction(() => document.querySelector('#liste li'));
+      for (let i = 0; i < 3; i++) await p.evaluate(() => { demo.next(); return laden(); });
       await p.setViewportSize({ width: w, height: h });
       await p.locator('#liste li').nth(5).waitFor(); await p.waitForTimeout(4500);
       await p.screenshot({ path: path.join(__dirname, '../docs/img/playlist-' + name + '.jpg'), quality: 88, type: 'jpeg' });
@@ -63,10 +62,13 @@ const check = (ok, what) => { if (!ok) { bad++; console.log('FEHLER: ' + what); 
       const title = await list.locator('#titel').textContent();
       check(title === 'Canción de Prueba', id + ' Titel ' + title);
       check(await list.locator('#cover').evaluate(i => i.complete && i.naturalWidth === 160), id + ' Cover fehlt');
+      const start0 = await p.evaluate(() => [scrollY, Math.round(document.querySelector('main').getBoundingClientRect().top), document.querySelector('#lcd').getBoundingClientRect().bottom <= 64, brettKommt]);
+      check(start0[0] > 100 && start0[1] === 64 && start0[2] && !start0[3], id + ' beginnt nicht beim laufenden Song ' + start0);
+      await p.evaluate(() => scrollTo(0, 0)); await p.waitForFunction(() => brett, null, { timeout: 8000 }); await p.waitForTimeout(900);
       const views = [await pixels(p)];
-      for (let i = 0; i < 3; i++) { await p.click('#kBoot'); await p.waitForTimeout(450); views.push(await pixels(p)); }
+      for (let i = 0; i < 3; i++) { await p.click('.cap[data-key=boot]'); await p.waitForTimeout(450); views.push(await pixels(p)); }
       check(new Set(views).size === 4, id + ' BOOT wechselt die Ansicht nicht');
-      const before = await pixels(p); await p.locator('#kKey').dispatchEvent('pointerdown'); await p.waitForTimeout(800); await p.locator('#kKey').dispatchEvent('pointerup'); await p.waitForTimeout(100);
+      const before = await pixels(p); await p.locator('.cap[data-key=key]').dispatchEvent('pointerdown'); await p.waitForTimeout(800); await p.locator('.cap[data-key=key]').dispatchEvent('pointerup'); await p.waitForTimeout(100);
       check(before !== await pixels(p), id + ' KEY lang ändert den Hintergrund nicht');
       await list.locator('#menuBtn').click();
       await p.waitForTimeout(350);
@@ -90,9 +92,9 @@ const check = (ok, what) => { if (!ok) { bad++; console.log('FEHLER: ' + what); 
       const file = load.suggestedFilename(), m = /^([a-z]+)-(\d{4})-(\d\d)-(\d\d)_(\d\d)-(\d\d)-(\d\d)\.html$/.exec(file) || [];
       check(m[1] === { de: 'favoriten', en: 'favorites', es: 'favoritas' }[lang] && Math.abs(new Date(m[2], m[3] - 1, m[4], m[5], m[6], m[7]) - Date.now()) < 5000, id + ' Dateiname ' + file);
       check(fs.readFileSync(await load.path(), 'utf8').includes('</h1><p>'), id + ' Datum in der Datei');
-      await p.evaluate(() => view.next()); await list.locator('#titel', { hasText: 'Fake It Slow' }).waitFor({ timeout: 7000 }).catch(() => check(false, id + ' nächster Song'));
+      await p.evaluate(() => demo.next()); await list.locator('#titel', { hasText: 'Fake It Slow' }).waitFor({ timeout: 7000 }).catch(() => check(false, id + ' nächster Song'));
       check(!p.bad.length, id + ' Demo: ' + p.bad);
-      const extra = await p.evaluate(() => { const b = document.querySelector('#board'); return [b.querySelectorAll('button').length, document.querySelectorAll('body>*:not(script)').length]; });
+      const extra = await p.evaluate(() => { const b = document.querySelector('#oben'); return [b.querySelectorAll('button').length, document.querySelectorAll('body>*:not(script)').length]; });
       check(/^© Christian Holz · .*MIT/.test(await p.locator('footer').textContent()), id + ' Fußzeile');
       check(extra[0] === 2 && extra[1] === 6, id + ' Demo zeigt mehr als Display, Tasten und Seite ' + extra);
       if (out) await p.screenshot({ path: `${out}/demo-${id}.png`, fullPage: true });

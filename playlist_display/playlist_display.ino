@@ -60,6 +60,13 @@ static void sendIcon() {
   server.send_P(200, "image/png", reinterpret_cast<const char*>(ICON_PNG), ICON_PNG_LEN);
 }
 
+// Das versteckte Board ueber der Seite: Zeichencode als WebAssembly, laeuft im Handy und steuert hier nichts
+static void sendPacked(const char* type, const uint8_t* data, size_t size) {
+  server.sendHeader("Content-Encoding", "gzip");
+  server.sendHeader("Cache-Control", "max-age=3600");
+  server.send_P(200, type, reinterpret_cast<const char*>(data), size);
+}
+
 static void sendManifest() {
   server.send_P(200, "application/manifest+json", reinterpret_cast<const char*>(MANIFEST), MANIFEST_LEN);
 }
@@ -153,6 +160,8 @@ static void networkTask(void*) {
   server.on("/api/favoriten", HTTP_POST, keepFavorites);
   server.on("/font.woff2", HTTP_GET, sendFont);
   server.on("/icon.png", HTTP_GET, sendIcon);
+  server.on("/board.js", HTTP_GET, [] { sendPacked("text/javascript", BOARD_GZ, BOARD_GZ_LEN); });
+  server.on("/display.wasm", HTTP_GET, [] { sendPacked("application/wasm", WASM_GZ, WASM_GZ_LEN); });
   server.on("/playlist.webmanifest", HTTP_GET, sendManifest);
   server.onNotFound([] {
     const String path = server.uri();

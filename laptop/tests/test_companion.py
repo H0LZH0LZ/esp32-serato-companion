@@ -549,7 +549,7 @@ class InstalliertTest(unittest.TestCase):
                 self.assertEqual(hole("?lang=de"), f.read())        # genau die Seite vom Handy, nichts dazu
             self.assertEqual(json.loads(hole("api/liste")), abend)
             self.assertEqual(hole("cover/0000000a.jpg"), b"\xff\xd8bild")
-            self.assertTrue(hole("font.woff2") and hole("icon.png") and hole("playlist.webmanifest"))
+            self.assertTrue(hole("font.woff2") and hole("icon.png") and hole("board.js") and hole("display.wasm") and hole("playlist.webmanifest"))
             hole("api/favoriten", b'[{"titel":"A","interpret":"B"}]')
             self.assertEqual(json.loads(hole("api/favoriten"))[0]["titel"], "A")
             for pfad, kopf in (("cover/0000000b.jpg", {}), ("..%2fREADME.md", {}), ("api/liste", {"Host": "boese.example"}), ("api/liste", {"Origin": "http://boese.example"})):

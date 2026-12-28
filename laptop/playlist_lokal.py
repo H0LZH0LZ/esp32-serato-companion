@@ -13,6 +13,7 @@ PORT = 8322
 ADRESSE = f"http://127.0.0.1:{PORT}/"
 WEB = os.path.join(orte.beigaben(), "web") if orte.INSTALLIERT else os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web")
 DATEIEN = {"/": ("playlist.html", "text/html; charset=utf-8"), "/font.woff2": ("font.woff2", "font/woff2"), "/icon.png": ("icon.png", "image/png"),
+           "/board.js": ("board.js", "text/javascript"), "/display.wasm": ("display.wasm", "application/wasm"),
            "/playlist.webmanifest": ("playlist.webmanifest", "application/manifest+json")}
 
 

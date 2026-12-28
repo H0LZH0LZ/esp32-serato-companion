@@ -1,15 +1,28 @@
-/* Demo: ersetzt das Board. Die Seite ist unverändert die aus web/playlist.html, darüber nur Display und Tasten.
-   Die Songs kommen aus dem Code der Firmware (web/playlist-view.js), alle sind erfunden. */
+/* Demo: ersetzt das Board. Die Seite ist unverändert die aus web/playlist.html, alle Songs sind erfunden. */
 (function () {
+  var SONGS = [['Die Testpiloten', 'Nullpunkt'], ['Lina Beispiel', 'Sommer im Konjunktiv'], ['Muster & Söhne', 'Größer als Übermut'],
+    ['The Placeholders', 'Lorem Ipsum (Extended Club Mix)'], ['DJ Dummy', 'Null Eins Null'], ['Orquesta Ficticia', 'Canción de Prueba'],
+    ['Mockingbirds', 'Fake It Slow'], ['Lina Beispiel', 'Zweite Näherung'], ['The Placeholders', 'Your Text Here'], ['Variable X', 'Unbekannte Größe']];
+  var BARE = 6, LENGTH = 230000, number = 5, since = Date.now() - 83000;      // Song 6 hat kein Cover, dann tanzt auf dem Display der Equalizer
   var fresh = new URLSearchParams(location.search).has('vorschau'), real = window.fetch, favorites = '';
   /* Alle Seiten auf h0lzh0lz.github.io teilen sich einen Speicher, darum mit Vorsatz. In der Vorschau wird nichts gelesen oder gespeichert. */
   window.demoStorage = {
     getItem: function (k) { return fresh ? null : localStorage.getItem('seratocompanion.playlist.' + k); },
     setItem: function (k, v) { if (!fresh) { localStorage.setItem('seratocompanion.playlist.' + k, v); } }
   };
-  var view = window.view = new PlaylistView(document.getElementById('lcd'));
+  function song(i) {
+    var n = i % SONGS.length, t = new Date(since - (number - i) * LENGTH), two = function (x) { return String(x).padStart(2, '0'); };
+    return { zeit: two(t.getHours()) + ':' + two(t.getMinutes()), interpret: SONGS[n][0], titel: SONGS[n][1], cover: n === BARE ? '' : 'c0ffee' + two(n) };
+  }
+  window.demo = { next: function () { number++; since = Date.now(); } };
+  function list() {
+    if (Date.now() - since > LENGTH) { window.demo.next(); }
+    var played = [];
+    for (var i = number - 1; i >= Math.max(0, number - 12); i--) { played.push(song(i)); }
+    return JSON.stringify({ laufend: song(number), gespielt: played });
+  }
   window.fetch = function (url, o) {
-    if (url === 'api/liste') { return view.ready.then(function () { return new Response(view.list()); }); }
+    if (url === 'api/liste') { return Promise.resolve(new Response(list())); }
     if (url === 'api/favoriten') {
       if (o && o.method === 'POST') { favorites = o.body; }
       var some = favorites && favorites !== '[]';
@@ -17,25 +30,4 @@
     }
     return real.apply(this, arguments);
   };
-  /* Tasten wie am Board: lang ab 0,7 s oder Doppelklick, kurz erst nach 0,3 s ohne zweiten Druck */
-  document.querySelectorAll('[data-key]').forEach(function (b) {
-    var key = b.dataset.key, hold = 0, wait = 0, done = false;
-    b.addEventListener('pointerdown', function () { done = false; hold = setTimeout(function () { done = true; view.press(key, true); }, 700); });
-    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (e) { b.addEventListener(e, function () { clearTimeout(hold); }); });
-    b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-    b.addEventListener('click', function () {
-      if (done) { done = false; return; }
-      if (wait) { clearTimeout(wait); wait = 0; view.press(key, true); return; }
-      wait = setTimeout(function () { wait = 0; view.press(key, false); }, 300);
-    });
-  });
-  var TEXT = { de: ['kurz: Ansicht · lang: im Wechsel', 'kurz: Sprache · lang: Hintergrund'], en: ['short: view · long: rotate views', 'short: language · long: background'],
-    es: ['corto: vista · largo: alternar', 'corto: idioma · largo: fondo'] };
-  function texts() {
-    var l = document.documentElement.lang;
-    document.querySelector('#kBoot span').textContent = TEXT[l][0]; document.querySelector('#kKey span').textContent = TEXT[l][1];
-    view.ready.then(function () { view.set(-1, -1, { en: 0, de: 1, es: 2 }[l]); });      // Display in der Sprache der Seite
-  }
-  new MutationObserver(texts).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
-  texts();
 })();

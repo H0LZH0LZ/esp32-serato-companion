@@ -17,6 +17,8 @@ mkdir -p "$OUT"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 $ZIG c++ -target wasm32-wasi -O2 -std=c++17 -fno-exceptions -fno-rtti -mexec-model=reactor -Wall -Wl,--strip-all \
   -o "$tmp/playlist.wasm" emu/emu.cpp playlist_display/{feed,screen,canvas,cover}.cpp -x c++ playlist_display/tjpgd.c
+# web/display.wasm steckt auch in Firmware und PC-Programm, darum liegt es im Repository
+cmp "$tmp/playlist.wasm" web/display.wasm || { echo "web/display.wasm ist veraltet: playlist.wasm aus dem Bau (Artefakt display) dorthin kopieren, dann python tools/make_assets.py"; mkdir -p "$OUT-wasm"; cp "$tmp/playlist.wasm" "$OUT-wasm/display.wasm"; exit 1; }
 python3 tools/make_assets.py --check
 python3 tools/gen_pages.py "$OUT" "$tmp/playlist.wasm"
 

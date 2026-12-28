@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Das Playlist-Display ohne Board: zeigt Display, Tasten und die Playlist auf dem Handy im Browser.
+"""Das Playlist-Display ohne Board: zeigt die Playlist wie auf dem Handy im Browser, darueber versteckt das Board (nach oben scrollen).
 
   python tools/simulator.py                startet und oeffnet den Browser (oder Doppelklick auf laptop/simulator.bat)
   python tools/simulator.py --ohne-browser
@@ -29,13 +29,19 @@ ROOT = os.path.dirname(HIER)
 sys.path[:0] = [os.path.join(ROOT, "laptop"), os.path.join(ROOT, "laptop", "tests")]
 import anzeige  # noqa: E402
 import companion  # noqa: E402
-import gen_pages  # noqa: E402
 import hoeren  # noqa: E402
 import kuenstlich  # noqa: E402
 import songinfo  # noqa: E402
 import verlauf  # noqa: E402
 
 PORT = 8321
+
+
+def daten():
+    """Wo das Programm gerade mitschreibt, was laeuft: Die installierte Fassung hat einen eigenen Ordner."""
+    orte = [companion.PRIVAT, os.path.join(os.environ.get("LOCALAPPDATA", ""), "Serato Companion")]
+    alter = lambda o: os.path.getmtime(os.path.join(o, "gehoert.json")) if os.path.exists(os.path.join(o, "gehoert.json")) else 0
+    return max(orte, key=alter)
 
 
 def uebersetze(ordner):
@@ -54,14 +60,6 @@ def aus_webpage_h(name):
     """Genau die Bytes, die auch das Board ausliefert."""
     with open(os.path.join(ROOT, "playlist_display", "webpage.h"), encoding="utf-8") as f:
         return bytes(map(int, re.findall(r"\d+", re.search(name + r"\[\] PROGMEM = \{(.*?)\}", f.read(), re.S)[1])))
-
-
-def startseite():
-    """Aufbau der Demo: genau die Seite vom Handy, darueber nur Display und Tasten."""
-    s = gen_pages.put(gen_pages.read("web/playlist.html"), "<head>", '<head><base href="/playlist/">')
-    s = gen_pages.put(s, "</style></head>", gen_pages.read("web/board.css") + gen_pages.BOARD_CSS + "</style></head>")
-    s = gen_pages.put(s, "\n<main>", gen_pages.BOARD + "<main>")
-    return gen_pages.put(s, "</body>", "<script>\n" + gen_pages.read("tools/simulator.js") + "</script></body>").encode()
 
 
 class Board:
@@ -161,7 +159,6 @@ class Simulation:
 
 def dienst(sim, port=PORT):
     seite, schrift, symbol, manifest = map(aus_webpage_h, ("PAGE_GZ", "FONT_WOFF2", "ICON_PNG", "MANIFEST"))
-    start = startseite()
 
     class Antwort(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -191,7 +188,7 @@ def dienst(sim, port=PORT):
             pfad = self.path.split("?")[0]
             cover = re.fullmatch(r"/playlist/cover/([0-9a-f]{8})\.jpg", pfad)
             if pfad == "/":
-                self._sende(start, "text/html; charset=utf-8")
+                self._sende(b"", "text/plain", 302, Location="/playlist/")
             elif pfad == "/bild":
                 self._sende(sim.board.frage(b"P"), "application/octet-stream")
             elif pfad == "/stand":
@@ -202,6 +199,9 @@ def dienst(sim, port=PORT):
                 self._sende(sim.board.frage(b"J"), "application/json")
             elif pfad == "/playlist/api/favoriten":
                 self._sende(sim.favoriten, "application/json", 200 if sim.favoriten else 204)
+            elif pfad in ("/playlist/board.js", "/playlist/display.wasm"):
+                name = "BOARD_GZ" if pfad.endswith("js") else "WASM_GZ"
+                self._sende(aus_webpage_h(name), "text/javascript" if name == "BOARD_GZ" else "application/wasm", Content_Encoding="gzip")
             elif pfad in ("/playlist/font.woff2", "/font.woff2"):
                 self._sende(schrift, "font/woff2")
             elif pfad == "/playlist/icon.png":
@@ -240,16 +240,16 @@ def main():
         print("Einen Moment, die Firmware wird uebersetzt ...", flush=True)
         exe = uebersetze(ordner)
         # Kopie: Das echte Programm laeuft vielleicht daneben und schreibt in seinen Ordner
-        privat = os.path.join(ordner, "privat")
+        privat, ort = os.path.join(ordner, "privat"), daten()
         os.makedirs(privat)
         for name in ("songs.json", "zeiten.json"):
-            if os.path.exists(os.path.join(companion.PRIVAT, name)):
-                shutil.copy(os.path.join(companion.PRIVAT, name), privat)
-        if os.path.isdir(os.path.join(companion.PRIVAT, "cover")):
-            shutil.copytree(os.path.join(companion.PRIVAT, "cover"), os.path.join(privat, "cover"))
+            if os.path.exists(os.path.join(ort, name)):
+                shutil.copy(os.path.join(ort, name), privat)
+        if os.path.isdir(os.path.join(ort, "cover")):
+            shutil.copytree(os.path.join(ort, "cover"), os.path.join(privat, "cover"))
         quelle = verlauf.Verlauf(None)
         echt = companion.Companion(quelle, privat, netz=None if a.ohne_internet else songinfo.Netz(),
-                                   gehoert=hoeren.Hoeren(os.path.join(companion.PRIVAT, "gehoert.json"), time.time, nur_lesen=True))
+                                   gehoert=hoeren.Hoeren(os.path.join(ort, "gehoert.json"), time.time, nur_lesen=True))
         echt.info.starten()
         echt.pruefen()
         sim = Simulation(exe, echt)

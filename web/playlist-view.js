@@ -1,6 +1,8 @@
 /* Das Playlist-Display im Browser: Code der Firmware als WebAssembly (PLAYLIST_WASM), gefüttert mit erfundenen Songs
    über dasselbe USB-Protokoll wie vom PC-Programm (laptop/anzeige.py). Benutzt von Projektseite und Demo.
      const v = new PlaylistView(canvas, {mode: 1, tone: 0, base: 'demo/'}); await v.ready; v.press('boot', false); v.next();
+   Als verstecktes Board über der Playlist-Seite (web/board.js): new PlaylistView(canvas, {wasm: 'display.wasm'}); v.show(liste); v.caps(element);
+   dann zeigt es die Songs der Seite. Die Tasten ändern nur dieses Bild, nie das echte Display.
    mode: 0 im Wechsel, 1 QR-Code, 2 Cover, 3 nur der Titel. tone: 0 schwarz, 1 grau, 2 weiß. */
 (function () {
   var SONGS = [['Die Testpiloten', 'Nullpunkt'], ['Lina Beispiel', 'Sommer im Konjunktiv'], ['Muster & Söhne', 'Größer als Übermut'],
@@ -34,6 +36,7 @@
     function alive() {
       if (!cable) { return; }
       lastAlive = Date.now();
+      if (o.wasm) { usb(bytes('SC!\n')); return; }              // die Seite kennt die Stelle im Song nicht
       usb(bytes('SC! ' + Math.min(LENGTH, Date.now() - since) + ' ' + LENGTH + ' 1\n'));
     }
     function sendList() {
@@ -58,23 +61,49 @@
     self.cable = function (on) { if (on !== undefined) { cable = on; if (on) { sendList(); } } return cable; };
     self.press = function (key, long) { if (ex) { ex.press(key === 'key' ? 1 : 0, long ? 1 : 0, performance.now()); } };
     self.set = function (mode, tone, lang) { if (ex) { ex.set(mode, tone, lang); } };
+    self.show = function (data) {
+      var now = data.laufend, name = now && now.cover;
+      function send(head, b) { usb(bytes(head + b.length + ' ' + crc(b) + '\n')); usb(b); }
+      function songs() { alive(); send('SC1 ', bytes([now ? now.titel : '', now ? now.interpret : '', JSON.stringify(now), JSON.stringify(data.gespielt)].join('\n'))); }
+      songs();
+      if (!name || sent[name]) { return; }
+      sent[name] = 1;
+      fetch('cover/' + name + '.jpg').then(function (r) { if (!r.ok) { throw 0; } return r.arrayBuffer(); })
+        .then(function (a) { send('COV ' + name + ' ', new Uint8Array(a)); }).catch(function () { delete sent[name]; });
+    };
+    /* Tasten wie am Board: lang ab 0,7 s oder Doppelklick, kurz erst nach 0,3 s ohne zweiten Druck */
+    self.caps = function (root) {
+      root.querySelectorAll('[data-key]').forEach(function (b) {
+        var key = b.dataset.key, hold = 0, wait = 0, done = false;
+        b.addEventListener('pointerdown', function () { done = false; hold = setTimeout(function () { done = true; self.press(key, true); }, 700); });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (e) { b.addEventListener(e, function () { clearTimeout(hold); }); });
+        b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+        b.addEventListener('click', function () {
+          if (done) { done = false; return; }
+          if (wait) { clearTimeout(wait); wait = 0; self.press(key, true); return; }
+          wait = setTimeout(function () { wait = 0; self.press(key, false); }, 300);
+        });
+      });
+    };
     self.list = function () { return ex ? text(ex.list(performance.now())) : '{"laufend":null,"gespielt":[]}'; };
     self.ready = Promise.resolve().then(function () {
+      return o.wasm ? fetch(o.wasm).then(function (r) { if (!r.ok) { throw 0; } return r.arrayBuffer(); }) : Uint8Array.from(atob(window.PLAYLIST_WASM), function (c) { return c.charCodeAt(0); });
+    }).then(function (code) {
       // Die C++-Bibliothek bringt Verweise auf Dateifunktionen mit, die nie aufgerufen werden
       var none = new Proxy({}, { get: function () { return function () { return 0; }; } });
-      return WebAssembly.instantiate(Uint8Array.from(atob(window.PLAYLIST_WASM), function (c) { return c.charCodeAt(0); }), { wasi_snapshot_preview1: none });
+      return WebAssembly.instantiate(code, { wasi_snapshot_preview1: none });
     }).then(function (r) {
       ex = r.instance.exports;
       if (ex._initialize) { ex._initialize(); }
       ex.set(o.mode === undefined ? -1 : o.mode, o.tone === undefined ? -1 : o.tone, o.lang === undefined ? -1 : o.lang);
-      return sendCover(number);
+      return o.wasm ? 0 : sendCover(number);
     }).then(function () {
-      sendList();
+      if (!o.wasm) { sendList(); }
       var visible = true, drawn = 0;
       if (window.IntersectionObserver) { new IntersectionObserver(function (e) { visible = e[e.length - 1].isIntersecting; }).observe(cv); }
       requestAnimationFrame(function loop(t) {
         requestAnimationFrame(loop);
-        if (Date.now() - since > LENGTH + 2000) { self.next(); }      // nach dem Ende kommt der nächste Song
+        if (!o.wasm && Date.now() - since > LENGTH + 2000) { self.next(); }      // nach dem Ende kommt der nächste Song
         if (Date.now() - lastAlive > 2000) { alive(); }
         if (!visible || t - drawn < 30) { return; }
         drawn = t;

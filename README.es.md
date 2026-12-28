@@ -129,7 +129,7 @@ Los cambios se aplican enseguida; el programa se reinicia un momento para ello.
 
 ## Probarlo sin placa
 - **En el navegador:** [demo](https://h0lzh0lz.github.io/esp32-serato-companion/demo/?lang=es) con canciones inventadas, sin Serato y sin instalar nada
-- **Con el código y Python:** doble clic en `laptop/simulator.bat`; el navegador muestra la pantalla con sus dos botones y, debajo, la playlist como en el móvil, con las canciones reales de Serato o, con `--beispiel`, inventadas.
+- **Con el código y Python:** doble clic en `laptop/simulator.bat`; el navegador muestra la playlist como en el móvil y, al subir, la pantalla con sus dos botones, con las canciones reales de Serato o, con `--beispiel`, inventadas.
 - Funciona con el código real de dibujo y USB del firmware; para ello hace falta `g++` (por ejemplo, de Dev-Cpp). La wifi y el chip no están incluidos.
 - Solo accesible desde este PC.
 
