@@ -697,6 +697,57 @@ class InstalliertTest(unittest.TestCase):
             s.shutdown()
             s.server_close()
 
+    def test_seite_ohne_serato(self):
+        """Der Waechter liefert die Seite, solange Serato zu ist, und gibt den Anschluss an das Programm ab und zurueck."""
+        import socket
+        import time
+        import urllib.request
+
+        import playlist_lokal
+        with socket.socket() as frei:
+            frei.bind(("127.0.0.1", 0))
+            port = frei.getsockname()[1]
+
+        def liste(passt, bis=5):
+            ende = time.monotonic() + bis
+            while True:
+                try:
+                    with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/liste", timeout=2) as r:
+                        d = json.load(r)
+                    if passt(d):
+                        return d
+                except OSError:
+                    pass
+                self.assertLess(time.monotonic(), ende, "Seite nicht erreichbar")
+                time.sleep(0.05)
+        song = {"zeit": "20:00", "interpret": "B", "titel": "Größe", "cover": "0000000a"}
+        abend = {"laufend": {**song, "warnung": 20}, "gespielt": [{**song, "titel": "Davor"}]}
+        with tempfile.TemporaryDirectory() as ordner:
+            ruhe = playlist_lokal.Ruheseite(ordner, port)
+            ruhe.an()
+            self.assertEqual(liste(lambda d: d["ruht"])["gespielt"], [])    # noch nie gespielt
+            playlist_lokal.merken(abend, ordner)
+            d = liste(lambda d: d["gespielt"])
+            self.assertEqual(([s["titel"] for s in d["gespielt"]], d["laufend"], d["gross"]), (["Größe", "Davor"], None, False))
+            self.assertIsNone(ruhe.bild("0000000a"))
+            playlist_lokal.merken({"laufend": None, "gespielt": []}, ordner)            # neue Sitzung ohne Songs loescht nichts
+            self.assertEqual(len(ruhe.liste()["gespielt"]), 2)
+            for _ in range(3):                                              # Serato auf, Serato zu
+                ruhe.aus()
+                programm = playlist_lokal.dienst(lambda: abend, lambda k: None, port)       # sofort frei, sonst OSError
+                playlist_lokal.oeffnen(lambda: programm)
+                self.assertEqual(liste(lambda d: d["laufend"])["laufend"]["titel"], "Größe")
+                ruhe.an()                                                   # noch belegt: wartet, bis das Programm weg ist
+                time.sleep(0.1)
+                programm.shutdown()
+                programm.server_close()
+                liste(lambda d: d.get("ruht"))
+            ruhe.aus()
+            ruhe.an()
+            ruhe.aus()                                                      # sofort wieder aus: darf nicht haengen
+            time.sleep(0.7)
+            playlist_lokal.dienst(lambda: abend, lambda k: None, port).server_close()
+
     @unittest.skipUnless(os.name == "nt", "nur Windows")
     def test_taskleiste(self):
         import einstellungen as n

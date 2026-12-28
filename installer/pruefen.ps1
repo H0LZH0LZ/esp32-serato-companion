@@ -72,6 +72,8 @@ Pruefe 'Optionen erhalten' ((Get-Content -Raw "$daten\optionen.txt") -match 'mas
 
 Stop-Process $serato
 Warte 'hört mit Serato auf' 40 { (Laeuft) -eq 1 }
+Warte 'Playlist-Seite geht auch ohne Serato' 20 { try { (Invoke-WebRequest -UseBasicParsing "${seite}api/liste" -TimeoutSec 3).Content -match '"ruht": true' } catch { $false } }
+Pruefe 'letzte Playlist bleibt stehen' ((Invoke-WebRequest -UseBasicParsing "${seite}api/liste").Content -match 'Lorem Ipsum')
 Pruefe 'Beenden' ((Starte $exe '--beenden' 40) -eq 0)
 Warte 'nichts läuft mehr' 5 { (Laeuft) -eq 0 }
 

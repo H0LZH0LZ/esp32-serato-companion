@@ -11,6 +11,7 @@ import time
 from ctypes import wintypes as w
 
 import orte
+import playlist_lokal
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 PROTOKOLL = os.path.join(orte.privat(), "protokoll.txt")
@@ -154,7 +155,19 @@ def wache(starten, leiste=None):
         return
     ende = Klingel(ENDE)
     ende.anlegen()
-    waechter, naechster = Waechter(laeuft, starten, lebenszeichen_aus), 0
+    ruhe = playlist_lokal.Ruheseite(orte.privat())      # die Playlist-Seite, solange Serato zu ist
+
+    def los():
+        ruhe.aus()
+        return starten()
+
+    def danach():
+        lebenszeichen_aus()
+        if not schluss:
+            ruhe.an()
+    schluss = []
+    waechter, naechster = Waechter(laeuft, los, danach), 0
+    ruhe.an()
     symbol = leiste(waechter) if leiste else None
     while not ende.geklingelt():
         if waechter.neu_ab and time.monotonic() >= waechter.neu_ab:     # Einstellung geaendert: mit den neuen Werten starten
@@ -164,9 +177,11 @@ def wache(starten, leiste=None):
             waechter.schritt(time.monotonic())
             naechster = time.monotonic() + 4
         time.sleep(0.5)
+    schluss.append(True)
     if symbol:
         symbol.zu()
     waechter.schluss()
+    ruhe.aus()
 
 
 if __name__ == "__main__":

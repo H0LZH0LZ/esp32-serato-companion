@@ -168,6 +168,12 @@ def main():
     if (a.warnung > 0 or a.pause > 0) and os.name == "nt":
         ende.starten()
     print("Playlist laeuft. Beenden mit Strg+C", flush=True)
+
+    def merken():                       # fuer die Seite, wenn Serato zu ist
+        try:
+            playlist_lokal.merken(c.fuer_gaeste(), c.info.ordner)
+        except OSError:
+            pass
     gemeldet = None
     try:
         while not (os.name == "nt" and ende_bitte.geklingelt()):
@@ -178,6 +184,7 @@ def main():
                 gemeldet = stand
             time.sleep(2)
             c.pruefen()
+            merken()
     except KeyboardInterrupt:
         pass
     finally:

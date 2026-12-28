@@ -82,7 +82,7 @@ Ein Klick auf das **Playlist-Symbol neben der Uhr** öffnet das Menü. Das Symbo
 | Jogwheels blitzen mit | an oder aus | aus |
 | C.F. REV blinkt | an oder aus | an |
 | Standby jetzt starten | | |
-| Playlist öffnen | im Browser wie am Handy, immer direkt vom PC, mit und ohne Board | |
+| Playlist öffnen | im Browser wie am Handy, immer direkt vom PC, mit und ohne Board. Die Adresse `http://127.0.0.1:8322/` bleibt immer gleich und eignet sich als Lesezeichen. Ist Serato zu, steht dort „Wartet auf Serato“ mit der letzten Playlist | |
 
 Änderungen gelten sofort, das Programm startet dafür kurz neu.
 

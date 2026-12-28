@@ -155,7 +155,7 @@ def menue(e, stand, ports, sprache, version=""):
         Punkt(t["zeichen"], ZEICHEN, e.zeichen),
         Punkt(),
         Punkt(t["standby"], STANDBY, grau=stand == "wartet"),
-        Punkt(t["playlist"], PLAYLIST, grau=stand == "wartet"),         # vom Board oder vom PC, siehe programm.py
+        Punkt(t["playlist"], PLAYLIST),         # geht auch ohne Serato, siehe playlist_lokal.Ruheseite
         Punkt(t["hilfe"], HILFE), Punkt(), Punkt(t["ende"], ENDE)]
 
 

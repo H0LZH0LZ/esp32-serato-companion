@@ -82,7 +82,7 @@ Click the **playlist icon next to the clock** to open the menu. The icon pulses 
 | Platters flash too | on or off | off |
 | C.F. REV blinks | on or off | on |
 | Start standby now | | |
-| Open playlist | in the browser as on a phone, always straight from the PC, with or without the board | |
+| Open playlist | in the browser as on a phone, always straight from the PC, with or without the board. The address `http://127.0.0.1:8322/` never changes, so you can bookmark it. While Serato is closed it shows “Waiting for Serato” and the last playlist | |
 
 Changes apply right away, the program restarts briefly for them.
 

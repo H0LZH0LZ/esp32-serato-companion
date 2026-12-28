@@ -218,6 +218,7 @@ class KetteTest(unittest.TestCase):
                         probleme.append(repr(e))
                         return
                     laengste[0] = max(laengste[0], time.perf_counter() - t)
+                    time.sleep(0.005)       # ohne Pause raeumt er alle 30 ms auf, schneller als jedes Kopieren: Dann liest niemand je etwas
                 db.close()
 
             schreiber = threading.Thread(target=serato)

@@ -1,10 +1,12 @@
 """Die Playlist-Seite vom PC, mit und ohne Board: dieselbe Seite wie am Handy (web/playlist.html), dieselbe Schnittstelle.
 
-Nur auf diesem PC erreichbar (127.0.0.1), nicht im WLAN. Laeuft im Programm mit und kostet nur Zeit, solange die Seite offen ist."""
+Nur auf diesem PC erreichbar (127.0.0.1), nicht im WLAN. Laeuft im Programm mit und kostet nur Zeit, solange die Seite offen ist.
+Solange Serato zu ist, liefert der Waechter dieselbe Seite aus (Ruheseite), damit ein Lesezeichen immer funktioniert."""
 import json
 import os
 import re
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import orte
@@ -43,6 +45,10 @@ def dienst(liste, bild, port=PORT, stelle=lambda: None, gross=None):
 
         def _fremd(self):
             """Andere Webseiten im Browser duerfen hier nicht mitlesen."""
+            if self.server.zu:                  # der Anschluss ist schon abgegeben, nur diese alte Verbindung haengt noch hier
+                self.close_connection = True
+                self._sende(code=503)
+                return True
             erlaubt = {f"{h}:{self.server.server_port}" for h in ("127.0.0.1", "localhost")}
             herkunft = self.headers.get("Origin")
             if self.headers.get("Host") in erlaubt and (not herkunft or herkunft.split("//")[-1] in erlaubt):
@@ -84,6 +90,7 @@ def dienst(liste, bild, port=PORT, stelle=lambda: None, gross=None):
     class Server(ThreadingHTTPServer):
         allow_reuse_address = os.name != "nt"   # unter Windows liefen sonst zwei auf demselben Anschluss
         daemon_threads = True
+        zu = False
 
         def handle_error(self, *a):             # Browser hat mittendrin zugemacht
             pass
@@ -91,11 +98,83 @@ def dienst(liste, bild, port=PORT, stelle=lambda: None, gross=None):
     return Server(("127.0.0.1", port), Antwort)
 
 
+def oeffnen(bauen, noch=lambda: True, versuche=120):
+    """Server im Hintergrund starten. Ist der Anschluss belegt, eine Minute lang wieder versuchen: Beim Wechsel zwischen
+    Waechter und Programm haelt ihn der andere noch kurz. Ohne Anschluss geht alles andere trotzdem. noch(): weiter versuchen?"""
+    def lauf():
+        for _ in range(versuche):
+            if not noch():
+                return
+            try:
+                s = bauen()
+            except OSError:
+                time.sleep(0.5)
+                continue
+            s.serve_forever(0.1)
+            return
+    t = threading.Thread(target=lauf, daemon=True)
+    t.start()
+    return t
+
+
 def starten(liste, bild, stelle=lambda: None, gross=None):
-    """None, wenn der Anschluss belegt ist: Alles andere geht dann trotzdem."""
-    try:
-        s = dienst(liste, bild, stelle=stelle, gross=gross)
-    except OSError:
-        return None
-    threading.Thread(target=s.serve_forever, daemon=True).start()
-    return s
+    return oeffnen(lambda: dienst(liste, bild, stelle=stelle, gross=gross))
+
+
+def _letzte(ordner):
+    return os.path.join(ordner, "letzte.json")
+
+
+def merken(liste, ordner):
+    """Die Playlist fuer die Ruheseite aufheben. Schreibt nur, wenn sich etwas geaendert hat."""
+    songs = [{k: s[k] for k in ("zeit", "interpret", "titel", "cover")} for s in ([liste["laufend"]] if liste["laufend"] else []) + liste["gespielt"]]
+    if not songs or songs == getattr(merken, "zuletzt", None):
+        return
+    os.makedirs(ordner, exist_ok=True)
+    with open(_letzte(ordner) + ".neu", "w", encoding="utf-8") as f:
+        json.dump(songs, f, ensure_ascii=False)
+    os.replace(_letzte(ordner) + ".neu", _letzte(ordner))
+    merken.zuletzt = songs
+
+
+class Ruheseite:
+    """Die Seite, solange Serato zu ist: Platzhalter und die letzte Playlist. Gehoert dem Waechter."""
+
+    def __init__(self, ordner, port=PORT):
+        self.ordner, self.port, self.server, self.soll, self.schloss = ordner, port, None, False, threading.Lock()
+
+    def liste(self):
+        try:
+            with open(_letzte(self.ordner), encoding="utf-8") as f:
+                songs = json.load(f)
+        except (OSError, ValueError):
+            songs = []
+        return {"laufend": None, "gespielt": songs, "getrennt": True, "ruht": True}
+
+    def bild(self, kennung):
+        try:
+            with open(os.path.join(self.ordner, "cover", kennung + ".jpg"), "rb") as f:         # Kennung ist schon geprueft
+                return f.read()
+        except OSError:
+            return None
+
+    def _bauen(self):
+        with self.schloss:
+            if self.soll:
+                self.server = dienst(self.liste, self.bild, self.port)
+                return self.server
+        raise OSError("nicht mehr noetig")
+
+    def an(self):
+        if not self.soll:
+            self.soll = True
+            oeffnen(self._bauen, lambda: self.soll)
+
+    def aus(self):
+        """Den Anschluss abgeben. Kommt erst zurueck, wenn er frei ist."""
+        with self.schloss:
+            self.soll, s, self.server = False, self.server, None
+        if s:
+            s.zu = True
+            s.shutdown()
+            s.server_close()
