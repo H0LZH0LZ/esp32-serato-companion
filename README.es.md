@@ -19,7 +19,7 @@ Todas las imágenes muestran canciones y portadas inventadas.
 ## Funciones
 Dos partes: la **pantalla ESP32** (`playlist_display/`) necesita el **programa auxiliar** (`laptop/`); el programa auxiliar funciona también sin pantalla.
 
-- **Pantalla:** código QR, título y artista, portada, avance y tiempo restante, wifi propia, página con favoritas, tres idiomas
+- **Pantalla:** código QR, título y artista, portada, avance y tiempo restante, wifi propia, página con favoritas, tres idiomas. Títulos también en hebreo, árabe, chino, japonés y otras escrituras
 - **Programa auxiliar para Serato y el Pioneer DDJ-S1:** reconoce lo que se oye de verdad, limpia los títulos, busca portadas, hace parpadear la tira de Needle Search al final de la canción, luz de reposo
 
 | Portada | Solo el título |
@@ -30,6 +30,8 @@ Dos partes: la **pantalla ESP32** (`playlist_display/`) necesita el **programa a
 Serato → programa en el PC → cable USB → T-Display-S3 → wifi «Playlist» → móviles de los invitados
 
 No hace falta wifi en el local. El PC necesita internet solo para portadas nuevas y para comparar los títulos. Los invitados solo pueden leer.
+
+La playlist funciona además directamente en el PC, también con la placa conectada. El PC se queda en su propia red y nunca tiene que entrar en la wifi de la placa.
 
 El PC debe sobre todo poner música: de la página, la wifi y la imagen se encarga la placa. El programa del PC trabaja en segundo plano y en la medición usó un 0,04 % de un núcleo del procesador, más unos 30 ms por canción nueva.
 
@@ -79,7 +81,7 @@ Un clic en el **icono de la playlist junto al reloj** abre el menú. El icono la
 | Los platos parpadean | sí o no | no |
 | C.F. REV parpadea | sí o no | sí |
 | Iniciar reposo ahora | | |
-| Abrir playlist | en el navegador como en el móvil: de la placa si el PC está en la wifi «Playlist», si no directamente del PC | |
+| Abrir playlist | en el navegador como en el móvil, siempre directamente del PC, con o sin placa | |
 
 Los cambios se aplican enseguida; el programa se reinicia un momento para ello.
 
@@ -92,8 +94,12 @@ Los cambios se aplican enseguida; el programa se reinicia un momento para ello.
 - **Estado:** comprobado con Serato en marcha; la mezcla con faders, solo en pruebas.
 
 ## Títulos y portadas
-- Desaparecen tus propios comentarios, como «- schnell», y restos como «(Letra)» o «- Topic».
+- Desaparecen tus propios comentarios, como «- schnell», y restos como «(Official Music Video)», «Visualizer», «(Letra)» o «- Topic». Solo cambia lo que se muestra, no tus archivos de música.
+- Si falta el artista o solo figura el nombre de un canal, el programa intenta leerlo del título.
+- **Remixes:** el DJ aparece junto al título y al artista. Si solo se encuentra el original, no se muestra portada, para que nunca salga una equivocada.
 - El título y el artista se comparan con Deezer y Apple Music y se toman de allí, junto con la portada. Mejor una coincidencia segura: título, artista y duración iguales. Si no, la más parecida cuyo título esté contenido en el tuyo. Si tampoco la hay, la canción aparece con tu título ya limpio y sin portada.
+- El título ocupa siempre una línea y el artista dos como máximo. Lo que no cabe se desplaza, tanto en la pantalla como en la página.
+- **Otras escrituras:** los caracteres que la pantalla no conoce los dibuja el PC con las letras de Windows y los envía como imagen. Aún sin probar en la placa.
 - Si la canción que suena no tiene portada, en la pantalla baila en su lugar un ecualizador grande.
 - Los invitados activan o desactivan las portadas en el menú de la página.
 - A la búsqueda solo se envían título y artista. Los resultados se guardan en el PC y cada canción se busca una sola vez.
@@ -149,7 +155,8 @@ Los cambios se aplican enseguida; el programa se reinicia un momento para ello.
 ## Compilarlo tú mismo
 - Pruebas sin placa y sin Serato: `bash tests/run.sh`; en Windows, además, `python laptop/tests/test_trackende.py`
 - Página del proyecto y demo: `pip install platformio==6.1.18 ziglang==0.15.2`, después `bash tools/build_web.sh` (`NO_FIRMWARE=1` omite el firmware) y `node tests/test_web.js site`
-- Tras cambios en `web/playlist.html` o en el nombre de la wifi: `python tools/make_assets.py`
+- Tras cambios en `web/playlist.html` o en el nombre de la wifi: `python tools/make_assets.py`; para nuevas imágenes de la página, `python tools/make_page_images.py`
+- Tras cambios en el código de dibujo: `bash tools/build_wasm.sh` compila la pantalla para el navegador. GitHub lo hace solo con cada push.
 - Instalador para Windows: `pip install pyinstaller==6.22.3`, [Inno Setup 6](https://jrsoftware.org/isinfo.php) y después `installer/bauen.ps1`
 - GitHub Actions comprueba y compila en cada push a `main` y publica la página del proyecto.
 

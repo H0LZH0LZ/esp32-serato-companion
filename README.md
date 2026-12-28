@@ -19,7 +19,7 @@ Alle Bilder zeigen erfundene Songs und Cover.
 ## Funktionen
 Zwei Teile: Das **ESP32-Display** (`playlist_display/`) braucht das **Hilfsprogramm** (`laptop/`), das Hilfsprogramm läuft auch ohne Display.
 
-- **Display:** QR-Code, Titel und Interpret, Cover, Fortschritt und Restzeit, eigenes WLAN, Playlist-Seite mit Favoriten, drei Sprachen
+- **Display:** QR-Code, Titel und Interpret, Cover, Fortschritt und Restzeit, eigenes WLAN, Playlist-Seite mit Favoriten, drei Sprachen. Titel auch auf Hebräisch, Arabisch, Chinesisch, Japanisch und in anderen Schriften
 - **Hilfsprogramm für Serato und den Pioneer DDJ-S1:** erkennt, was wirklich zu hören ist, räumt Titel auf, holt Cover, lässt am Trackende die Nadelsuche blitzen, Standby-Licht
 
 | Cover | Nur der Titel |
@@ -30,6 +30,8 @@ Zwei Teile: Das **ESP32-Display** (`playlist_display/`) braucht das **Hilfsprogr
 Serato → Programm am PC → USB-Kabel → T-Display-S3 → WLAN „Playlist“ → Handys der Gäste
 
 Ein WLAN vor Ort ist nicht nötig. Internet am PC braucht es nur für neue Cover und den Abgleich der Titel. Gäste können nur lesen.
+
+Die Playlist läuft zusätzlich direkt am PC, auch während das Board angesteckt ist. Der PC bleibt dabei in seinem eigenen Netz, ins WLAN des Boards muss er nie.
 
 Der PC soll vor allem Musik spielen: Webseite, WLAN und Bild macht das Board. Das Programm am PC läuft im Hintergrundmodus und brauchte in der Messung 0,04 % eines Prozessorkerns, dazu etwa 30 ms Rechenzeit je neuem Song.
 
@@ -79,7 +81,7 @@ Ein Klick auf das **Playlist-Symbol neben der Uhr** öffnet das Menü. Das Symbo
 | Jogwheels blitzen mit | an oder aus | aus |
 | C.F. REV blinkt | an oder aus | an |
 | Standby jetzt starten | | |
-| Playlist öffnen | im Browser wie am Handy: vom Board, wenn der PC im WLAN „Playlist“ ist, sonst direkt vom PC | |
+| Playlist öffnen | im Browser wie am Handy, immer direkt vom PC, mit und ohne Board | |
 
 Änderungen gelten sofort, das Programm startet dafür kurz neu.
 
@@ -92,8 +94,12 @@ Ein Klick auf das **Playlist-Symbol neben der Uhr** öffnet das Menü. Das Symbo
 - **Stand:** mit laufendem Serato geprüft, das Umblenden per Fader nur in Tests.
 
 ## Titel und Cover
-- Eigene Kommentare wie „- schnell“ und Reste wie „(Letra)“ oder „- Topic“ verschwinden.
+- Eigene Kommentare wie „- schnell“ und Reste wie „(Official Music Video)“, „Visualizer“, „(Letra)“ oder „- Topic“ verschwinden. Geändert wird nur die Anzeige, nicht deine Musikdateien.
+- Fehlt der Interpret oder steht dort nur ein Kanalname, liest ihn das Programm möglichst aus dem Titel.
+- **Remixe:** Der DJ steht beim Titel und beim Interpreten. Findet sich nur das Original, bleibt das Cover weg, damit kein falsches erscheint.
 - Titel und Interpret werden mit Deezer und Apple Music verglichen und von dort übernommen, zusammen mit dem Cover. Am liebsten ein sicherer Treffer: Titel, Interpret und Länge passen. Sonst gilt der ähnlichste, dessen Titel in deinem steckt. Gibt es auch den nicht, erscheint der Song mit deinem aufgeräumten Titel ohne Cover.
+- Der Titel steht immer in einer Zeile, der Interpret in höchstens zwei. Was nicht passt, läuft durch, auf dem Display wie auf der Webseite.
+- **Andere Schriften:** Zeichen, die das Display nicht kennt, malt der PC mit den Schriften von Windows und schickt sie als Bild. Am Board noch nicht getestet.
 - Hat der laufende Song kein Cover, tanzt auf dem Display an seiner Stelle ein großer Equalizer.
 - Gäste schalten die Cover im Menü der Seite an und aus.
 - An die Suche gehen nur Titel und Interpret. Ergebnisse bleiben auf dem PC gespeichert, jeder Song wird nur einmal gesucht.
@@ -149,7 +155,8 @@ Ein Klick auf das **Playlist-Symbol neben der Uhr** öffnet das Menü. Das Symbo
 ## Selbst bauen
 - Tests ohne Board und ohne Serato: `bash tests/run.sh`, unter Windows zusätzlich `python laptop/tests/test_trackende.py`
 - Projektseite und Demo: `pip install platformio==6.1.18 ziglang==0.15.2`, dann `bash tools/build_web.sh` (`NO_FIRMWARE=1` lässt die Firmware weg) und `node tests/test_web.js site`
-- Nach Änderungen an `web/playlist.html` oder am WLAN-Namen: `python tools/make_assets.py`
+- Nach Änderungen an `web/playlist.html` oder am WLAN-Namen: `python tools/make_assets.py`, für neue Bilder der Seite `python tools/make_page_images.py`
+- Nach Änderungen am Zeichencode: `bash tools/build_wasm.sh` baut das Display für den Browser. GitHub macht das bei jedem Push selbst.
 - Installer für Windows: `pip install pyinstaller==6.22.3`, [Inno Setup 6](https://jrsoftware.org/isinfo.php), dann `installer/bauen.ps1`
 - GitHub Actions prüft und baut bei jedem Push auf `main` und veröffentlicht die Projektseite.
 

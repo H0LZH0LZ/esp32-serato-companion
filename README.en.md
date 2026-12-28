@@ -19,7 +19,7 @@ All pictures show made-up tracks and covers.
 ## Features
 Two parts: the **ESP32 display** (`playlist_display/`) needs the **helper program** (`laptop/`), the helper program also works without the display.
 
-- **Display:** QR code, title and artist, cover, progress and time left, its own Wi-Fi, playlist page with favorites, three languages
+- **Display:** QR code, title and artist, cover, progress and time left, its own Wi-Fi, playlist page with favorites, three languages. Titles also in Hebrew, Arabic, Chinese, Japanese and other scripts
 - **Helper program for Serato and the Pioneer DDJ-S1:** recognises what can really be heard, tidies up titles, gets covers, flashes the needle search strip at the end of a track, standby light
 
 | Cover | Title only |
@@ -30,6 +30,8 @@ Two parts: the **ESP32 display** (`playlist_display/`) needs the **helper progra
 Serato → program on the PC → USB cable → T-Display-S3 → Wi-Fi "Playlist" → guests' phones
 
 No Wi-Fi at the venue needed. The PC needs internet only for new covers and for checking titles. Guests can only read.
+
+The playlist also runs directly on the PC, even while the board is connected. The PC stays on its own network and never has to join the Wi-Fi of the board.
 
 The PC should mainly play music: the board does the web page, the Wi-Fi and the picture. The program on the PC runs in background mode and measured 0.04 % of one processor core, plus about 30 ms of processing per new track.
 
@@ -79,7 +81,7 @@ Click the **playlist icon next to the clock** to open the menu. The icon pulses 
 | Platters flash too | on or off | off |
 | C.F. REV blinks | on or off | on |
 | Start standby now | | |
-| Open playlist | in the browser as on a phone: from the board if the PC is on the Wi-Fi "Playlist", otherwise straight from the PC | |
+| Open playlist | in the browser as on a phone, always straight from the PC, with or without the board | |
 
 Changes apply right away, the program restarts briefly for them.
 
@@ -92,8 +94,12 @@ Changes apply right away, the program restarts briefly for them.
 - **Status:** checked with Serato running, fading between decks in tests only.
 
 ## Titles and covers
-- Your own comments such as "- schnell" and leftovers such as "(Letra)" or "- Topic" are removed.
+- Your own comments such as "- schnell" and leftovers such as "(Official Music Video)", "Visualizer", "(Letra)" or "- Topic" are removed. This only changes what is shown, not your music files.
+- If the artist is missing or is just a channel name, the program tries to read it from the title.
+- **Remixes:** The DJ is named with the title and the artist. If only the original can be found, no cover is shown, so that a wrong one never appears.
 - Title and artist are compared with Deezer and Apple Music and taken from there, together with the cover. Preferably a certain match: title, artist and length agree. Otherwise the most similar one whose title is contained in yours. If there is none, the track appears with your own tidied title and no cover.
+- The title always takes one line, the artist two at most. Whatever does not fit scrolls, on the display as well as on the page.
+- **Other scripts:** Characters the display does not know are drawn by the PC with Windows fonts and sent as a picture. Not yet tested on the board.
 - If the current track has no cover, a large equalizer dances in its place on the display.
 - Guests turn covers on and off in the menu of the page.
 - Only title and artist are sent to the search. Results are kept on the PC, each track is looked up once.
@@ -149,7 +155,8 @@ Changes apply right away, the program restarts briefly for them.
 ## Build it yourself
 - Tests without a board and without Serato: `bash tests/run.sh`, on Windows also `python laptop/tests/test_trackende.py`
 - Project page and demo: `pip install platformio==6.1.18 ziglang==0.15.2`, then `bash tools/build_web.sh` (`NO_FIRMWARE=1` leaves out the firmware) and `node tests/test_web.js site`
-- After changes to `web/playlist.html` or the Wi-Fi name: `python tools/make_assets.py`
+- After changes to `web/playlist.html` or the Wi-Fi name: `python tools/make_assets.py`, for new pictures of the page `python tools/make_page_images.py`
+- After changes to the drawing code: `bash tools/build_wasm.sh` builds the display for the browser. GitHub does this itself on every push.
 - Installer for Windows: `pip install pyinstaller==6.22.3`, [Inno Setup 6](https://jrsoftware.org/isinfo.php), then `installer/bauen.ps1`
 - GitHub Actions checks and builds on every push to `main` and publishes the project page.
 
