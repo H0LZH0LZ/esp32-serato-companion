@@ -160,9 +160,10 @@ $('loeschen').onclick=()=>{
   $('loeschen').textContent=t('loeschen')};
 $('datei').onclick=()=>{              // eigene kleine Seite: laesst sich spaeter mit Internet oeffnen und antippen
   const b=el('body'),stil=el('style','','body{font:17px/1.5 sans-serif;margin:20px;max-width:700px}li{margin:0 0 18px}a{display:inline-block;margin:6px 14px 0 0}'),l=el('ol');
-  b.append(el('h1','',t('meine')),l);meine.forEach(s=>{const li=el('li','',zeile(s));li.append(el('br'));l.append(links(s,li))});
+  const d=new Date(),z=n=>String(n).padStart(2,'0'),stempel=[d.getFullYear(),z(d.getMonth()+1),z(d.getDate())].join('-')+'_'+[z(d.getHours()),z(d.getMinutes()),z(d.getSeconds())].join('-');  // Ortszeit des Handys
+  b.append(el('h1','',t('meine')),el('p','',d.toLocaleString(lang,{dateStyle:'long',timeStyle:'short'})),l);meine.forEach(s=>{const li=el('li','',zeile(s));li.append(el('br'));l.append(links(s,li))});
   const a=el('a');a.href=URL.createObjectURL(new Blob(['<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width">'+stil.outerHTML+b.outerHTML],{type:'text/html'}));
-  a.download=t('dateiname')+'.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)};
+  a.download=t('dateiname')+'-'+stempel+'.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)};
 async function laden(){
   try{
     const c=new AbortController(), w=setTimeout(()=>c.abort(),8000);
