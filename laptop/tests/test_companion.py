@@ -261,6 +261,31 @@ class VorladenTest(unittest.TestCase):
             i.vormerken([e(4, T, t="Laeuft gerade")])
             self.assertEqual(list(i.offen.values())[-1].titel, "Laeuft gerade")  # der neueste kommt als naechstes dran
 
+    def test_cover_nicht_vom_sampler(self):
+        for album, titel, wer, various, soll in (("Best Of 2017", "Believer", "Imagine Dragons", "", True), ("Evolve", "Believer", "Imagine Dragons", "", False),
+                                                 ("Bachata Hits 2024", "Limbo", "Muster", "", True), ("Best of Muster", "Limbo", "Muster", "", False), ("Fórmula, Vol. 2 (Deluxe Edition)", "7 Días", "Romeo Santos", "", False),
+                                                 ("Bachata 2024", "Limbo", "Muster", "", True), ("1989", "Style", "Muster", "", False),
+                                                 ("Limbo (Radio Mix)", "Limbo", "Muster", "", False), ("Evolve", "Believer", "X", "Various Artists", True)):
+            self.assertEqual(songinfo.sampler(album, titel, wer, various), soll, album)
+
+        class Netz:
+            def deezer(self, text):
+                return [{"titel": "Believer", "namen": ["Imagine Dragons"], "laenge": l, "cover": c, "sampler": s} for l, c, s in ((203, "sampler", True), (204, "album", False))]
+
+            def apple(self, text): return []
+            def mitwirkende(self, t): return t["namen"]
+
+        for titel, soll in (("Imagine Dragons - Believer", "album"), ("Imagine Dragons - Believer (DJ Alejandro Bachata Remix)", "")):
+            self.assertEqual(songinfo.suche(Netz(), "", titel, 203)["cover"], soll)        # das Cover vom Original waere beim Remix falsch
+
+        class Nur(Netz):                        # im Zweifel kein Cover: nur ein Sampler, oder nur der Titel ist gleich
+            def deezer(self, text): return [self.t]
+        Nur.t = {"titel": "Believer", "namen": ["Imagine Dragons"], "laenge": 203, "cover": "sampler", "sampler": True}
+        self.assertEqual(songinfo.suche(Nur(), "Imagine Dragons", "Believer", 203), {"titel": "Believer", "interpret": "Imagine Dragons", "cover": ""})
+        Nur.t = {"titel": "Believer", "namen": ["Jemand Anders"], "laenge": 203, "cover": "fremd"}
+        r = songinfo.suche(Nur(), "Imagine Dragons", "Believer", 203)
+        self.assertEqual(r and (r["interpret"], r["cover"]), ("Imagine Dragons", ""))
+
     def test_remix_bleibt_remix(self):
         class Netz:                             # kennt nur die Originale und fremde Remixe
             def deezer(self, text):
@@ -272,10 +297,10 @@ class VorladenTest(unittest.TestCase):
             def mitwirkende(self, t): return t["namen"]
 
         for interpret, titel, laenge, soll in (
-                ("", "Usher - Crash - DJ Soltrix Bachata Remix", 193, ("Usher, DJ Soltrix", "Crash (DJ Soltrix Bachata Remix)", "Crash")),
-                ("DJ Soltrix", "Tate McRae - Greedy (DJ Soltrix Bachata Remix)", 191, ("Tate McRae, DJ Soltrix", "greedy (DJ Soltrix Bachata Remix)", "greedy")),
-                ("Ozuna", "Te Vas (Cover) DJ Tronky Bachata Remix", 200, ("Ozuna, DJ Tronky", "Te Vas (DJ Tronky Bachata Remix)", "Te Vas")),
-                ("", "ATB A7S Your Love 9PM DJ Soltrix Remix", 192, ("ATB, DJ Soltrix", "Your Love (DJ Soltrix Remix)", "Your Love (9PM)")),
+                ("", "Usher - Crash - DJ Soltrix Bachata Remix", 193, ("Usher, DJ Soltrix", "Crash (DJ Soltrix Bachata Remix)", "")),
+                ("DJ Soltrix", "Tate McRae - Greedy (DJ Soltrix Bachata Remix)", 191, ("Tate McRae, DJ Soltrix", "greedy (DJ Soltrix Bachata Remix)", "")),
+                ("Ozuna", "Te Vas (Cover) DJ Tronky Bachata Remix", 200, ("Ozuna, DJ Tronky", "Te Vas (DJ Tronky Bachata Remix)", "")),
+                ("", "ATB A7S Your Love 9PM DJ Soltrix Remix", 192, ("ATB, DJ Soltrix", "Your Love (DJ Soltrix Remix)", "")),
                 ("Usher", "Crash", 211, ("Usher", "Crash", "Crash"))):
             r = songinfo.suche(Netz(), interpret, titel, laenge)
             self.assertEqual(r and (r["interpret"], r["titel"], r["cover"]), soll)

@@ -24,7 +24,7 @@ import urllib.request
 COVER = 160                     # Kantenlaenge in Punkten
 MAX_COVER = 30000               # Bytes
 GROSS, MAX_GROSS = 1400, 3_000_000      # Fassung fuer das Vollbild am PC, das Board bekommt sie nie
-STAND = 4                       # nach Verbesserungen erhoehen: Songs ohne Cover und Remixe werden dann noch einmal gesucht
+STAND = 5                       # nach Verbesserungen erhoehen: Die Songs des Abends werden dann einmal neu gesucht
 VORRAT_PAUSE = 4                # Sekunden zwischen zwei Songs beim Vorladen, damit die Dienste nicht ueberlastet werden
 NOCHMAL = 7 * 24 * 3600         # nicht gefunden: nach einer Woche wieder suchen
 
@@ -74,6 +74,23 @@ def woerter(text):
 def _kern(titel):
     """Titel ohne Klammern und Gastangaben: das muss in Serato wiederzufinden sein."""
     return re.sub(r"\s*[(\[].*?[)\]]|\s+(feat|ft)\.?\s.*$|\s+[-–—]\s+.*$", "", titel, flags=re.I).strip() or titel
+
+
+_SAMPLER = re.compile(r"\b(best of|greatest|hits?|party|workout|fitness|running|gym|summer|sommer|verano|compilation|collection|playlist|various|charts?|top \d+|"
+                      r"now that|mix|dance|club|radio|karaoke|throwback|exitos|éxitos|lo mejor|[1-9]0s|2000s|(bachata|salsa|merengue|kizomba|latin|latino|pop|urbano) 20\d\d)\b", re.I)
+
+
+def sampler(album, titel, interpret, wer=""):
+    """Ist das Album eine Zusammenstellung ("Best of 2017")? Deren Cover hat mit dem Song nichts zu tun."""
+    if wer:
+        return "various" in wer.casefold() or "verschiedene" in wer.casefold()
+    a = set(woerter(album))
+    return bool(_SAMPLER.search(album)) and not set(woerter(_kern(titel))) <= a and not set(woerter(interpret)) <= a
+
+
+def guete(wert, treffer):
+    """Bei gleich guten Treffern zaehlt das Cover: Sampler zuletzt, bekannte Veroeffentlichungen zuerst."""
+    return wert and max(0.01, wert - 0.5 * bool(treffer.get("sampler")) + 0.1 * treffer.get("beliebt", 0))
 
 
 def fremder_remix(treffer, lokal):
@@ -188,7 +205,7 @@ def anfragen(interpret, titel):
     elif len(teile) > 2:
         liste.append(einfach(" ".join(teile[:2])))
     liste = list(dict.fromkeys(a for a in liste if a))[:4]
-    # Remix, den es dort vielleicht nicht gibt: zuletzt nach dem Original fragen, davon stammt dann das Cover
+    # Remix, den es dort vielleicht nicht gibt: zuletzt nach dem Original fragen, davon stammt die Schreibweise von Titel und Interpret
     ohne = re.sub(r"\s*[(\[{][^)\]}]*[)\]}]", lambda m: "" if set(woerter(m[0])) & _VERSION else m[0], titel)
     ohne = [t for t in re.split(r"\s+[-–—|·]\s+", ohne) if not set(woerter(t)) & _VERSION]
     if ohne and set(woerter(titel)) & _VERSION:
@@ -221,6 +238,7 @@ class Netz:
         for t in d.get("data", []):
             md5 = t["album"].get("md5_image") or t.get("md5_image")
             yield {"titel": t["title"], "namen": [t["artist"]["name"]], "laenge": t["duration"], "id": t["id"],
+                   "sampler": sampler(t["album"].get("title", ""), t["title"], t["artist"]["name"]), "beliebt": min(1, t.get("rank", 0) / 1e6),
                    "cover": f"https://cdn-images.dzcdn.net/images/cover/{md5}/{COVER}x{COVER}-000000-80-0-0.jpg" if md5 else ""}
 
     def mitwirkende(self, treffer):
@@ -234,6 +252,7 @@ class Netz:
         for t in d.get("results", []):
             if t.get("trackName"):
                 yield {"titel": t["trackName"], "namen": [t["artistName"], *re.split(r"\s*(?:,|&)\s*", t["artistName"])],
+                       "sampler": sampler(t.get("collectionName", ""), t["trackName"], t["artistName"], t.get("collectionArtistName", "")),
                        "anzeige": t["artistName"], "laenge": t.get("trackTimeMillis", 0) / 1000,
                        "cover": t.get("artworkUrl100", "").replace("100x100bb", f"{COVER}x{COVER}bb")}
 
@@ -256,18 +275,18 @@ def suche(netz, interpret, titel, laenge):
         beste, wert = None, 0
         for text in anfragen(interpret, titel):
             for t in dienst(text):
-                w = bewerte(interpret, titel, laenge, t)
+                w = guete(bewerte(interpret, titel, laenge, t), t)
                 if w > wert:
                     beste, wert = t, w
                 if not beste:
-                    w = aehnlich(interpret, titel, laenge, t)
+                    w = guete(aehnlich(interpret, titel, laenge, t), t)
                     if w > ersatzwert:
                         ersatz, ersatzwert = t, w
             if wert > 1.5:
                 break
         for text in () if beste else grobe_anfragen(interpret, titel):
             for t in dienst(text):
-                w = bewerte(interpret, titel, laenge, t) or verschrieben(interpret, titel, laenge, t)
+                w = guete(bewerte(interpret, titel, laenge, t) or verschrieben(interpret, titel, laenge, t), t)
                 if w > wert:
                     beste, wert = t, w
             if beste:
@@ -277,8 +296,11 @@ def suche(netz, interpret, titel, laenge):
     if not ersatz:
         return None
     r = _ergebnis(netz, ersatz)
+    if not ({w for n in ersatz["namen"] for w in woerter(n)} - _WER - _FUELL) & set(woerter(f"{interpret} {titel}")):
+        r["cover"] = ""                 # nur der Titel ist aehnlich: vielleicht ein ganz anderer Song
     f = fassung(titel, ersatz["titel"], ersatz["namen"])
-    if f:                               # Remix, den es dort nicht gibt: Das Cover vom Original passt, Titel und Remixer bleiben aus Serato
+    if f:                               # Remix, den es dort nicht gibt: Titel und Remixer bleiben aus Serato, das Cover vom Original waere falsch
+        r["cover"] = ""
         r["titel"] = f"{_kern(ersatz['titel'])} ({f[0]})"
         if f[1] and not set(woerter(f[1])) <= set(woerter(r["interpret"])):
             r["interpret"] += ", " + f[1]
@@ -288,7 +310,7 @@ def suche(netz, interpret, titel, laenge):
 
 
 def _ergebnis(netz, t):
-    return {"titel": t["titel"], "interpret": t.get("anzeige") or ", ".join(netz.mitwirkende(t)), "cover": t["cover"]}
+    return {"titel": t["titel"], "interpret": t.get("anzeige") or ", ".join(netz.mitwirkende(t)), "cover": "" if t.get("sampler") else t["cover"]}       # im Zweifel lieber keines (Wunsch des Nutzers)
 
 
 class Songinfo:
@@ -327,7 +349,7 @@ class Songinfo:
                 k = self._schluessel(e)
                 d = self.bekannt.get(k)
                 alt = d and d.get("stand", 1) < STAND
-                if d is None or alt and set(woerter(e.titel)) & _VERSION or not d["cover"] and (alt or self.uhr() - d["zeit"] > NOCHMAL):
+                if d is None or alt or not d["cover"] and self.uhr() - d["zeit"] > NOCHMAL:
                     self.offen[k] = e
         if self.offen:
             self.wecker.set()
