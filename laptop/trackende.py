@@ -423,6 +423,7 @@ if os.name == "nt":
             self.post, self.offen, self.versuch, self.beruehrt = queue.SimpleQueue(), False, 0.0, 0.0
             self.da_um, self.cf_rev = 0.0, False
             self.weckte = None                  # (Status, Nummer) der letzten Beruehrung
+            self.wach = threading.Event()       # weckt _wecken
             self.rand, self.grob = [[], []], [0, 0]
             self.fader = {}                     # Kanalfader 08 links, 09 rechts, Crossfader 0A; unbekannt bis zur ersten Bewegung
             self.cues = [[], []]                # je Deck (Hot Cue 1 bis 5, True gesetzt oder False geloescht) seit dem Laden
@@ -467,6 +468,7 @@ if os.name == "nt":
                     return
                 self.rand[s & 1] = []
             self.weckte, self.beruehrt = (s, n), t
+            self.wach.set()
 
         def signale(self, t):
             if self.offen and t >= self.da_um:          # abgezogen? Dann spaeter neu oeffnen
@@ -514,13 +516,27 @@ class Warnung:
         self.cues = cues                                # Deck -> Nummern der Hot Cues im geladenen Song
         self.ausloeser = ausloeser                      # liefert True, wenn jemand das Standby-Licht von Hand startet
         self.zeichen, self.gearbeitet = zeichen, float("-inf")
+        self.sperre = threading.RLock()                 # wer im Standby Lichter schaltet: _lauf oder _wecken
+        self.vorrat = [None, None]                      # je Deck (Song, Hot Cues), zu Beginn des Standby gelesen
 
     def starten(self):
         self.streifen = self.streifen or Streifen()
         self.controller = self.controller or Controller()
-        self.faeden = [threading.Thread(target=f, daemon=True) for f in (self._lauf, self._zeigen)[:1 + bool(self.zeichen)]]
+        self.faeden = [threading.Thread(target=f, daemon=True) for f in (self._lauf, self._wecken, self._zeigen)[:2 + bool(self.zeichen)]]
         for f in self.faeden:
             f.start()
+
+    def _wecken(self):
+        """Beruehrung im Standby: sofort freigeben, auch wenn _lauf gerade das Bild von Serato liest."""
+        while not self.schluss:
+            if self.controller.wach.wait(0.5):
+                self.controller.wach.clear()
+                self._freigeben()
+
+    def _freigeben(self):
+        with self.sperre:
+            if self.licht and self._geweckt():
+                self._standby_aus(time.monotonic())
 
     def _zeigen(self):
         alt = None
@@ -544,16 +560,18 @@ class Warnung:
             except Exception as e:                      # nie Serato oder die Playlist stoeren
                 self.stand, nah = f"Trackende-Warnung: {type(e).__name__}: {e}", False
                 time.sleep(5)
-            if self.licht:
-                self.licht.halten(self.streifen.sende, geweckt=self._geweckt)
+            with self.sperre:
+                licht = self.licht
+                if licht:
+                    licht.halten(self.streifen.sende, geweckt=self._geweckt)
+            if licht:
                 continue
             time.sleep(0.015 if any(self.ring_an) else 0.06 if nah else 1)
 
     def schritt(self, t):
         """Einmal nachsehen. True, solange ein Song kurz vor dem Ende ist."""
         self.jetzt = t
-        if self.licht and self._geweckt():              # vor allem anderen: Serato schaltet seine Lichter gleich selbst
-            self._standby_aus(t)
+        self._freigeben()                               # vor allem anderen: Serato schaltet seine Lichter gleich selbst
         messen = t >= self.marke_ab
         if messen:
             self.marke_ab = t + 0.12
@@ -605,7 +623,8 @@ class Warnung:
                 continue
             self._setze(i, STUFEN if an else 0)
             self._ring(i, an)
-        self._pausenlicht(t)
+        with self.sperre:
+            self._pausenlicht(t)
         return nah
 
     def _hinweis(self, t, i):
@@ -647,6 +666,7 @@ class Warnung:
         if self.pause.zeigen(t, spielt, self.controller.beruehrt):
             if not self.licht:
                 self.licht, self.licht_ab = self.art(), t
+                threading.Thread(target=self._vorlesen, daemon=True).start()
             for s, n, w in self.licht.aenderungen(t - self.licht_ab):
                 self.streifen.sende(s, n, w)
             if self.zeichen:
@@ -655,20 +675,28 @@ class Warnung:
         elif self.licht:
             self._standby_aus(t)
 
+    def _vorlesen(self):
+        """Hot Cues schon jetzt aus den Musikdateien holen: Beim Aufwecken kostete das bis zu einer halben Sekunde."""
+        for i, z in enumerate(self.schaetzer):
+            lied = z.lied
+            if lied is not None and self.cues:
+                self.vorrat[i] = lied, self.cues(i)
+
     def _standby_aus(self, t):
+        for i, d in enumerate(self.decks):              # zuerst, was am meisten auffaellt
+            self.streifen.sende(0xB0 | i, 0x0A, d.stufe())
+            self._ring_zurueck(i)
         selbst = self.controller.weckte if self._geweckt() else None
         for (s, n), w in self.licht.jetzt.items():
-            if (s, n) == selbst and selbst in KOPFHOERER:
-                continue                                # gerade gedrueckt: Serato schickt den richtigen Zustand
+            if s >> 4 == 0xB or (s, n) == selbst and selbst in KOPFHOERER:
+                continue                                # schon gestellt, oder gerade gedrueckt: Serato schickt den Zustand
             if w:
                 self.streifen.sende(s, n, 0)
         self.licht.loslassen(self.streifen.sende, [bool(l) for l in self.lange])
         if self.zeichen and not self.controller.cf_rev:
             self.streifen.sende(*CF_REV, 0)             # ab jetzt wieder das ruhige Lebenszeichen aus _zeigen
-        for i, d in enumerate(self.decks):
+        for i in (0, 1):
             self._cues_zurueck(i)
-            self.streifen.setze(i, d.stufe())
-            self._ring_zurueck(i)
         self.nachziehen = [t + 60, t + 60]
         self.licht = None
 
@@ -688,7 +716,10 @@ class Warnung:
 
     def _cues_zurueck(self, i):
         """Hot Cues wie vorher: laut Musikdatei, dazu die Tastendruecke seit dem Laden (setzen, mit SHIFT loeschen)."""
-        cues = set((self.cues and self.lange[i] and self.cues(i)) or ())
+        if self.vorrat[i] and self.vorrat[i][0] == self.schaetzer[i].lied:
+            cues = set(self.lange[i] and self.vorrat[i][1] or ())
+        else:
+            cues = set((self.cues and self.lange[i] and self.cues(i)) or ())
         for n, an in list(self.controller.cues[i]) if self.lange[i] else ():
             (cues.add if an else cues.discard)(n)
         for n in cues & {1, 2, 3, 4, 5}:

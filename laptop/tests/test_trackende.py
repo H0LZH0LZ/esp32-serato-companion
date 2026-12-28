@@ -264,9 +264,9 @@ class TrackendeTest(unittest.TestCase):
         for status, nummer, wert in self.st.licht:
             an[status, nummer] = wert
         # nichts bleibt haengen; PLAY und CUE auf dem Deck mit Song schaltet Serato selbst
-        self.assertEqual({k for k, w in an.items() if w}, {(0x90, 0x0B), (0x90, 0x0C), (0xB0, 0x39)})
+        self.assertEqual({k for k, w in an.items() if w}, {(0x90, 0x0B), (0x90, 0x0C), (0xB0, 0x39), (0xB0, 0x0A)})
         self.assertIn(an[0xB0, 0x39], range(1, 49))     # Ring wieder wie von Serato, rechts ohne Song dunkel
-        self.assertEqual(self.st.log[-2:], [(0, 5), (1, 0)])
+        self.assertEqual((an[0xB0, 0x0A], an[0xB1, 0x0A]), (5, 0))
         n = len(self.st.licht)
         self.st.log.clear()
         self.spiele(90, 95)                             # Serato meldet nur neue Zehntel: das Programm fuehrt nach
@@ -474,6 +474,45 @@ class TrackendeTest(unittest.TestCase):
                 self.assertEqual(self.st.licht, [])
                 w.schritt(x + 200)
                 self.assertIsNotNone(w.licht)           # nach drei Minuten Ruhe wieder Standby
+
+    def test_aufwecken_wartet_auf_nichts(self):
+        import threading, time
+        gelesen, lesen = [], threading.Event()
+
+        def cues(i):                                    # langsames Laufwerk
+            time.sleep(0.2)
+            gelesen.append(i)
+            return {2}
+
+        def songs():                                    # Lesen haengt, wie beim Bild von Serato
+            if lesen.is_set():
+                time.sleep(0.6)
+            return [(1, 200, False), None]
+        c = t.Controller()
+        c.signale = lambda x: ()                        # kein echtes Geraet oeffnen
+        w = t.Warnung(songs, 20, self.s, self.st, c, pause=3, cues=cues)
+        w.pause.sofort = time.monotonic()
+        w.starten()
+        try:
+            ende = time.monotonic() + 5
+            while not w.vorrat[0] and time.monotonic() < ende:
+                time.sleep(0.02)
+            lesen.set()
+            time.sleep(0.3)                             # _lauf steckt jetzt im Lesen
+            self.assertIsNotNone(w.licht)
+            self.st.licht.clear()
+            start = time.perf_counter()
+            c._empfang(None, 0x3C3, None, 0x4007B0, 0)  # ein Regler
+            while w.licht and time.perf_counter() - start < 2:
+                time.sleep(0.001)
+            self.assertLess(time.perf_counter() - start, 0.1)
+            self.assertEqual(gelesen, [0])              # nicht noch einmal aus der Datei
+            self.assertIn((0x90, 0x2B, 127), self.st.licht)
+            time.sleep(0.8)
+            self.assertIsNone(w.licht)                  # der alte Durchgang schaltet nichts wieder ein
+            self.assertFalse([x for x in self.st.licht if x[:2] in t.KOPFHOERER and x[2]])
+        finally:
+            w.beenden()
 
     def test_ende_laesst_kein_licht_stehen(self):
         w = t.Warnung(lambda: [None, None], 20, self.s, self.st, self.c, pause=3)
