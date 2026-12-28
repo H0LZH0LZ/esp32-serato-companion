@@ -5,21 +5,21 @@
 <style>
 /* Farben: Grautoene von Serato DJ Pro (dunkel abgelesen, hell davon abgeleitet), Akzent weiss, im hellen Modus schwarz. Aufbau wie bei den anderen ESP32-Projekten. */
 @font-face{font-family:Raleway;src:url(font.woff2) format('woff2');font-weight:100 900;font-display:swap}
-:root{color-scheme:light;--bg:#f2f2f2;--card:#fff;--card2:#f2f2f2;--fg:#111;--mute:#444;--line:#d8d8d8;--hov:#e6e6e6;--acc:#111;--rad:4px}
+:root{color-scheme:light;--bg:#f2f2f2;--card:#fff;--card2:#f2f2f2;--fg:#111;--mute:#444;--line:#d8d8d8;--hov:#e6e6e6;--acc:#111;--rad:4px;--c:56px;--l:42px;--z:1}
 :root[data-theme="dark"]{color-scheme:dark;--bg:#111;--card:#222;--card2:#1d1d1d;--fg:#fff;--mute:#c4c4c4;--line:#444;--hov:#333;--acc:#fff}
 :root[data-theme="grey"]{color-scheme:dark;--bg:#484848;--card:#585858;--card2:#525252;--fg:#fff;--mute:#dcdcdc;--line:#767676;--hov:#6a6a6a;--acc:#fff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent} [hidden]{display:none!important}
-body{margin:0;min-height:100vh;background:var(--bg);color:var(--fg);font:400 16px/1.4 Raleway,'Segoe UI',Roboto,'Helvetica Neue',Arial,system-ui,sans-serif;font-variant-numeric:lining-nums}
+body{margin:0;zoom:var(--z);min-height:calc(100vh/var(--z));background:var(--bg);color:var(--fg);font:400 16px/1.4 Raleway,'Segoe UI',Roboto,'Helvetica Neue',Arial,system-ui,sans-serif;font-variant-numeric:lining-nums}
 button,select{font:inherit;color:inherit} :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 h1{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;height:64px;margin:0;padding:0 16px 0 10px;background:var(--card);border-bottom:1px solid var(--line);font-size:17px;font-weight:600}
 #menuBtn{width:44px;height:44px;padding:0;border:0;border-radius:var(--rad);background:transparent;font-size:22px;cursor:pointer}#menuBtn:hover{background:var(--hov)}
-#nav{position:fixed;inset:0 auto 0 0;z-index:34;width:min(78vw,280px);padding:80px 16px 24px;background:var(--card);border-right:1px solid var(--line);overflow-y:auto;transform:translateX(-105%);visibility:hidden;transition:transform .25s,visibility .25s}
+#nav{position:fixed;inset:0 auto 0 0;z-index:34;width:min(78vw/var(--z),280px);padding:80px 16px 24px;background:var(--card);border-right:1px solid var(--line);overflow-y:auto;transform:translateX(-105%);visibility:hidden;transition:transform .25s,visibility .25s}
 #shade{position:fixed;inset:0;z-index:33;background:rgba(0,0,0,.45);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
 .navopen #nav{transform:none;visibility:visible}.navopen #shade{opacity:1;visibility:visible}
 #nav label{display:block;margin:0 0 14px;font-size:14px;color:var(--mute)}
 #nav select{display:block;width:100%;min-height:44px;margin-top:4px;padding:0 10px;font-size:16px;color:var(--fg);background:var(--card2);border:1px solid var(--line);border-radius:var(--rad)}
 #start{margin-top:20px;padding-top:14px;border-top:1px solid var(--line);font-size:15px;line-height:1.4} #start h2{margin:0 0 8px;font-size:16px;font-weight:600}
-#start p{margin:0 0 12px;color:var(--mute)} #start b{color:var(--fg)} #startadresse{overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+#start p{margin:0 0 12px;color:var(--mute)} #start b{color:var(--fg)} .adresse{overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
 .geraet{border-top:1px solid var(--line)} .geraet summary{display:flex;align-items:center;min-height:48px;font-weight:600;cursor:pointer;list-style:none} .geraet summary::-webkit-details-marker{display:none}
 .geraet summary::after{content:'';flex:none;width:8px;height:8px;margin:0 6px 0 auto;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .2s} .geraet[open] summary::after{transform:rotate(45deg)}
 @media(prefers-reduced-motion:reduce){#nav,#shade{transition:none}}
@@ -27,11 +27,11 @@ h1{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;hei
 #titel,#interpret,li b,li .song span{unicode-bidi:plaintext;text-align:left}
 .stapel{display:grid} .stapel>*{grid-area:1/1} .stapel>[aria-hidden]{visibility:hidden}
 /* Cover ausgeblendet: Alles bleibt gleich hoch und gleich breit, sonst springt die Seite (Wunsch des Nutzers) */
-.platz{visibility:hidden} li .song{min-height:56px;display:grid;grid-template-columns:minmax(0,1fr);align-content:center} #meineliste:not(.bild) .song{padding-right:68px}
+.platz{visibility:hidden} li .song{min-height:var(--c);display:grid;grid-template-columns:minmax(0,1fr);align-content:center} #meineliste:not(.bild) .song{padding-right:calc(var(--c) + 12px)}
 /* Vollbild: nur der laufende Song, zum Beispiel auf einem zweiten Bildschirm */
-#jetzt{position:relative} #gross{position:absolute;right:calc(clamp(18px,3vw,48px) - 12px);bottom:calc(clamp(18px,3vw,48px) - 8px);display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:var(--rad);background:transparent;color:var(--mute);cursor:pointer} #gross:hover{background:var(--hov);color:var(--fg)} #gross svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#jetzt{position:relative} #gross{position:absolute;right:calc(var(--p) - 12px);bottom:calc(var(--p) - 8px);display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:var(--rad);background:transparent;color:var(--mute);cursor:pointer} #gross:hover{background:var(--hov);color:var(--fg)} #gross svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #zeit{display:none} #gross .klein,#jetzt:fullscreen .weit{display:none} #jetzt:fullscreen .klein{display:block}
-#jetzt:fullscreen{display:grid;grid-template:1fr auto auto auto auto 1fr/auto fit-content(48vw);justify-content:center;padding:4vh 5vw;background:var(--bg);--ft:min(5.4vw,12vh);--fi:min(3vw,6.5vh);border:0;border-radius:0} #jetzt:fullscreen::after,#jetzt:fullscreen .platz,#jetzt:fullscreen #jetztmehr,#jetzt:fullscreen #titelstern{display:none}
+#jetzt:fullscreen{zoom:calc(1/var(--z));display:grid;grid-template:1fr auto auto auto auto 1fr/auto fit-content(48vw);justify-content:center;padding:4vh 5vw;background:var(--bg);--ft:min(5.4vw,12vh);--fi:min(3vw,6.5vh);border:0;border-radius:0} #jetzt:fullscreen::after,#jetzt:fullscreen .platz,#jetzt:fullscreen #jetztmehr,#jetzt:fullscreen #titelstern{display:none}
 #jetzt:fullscreen>*{grid-column:2;margin:0} #jetzt:fullscreen #cover,#jetzt:fullscreen #keincover{grid-area:1/1/-1/2;align-self:center;float:none;width:min(38vw,80vh);margin-right:5vw} #jetzt:fullscreen #keincover .nix{float:none;width:100%;margin:0}
 /* Gleiche sichtbare Abstaende zwischen Equalizer, Titel, Interpret und Leiste: Bei Zeilenhoehe 1,3 laesst Raleway ueber den Grossbuchstaben
    und unter der Grundlinie je 0,295 der Schriftgroesse frei. --ft = Titel, --fi = Interpret */
@@ -43,7 +43,7 @@ h1{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;hei
 /* Das Board im eingeklappten Bereich "Display" */
 #lcdbox .pcb{position:relative;max-width:680px;margin:0 auto;aspect-ratio:1584/668} #lcdbox{padding:4px 0}
 main{display:grid;grid-template-columns:minmax(0,1fr);gap:0 clamp(16px,3vw,40px);padding:clamp(16px,2vw,32px) max(16px,3vw) 24px;max-width:2200px;margin:auto}
-#jetzt{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--acc);border-radius:var(--rad);padding:clamp(18px,3vw,48px);min-width:0}
+#jetzt{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--acc);border-radius:var(--rad);padding:var(--p);min-width:0}
 #jetzt p{margin:0;overflow-wrap:anywhere}
 #marke span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} /* nur fuer Vorleseprogramme, der Equalizer sagt alles */
 #marke .eq{display:flex;height:1.3em;gap:3px;margin:0} #marke .eq b{width:4px}
@@ -55,18 +55,18 @@ main{display:grid;grid-template-columns:minmax(0,1fr);gap:0 clamp(16px,3vw,40px)
 li .song b,li .song span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis} li .song .lauf{text-overflow:clip}
 #interpret{font-size:clamp(1.2rem,2.6vw,3rem);color:var(--mute)}
 ol{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:var(--rad)} ol:empty{display:none}
-ol{container-type:inline-size}
-li{display:grid;grid-template-columns:56px 1fr 48px;align-items:center;gap:0 12px;padding:12px 4px 0 12px;font-size:18px} li:nth-child(even){background:var(--card2)}
-li>*{order:2} li .cover{order:1;width:56px;aspect-ratio:1} li .stern{order:3} li time{order:4;text-align:center;font-size:15px;color:var(--mute)} li .dienste{order:5;grid-column:2/-1}
+ol{container-type:inline-size;--ll:calc(5*var(--l) + 4px)} /* die Grenze unten in em der Liste: 620 px, im Querformat frueher */
+li{display:grid;grid-template-columns:var(--c) 1fr 48px;align-items:center;gap:0 12px;padding:12px 4px 0 12px;font-size:18px} li:nth-child(even){background:var(--card2)}
+li>*{order:2} li .cover{order:1;width:var(--c);aspect-ratio:1} li .stern{order:3} li time{order:4;text-align:center;font-size:15px;color:var(--mute)} li .dienste{order:5;grid-column:2/-1}
 li .song{min-width:0;overflow-wrap:anywhere;line-height:1.3} li b{font-weight:400} li span{color:var(--mute);font-size:15px} .song b,.song span{display:block} li .leer{visibility:hidden}
-.ohne li time{order:1} #meineliste li{grid-template-columns:1fr 48px} #meineliste .dienste{grid-column:1/-1} #meineliste.bild li{grid-template-columns:56px 1fr 48px} #meineliste.bild .dienste{grid-column:2/-1}
+.ohne li time{order:1} #meineliste li{grid-template-columns:1fr 48px} #meineliste .dienste{grid-column:1/-1} #meineliste.bild li{grid-template-columns:var(--c) 1fr 48px} #meineliste.bild .dienste{grid-column:2/-1}
 .cover{display:block;object-fit:cover;border-radius:3px;background:var(--line)} #cover{float:right;width:clamp(96px,14vw,280px);aspect-ratio:1;margin:0 0 8px 16px}
 #jetzt::after{content:'';display:block;clear:both}
 .stern{width:48px;height:48px;padding:0;border:0;border-radius:var(--rad);background:transparent;color:var(--mute);font-size:28px;line-height:1;cursor:pointer} .stern:hover{background:var(--hov)} .stern svg{display:block;width:28px;height:28px;margin:auto;fill:none;stroke:currentColor;stroke-width:2.200;stroke-linejoin:round} .stern[aria-pressed=true]{color:#d99a00} .stern[aria-pressed=true] svg{fill:currentColor}
-.dienste{display:flex;margin-left:-12px} #jetztmehr{clear:both} #jetzt .dienste{margin:4px -10px -8px -12px} #kopfzeile{display:flex;align-items:flex-start;gap:4px} #titelstern{flex:none;display:flex;align-items:center;height:1.1em;margin:.25em 0} #titelstern .stern{width:44px;height:44px}
-.dienste a{color:var(--mute);display:grid;place-items:center;width:42px;height:44px;border-radius:50%;opacity:.8} .dienste a:hover,.dienste a:focus-visible{color:var(--marke);opacity:1} .dienste a svg{width:20px;height:20px;display:block}
-@container (min-width:620px){li{grid-template-columns:3em 56px 1fr 214px 48px;padding:8px 12px;font-size:18px} li time{order:0;font-size:17px} li .dienste{order:2;grid-column:auto;margin:0}
-.ohne li{grid-template-columns:3em 1fr 214px 48px} .ohne li .song{padding-right:68px} #meineliste li{grid-template-columns:1fr 214px 48px} #meineliste.bild li{grid-template-columns:56px 1fr 214px 48px} #meineliste .dienste,#meineliste.bild .dienste{grid-column:auto}}
+.dienste{display:flex;margin-left:-12px} #jetztmehr{clear:both} #jetzt .dienste{margin:4px -10px -8px calc(9px - var(--l)/2)} #kopfzeile{display:flex;align-items:flex-start;gap:4px} #titelstern{flex:none;display:flex;align-items:center;height:1.1em;margin:.25em 0} #titelstern .stern{width:44px;height:44px}
+.dienste a{color:var(--mute);display:grid;place-items:center;width:var(--l);height:44px;border-radius:50%;opacity:.8} .dienste a:hover,.dienste a:focus-visible{color:var(--marke);opacity:1} .dienste a svg{width:20px;height:20px;display:block}
+@container (min-width:38.75em){li{grid-template-columns:3em var(--c) 1fr var(--ll) 48px;padding:8px 12px;font-size:18px} li time{order:0;font-size:17px} li .dienste{order:2;grid-column:auto;margin:0}
+.ohne li{grid-template-columns:3em 1fr var(--ll) 48px} .ohne li .song{padding-right:calc(var(--c) + 12px)} #meineliste li{grid-template-columns:1fr var(--ll) 48px} #meineliste.bild li{grid-template-columns:var(--c) 1fr var(--ll) 48px} #meineliste .dienste,#meineliste.bild .dienste{grid-column:auto}}
 details.auf>summary{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer;list-style:none;font-weight:700;font-size:clamp(1.05rem,1.6vw,1.8rem)} details.auf>summary::-webkit-details-marker{display:none}
 details.auf>summary::after{content:'';width:9px;height:9px;margin:0 8px 0 auto;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .2s} details.auf[open]>summary::after{transform:translateY(-3px) rotate(45deg)}
 .knopf{display:inline-flex;flex:1;justify-content:center;align-items:center;min-height:48px;padding:0 14px;font:600 15px Raleway,system-ui,sans-serif;color:var(--fg);background:var(--card);border:1px solid var(--mute);border-radius:var(--rad);text-decoration:none;cursor:pointer} .knopf:hover{background:var(--hov)}
@@ -83,12 +83,12 @@ footer{text-align:center;font-size:12px;color:var(--mute);opacity:.7;padding:8px
 #jetzt{margin-bottom:clamp(16px,3vw,40px)}
 /* Feld des laufenden Songs: ein einziger sichtbarer Abstand --g zwischen Equalizer, Titel, Interpret und Logos. Raleway laesst bei Zeilenhoehe 1,1
    ueber und unter den Buchstaben je 0,195 der Schriftgroesse frei, bei 1,3 je 0,295. Das Cover ist so hoch wie die drei Zeilen zusammen */
-#jetzt{--t:clamp(1.75rem,5vw,6rem);--i:clamp(1.2rem,2.6vw,3rem);--e:clamp(20px,1.8vw,34px);--g:clamp(20px,2.6vw,52px)}
+#jetzt{--p:clamp(18px,3vw,48px);--t:clamp(1.75rem,5vw,6rem);--i:clamp(1.2rem,2.6vw,3rem);--e:clamp(20px,1.8vw,34px);--g:clamp(20px,2.6vw,52px)}
 #jetzt:not(:fullscreen) #marke{margin:0} #jetzt:not(:fullscreen) .eq{height:var(--e)}
 #jetzt:not(:fullscreen) #kopfzeile{font-size:var(--t)} #jetzt:not(:fullscreen) #titel{margin:calc(var(--g) - .195em) 0 0!important;padding-bottom:.1em} #jetzt:not(:fullscreen) #titelstern{margin:calc(var(--g) - .195em) 0 0}
 #jetzt:not(:fullscreen) #interpret{font-size:var(--i);line-height:1.3;margin:calc(var(--g) - .297*var(--t) - .295em) 0 0}
 #jetzt:not(:fullscreen) #cover,#jetzt:not(:fullscreen) #keincover .nix{width:calc(var(--e) + .71*var(--t) + .71*var(--i) + 2*var(--g));margin-bottom:calc(.297*var(--i))}
-#jetzt:not(:fullscreen) .dienste{margin-top:calc(var(--g) - .297*var(--i) - 12px);margin-bottom:-12px} #jetzt:not(:fullscreen) #gross{bottom:calc(clamp(18px,3vw,48px) - 12px)}
+#jetzt:not(:fullscreen) .dienste{margin-top:calc(var(--g) - .297*var(--i) - 12px);margin-bottom:-12px} #jetzt:not(:fullscreen) #gross{bottom:calc(var(--p) - 12px)}
 /* Der Song ist bald zu Ende: Der Balken links, im Vollbild der Fortschritt, blendet im Takt der Nadelsuche (0,35 s) auf und ab. Zeiten, Titel und Cover bleiben ruhig */
 @keyframes rand{to{border-left-color:var(--line)}} @keyframes blass{to{opacity:.2}}
 #jetzt.ende:not(:fullscreen),#mini.ende{animation:rand .35s ease-in-out infinite alternate} #jetzt.ende #zeit b{animation:blass .35s ease-in-out infinite alternate}
@@ -99,21 +99,24 @@ footer{text-align:center;font-size:12px;color:var(--mute);opacity:.7;padding:8px
 @media(prefers-reduced-motion:reduce){#mini{transition:none}}
 /* Querformat: links der laufende Song mit Display und Favoriten, rechts nur der Verlauf. Beide Seiten rollen fuer sich, der Song bleibt oben stehen */
 @media(min-width:1000px),(min-width:700px) and (orientation:landscape){
-#jetzt{--t:clamp(1.5rem,2.7vw,4.5rem);--i:clamp(1.1rem,2vw,3rem)} #mini{display:none} body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden} main{flex:1;min-height:0;width:100%;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);padding-top:0;padding-bottom:0}
-main>div{overflow-y:auto;scrollbar-gutter:stable;padding:clamp(16px,2vw,32px) 6px 12px 0;scrollbar-width:thin;scrollbar-color:var(--line) transparent;overscroll-behavior:contain}}
+/* alles etwas kleiner als am Handy im Hochformat (Wunsch des Nutzers) */
+#jetzt{--p:clamp(16px,1.9vw,36px);--t:clamp(1.35rem,2vw,3.4rem);--i:clamp(1rem,1.45vw,2.3rem);--e:clamp(16px,1.3vw,28px);--g:clamp(16px,1.6vw,34px);margin-bottom:clamp(12px,1.6vw,28px)}
+:root{--c:46px} h1{height:52px;font-size:16px} ol{font-size:14.5px} li,ol li{font-size:16px;padding-top:6px} li span{font-size:14px} li time,ol li time{font-size:14px} .hinweis{font-size:13px} li .stern{height:44px} li .stern svg{width:24px;height:24px} details.auf>summary{font-size:clamp(1rem,1.25vw,1.6rem)}
+#mini{display:none} body{display:flex;flex-direction:column;height:calc(100vh/var(--z));height:calc(100dvh/var(--z));overflow:hidden} main{flex:1;min-height:0;width:100%;gap:0 clamp(14px,2vw,36px);padding-left:max(16px,2vw);padding-right:max(10px,2vw);grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);padding-top:0;padding-bottom:0}
+main>div{overflow-y:auto;scrollbar-gutter:stable;padding:clamp(12px,1.4vw,24px) 6px 12px 0;scrollbar-width:thin;scrollbar-color:var(--line) transparent;overscroll-behavior:contain}}
+@media(min-width:1000px) and (pointer:fine){:root{--l:36px}}
 @media(min-width:1000px) and (min-height:640px){#jetzt{position:sticky;top:0;z-index:1;box-shadow:0 -40px 0 var(--bg),0 14px 0 var(--bg)}}
-.nix{display:block;width:56px;height:56px;color:var(--mute);opacity:.6} #jetzt .nix{float:right;width:clamp(96px,14vw,280px);height:auto;margin:0 0 8px 16px}
+.nix{display:block;width:var(--c);height:var(--c);color:var(--mute);opacity:.6} #jetzt .nix{float:right;width:clamp(96px,14vw,280px);height:auto;margin:0 0 8px 16px}
 </style></head><body>
 <h1><button type="button" id="menuBtn" aria-controls="nav" aria-expanded="false" aria-label="Menü / Menu">☰</button><span data-t="kopf"></span></h1>
 <nav id="nav" aria-label="Menü / Menu">
 <label>Language / Sprache / Idioma<select id="lang"><option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option></select></label>
 <label><span data-t="thema"></span><select id="thema"><option value="auto" data-t="auto"></option><option value="light" data-t="light"></option><option value="grey" data-t="grey"></option><option value="dark" data-t="dark"></option></select></label>
 <label><span data-t="cover"></span><select id="bilder"><option value="an" data-t="an"></option><option value="aus" data-t="aus"></option></select></label>
-<label><span data-t="blinken"></span><select id="blinken"><option value="an" data-t="ja"></option><option value="aus" data-t="nein"></option></select></label>
-<section id="start"><h2 data-t="start"></h2><p><span data-t="startwie"></span> <b id="startadresse"></b></p>
-<p data-t="startnur"></p>
-<details class="geraet" data-geraet="android"><summary data-t="startan"></summary><p data-t="startand"></p></details>
-<details class="geraet" data-geraet="ios"><summary data-t="startio"></summary><p data-t="startios"></p></details>
+<label><span data-t="zoom"></span><select id="zoom"><option value="70">70 %</option><option value="80">80 %</option><option value="90">90 %</option><option value="100">100 %</option><option value="110">110 %</option><option value="125">125 %</option><option value="150">150 %</option></select></label>
+<section id="start"><h2 data-t="start"></h2><p id="startnur" data-t="startnur"></p>
+<details class="geraet" data-geraet="android"><summary data-t="startan"></summary><p class="wo"><span data-t="startwie"></span> <b class="adresse"></b></p><p data-t="startand"></p></details>
+<details class="geraet" data-geraet="ios"><summary data-t="startio"></summary><p class="wo"><span data-t="startwie"></span> <b class="adresse"></b></p><p data-t="startios"></p></details>
 <details class="geraet" data-geraet="pc"><summary data-t="startpc"></summary><p data-t="startpcs"></p></details></section>
 </nav><div id="shade"></div>
 <button type="button" id="mini" tabindex="-1" aria-hidden="true"><i class="eq"><b></b><b></b><b></b><b></b></i><span><b></b><i></i></span></button>
@@ -125,9 +128,9 @@ main>div{overflow-y:auto;scrollbar-gutter:stable;padding:clamp(16px,2vw,32px) 6p
 <footer>© Christian Holz · <span data-t="lizenz"></span></footer>
 <script>
 const TEXTE={
- de:{kopf:'Live DJ Set',gross:'Vollbild',display:'Display',laeuft:'Läuft gerade',nichts:'Gerade läuft nichts',gespielt:'Verlauf',leer:'Noch keine Songs.',weg:'Keine Verbindung. Neuer Versuch …',wartet:'Wartet auf Serato …',ohne:'Unbekannter Titel',thema:'Hintergrund',auto:'Automatisch',light:'Hell',dark:'Dunkel',grey:'Grau',cover:'Albumcover',blinken:'Blinken am Songende',ja:'An',nein:'Aus',an:'Anzeigen',aus:'Ausblenden',meine:'Favoriten',merken:'Zu den Favoriten',loeschen:'Alle löschen',sicher:'Alle löschen?',datei:'Als Datei speichern',mail:'Per E-Mail senden',tipp:'Stern antippen: Song als Favorit merken. Logo antippen: beim Streaming-Anbieter öffnen (dein Handy braucht Internet).',dateiname:'favoriten',bleiben:'Für dein Handy gespeichert. Datei und E-Mail enthalten zu jedem Song die Links, zum Anhören daheim.',lizenz:'Software unter MIT-Lizenz',start:'Zum Startbildschirm',startwie:'Öffne dafür diese Adresse in deinem normalen Browser:',startio:'iPhone',startios:'In Safari auf Teilen tippen (Viereck mit Pfeil), dann „Zum Home-Bildschirm“.',startan:'Android',startand:'Im Browser auf ⋮ oder ☰ tippen, dann „Zum Startbildschirm hinzufügen“.',startpc:'Computer',startpcs:'Mit Strg + D als Lesezeichen speichern, am Mac mit ⌘ + D.',startnur:'Das Symbol funktioniert nur, solange das Gerät mit diesem WLAN verbunden ist.'},
- en:{kopf:'Live DJ Set',gross:'Full screen',display:'Display',laeuft:'Now playing',nichts:'Nothing is playing',gespielt:'History',leer:'No songs yet.',weg:'No connection. Trying again …',wartet:'Waiting for Serato …',ohne:'Unknown song',thema:'Background',auto:'Automatic',light:'Light',dark:'Dark',grey:'Gray',cover:'Album covers',blinken:'Flash at end of song',ja:'On',nein:'Off',an:'Show',aus:'Hide',meine:'Favorites',merken:'Add to favorites',loeschen:'Delete all',sicher:'Delete all?',datei:'Save as a file',mail:'Send by email',tipp:'Tap the star to save a song as a favorite. Tap a logo to open it in a streaming service (your phone needs internet).',dateiname:'favorites',bleiben:'Saved for your phone. The file and the email include links to every song, so you can listen at home.',lizenz:'Software under the MIT License',start:'Add to home screen',startwie:'To do this, open this address in your normal browser:',startio:'iPhone',startios:'In Safari tap Share (square with arrow), then “Add to Home Screen”.',startan:'Android',startand:'In the browser tap ⋮ or ☰, then “Add to Home screen”.',startpc:'Computer',startpcs:'Save it as a bookmark with Ctrl + D, on a Mac with ⌘ + D.',startnur:'The icon only works while the device is connected to this Wi-Fi.'},
- es:{kopf:'Live DJ Set',gross:'Pantalla completa',display:'Pantalla',laeuft:'Sonando ahora',nichts:'Ahora no suena nada',gespielt:'Historial',leer:'Todavía no hay canciones.',weg:'Sin conexión. Nuevo intento …',wartet:'Esperando a Serato …',ohne:'Título desconocido',thema:'Fondo',auto:'Automático',light:'Claro',dark:'Oscuro',grey:'Gris',cover:'Portadas de álbum',blinken:'Parpadeo al final',ja:'Sí',nein:'No',an:'Mostrar',aus:'Ocultar',meine:'Favoritas',merken:'Añadir a favoritas',loeschen:'Borrar todas',sicher:'¿Borrar todas?',datei:'Guardar como archivo',mail:'Enviar por correo',tipp:'Toca la estrella para guardar una canción. Toca un logo para abrirla en un servicio de streaming (necesitas internet).',dateiname:'favoritas',bleiben:'Guardadas para tu móvil. El archivo y el correo incluyen enlaces a cada canción para escucharlas en casa.',lizenz:'Software con licencia MIT',start:'Añadir a la pantalla de inicio',startwie:'Para ello, abre esta dirección en tu navegador normal:',startio:'iPhone',startios:'En Safari toca Compartir (cuadrado con flecha) y después «Añadir a pantalla de inicio».',startan:'Android',startand:'En el navegador toca ⋮ o ☰ y después «Añadir a pantalla de inicio».',startpc:'Ordenador',startpcs:'Guárdala como marcador con Ctrl + D, en Mac con ⌘ + D.',startnur:'El icono solo funciona mientras el dispositivo esté conectado a esta wifi.'}};
+ de:{kopf:'Live DJ Set',gross:'Vollbild',display:'Display',laeuft:'Läuft gerade',nichts:'Gerade läuft nichts',gespielt:'Verlauf',leer:'Noch keine Songs.',weg:'Keine Verbindung. Neuer Versuch …',wartet:'Wartet auf Serato …',ohne:'Unbekannter Titel',thema:'Hintergrund',auto:'Automatisch',light:'Hell',dark:'Dunkel',grey:'Grau',cover:'Albumcover',zoom:'Zoom',an:'Anzeigen',aus:'Ausblenden',meine:'Favoriten',merken:'Zu den Favoriten',loeschen:'Alle löschen',sicher:'Alle löschen?',datei:'Als Datei speichern',mail:'Per E-Mail senden',tipp:'Stern antippen: Song als Favorit merken. Logo antippen: beim Streaming-Anbieter öffnen (dein Handy braucht Internet).',dateiname:'favoriten',bleiben:'Für dein Handy gespeichert. Datei und E-Mail enthalten zu jedem Song die Links, zum Anhören daheim.',lizenz:'Software unter MIT-Lizenz',start:'Zum Startbildschirm',startwie:'Diese Adresse im normalen Browser öffnen:',startio:'iPhone',startios:'In Safari auf Teilen tippen (Viereck mit Pfeil), dann „Zum Home-Bildschirm“.',startan:'Android',startand:'Im Browser auf ⋮ oder ☰ tippen, dann „Zum Startbildschirm hinzufügen“.',startpc:'Computer',startpcs:'Mit Strg + D als Lesezeichen speichern, am Mac mit ⌘ + D.',startnur:'Das Symbol funktioniert nur, solange das Gerät mit diesem WLAN verbunden ist.'},
+ en:{kopf:'Live DJ Set',gross:'Full screen',display:'Display',laeuft:'Now playing',nichts:'Nothing is playing',gespielt:'History',leer:'No songs yet.',weg:'No connection. Trying again …',wartet:'Waiting for Serato …',ohne:'Unknown song',thema:'Background',auto:'Automatic',light:'Light',dark:'Dark',grey:'Gray',cover:'Album covers',zoom:'Zoom',an:'Show',aus:'Hide',meine:'Favorites',merken:'Add to favorites',loeschen:'Delete all',sicher:'Delete all?',datei:'Save as a file',mail:'Send by email',tipp:'Tap the star to save a song as a favorite. Tap a logo to open it in a streaming service (your phone needs internet).',dateiname:'favorites',bleiben:'Saved for your phone. The file and the email include links to every song, so you can listen at home.',lizenz:'Software under the MIT License',start:'Add to home screen',startwie:'Open this address in your normal browser:',startio:'iPhone',startios:'In Safari tap Share (square with arrow), then “Add to Home Screen”.',startan:'Android',startand:'In the browser tap ⋮ or ☰, then “Add to Home screen”.',startpc:'Computer',startpcs:'Save it as a bookmark with Ctrl + D, on a Mac with ⌘ + D.',startnur:'The icon only works while the device is connected to this Wi-Fi.'},
+ es:{kopf:'Live DJ Set',gross:'Pantalla completa',display:'Pantalla',laeuft:'Sonando ahora',nichts:'Ahora no suena nada',gespielt:'Historial',leer:'Todavía no hay canciones.',weg:'Sin conexión. Nuevo intento …',wartet:'Esperando a Serato …',ohne:'Título desconocido',thema:'Fondo',auto:'Automático',light:'Claro',dark:'Oscuro',grey:'Gris',cover:'Portadas de álbum',zoom:'Zoom',an:'Mostrar',aus:'Ocultar',meine:'Favoritas',merken:'Añadir a favoritas',loeschen:'Borrar todas',sicher:'¿Borrar todas?',datei:'Guardar como archivo',mail:'Enviar por correo',tipp:'Toca la estrella para guardar una canción. Toca un logo para abrirla en un servicio de streaming (necesitas internet).',dateiname:'favoritas',bleiben:'Guardadas para tu móvil. El archivo y el correo incluyen enlaces a cada canción para escucharlas en casa.',lizenz:'Software con licencia MIT',start:'Añadir a la pantalla de inicio',startwie:'Abre esta dirección en tu navegador normal:',startio:'iPhone',startios:'En Safari toca Compartir (cuadrado con flecha) y después «Añadir a pantalla de inicio».',startan:'Android',startand:'En el navegador toca ⋮ o ☰ y después «Añadir a pantalla de inicio».',startpc:'Ordenador',startpcs:'Guárdala como marcador con Ctrl + D, en Mac con ⌘ + D.',startnur:'El icono solo funciona mientras el dispositivo esté conectado a esta wifi.'}};
 // Zeichen der Anbieter, einfarbig grau nachgezeichnet (Wunsch des Nutzers, beim Überfahren mit der Maus in der Farbe des Anbieters); sie verlinken nur auf die Suche dort
 const DIENSTE=[
  ['Spotify','https://open.spotify.com/search/','<path transform="translate(1.500 1.500) scale(1.125)" d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>','#1db954'],
@@ -199,8 +202,11 @@ function sprache(){
 }
 $('lang').onchange=e=>{lang=e.target.value;merke('lang',lang);sprache()};
 $('thema').onchange=e=>{thema=e.target.value;merke('thema',thema);darstellung()};
-let blinken=hole('blinken')!=='aus';$('blinken').value=blinken?'an':'aus';
-$('blinken').onchange=e=>{blinken=e.target.value==='an';merke('blinken',e.target.value);endeNah()};
+let zoom=1;                           // gilt je Geraet fuer die ganze Seite, nur das Vollbild bleibt gleich
+function zoome(z){$('zoom').value=z;if($('zoom').selectedIndex<0)$('zoom').value=z='100';
+  const quer=innerWidth>=1000||innerWidth>=700&&innerWidth>innerHeight,neu=Math.min(z/100,Math.max(1,innerWidth/(quer?660:320)));      // nie so gross, dass sich am Handy etwas ueberdeckt
+  if(neu===zoom)return;zoom=neu;document.documentElement.style.setProperty('--z',zoom);laufbild='';laufen()}
+$('zoom').onchange=e=>{merke('zoom',e.target.value);zoome(e.target.value)};
 $('bilder').value=bilder?'an':'aus';
 $('bilder').onchange=e=>{bilder=e.target.value==='an';merke('bilder',e.target.value);zeichne()};
 dunkel.addEventListener('change',darstellung);
@@ -212,7 +218,7 @@ function laufen(){                    // Schrift bleibt gleich gross, zu lange Z
   const wer=z[1];wer.classList.remove('eine');
   if(voll||wer.offsetHeight>2.5*parseFloat(getComputedStyle(wer).lineHeight))wer.classList.add('eine');
   const em=parseFloat(getComputedStyle(z[0]).fontSize),luecke=voll?innerWidth*.07:em*1.6,tempo=voll?innerWidth*.05:em*1.1;       // Punkte je Sekunde
-  const wege=z.map((e,i)=>{if(i&&!e.classList.contains('eine'))return 0;const w=e.getBoundingClientRect().width;return w>e.parentNode.clientWidth+1?w+luecke:0}),weg=Math.max(...wege);
+  const wege=z.map((e,i)=>{if(i&&!e.classList.contains('eine'))return 0;const k=e.parentNode,w=e.getBoundingClientRect().width/(voll||zoom===1?1:k.getBoundingClientRect().width/k.offsetWidth);return w>e.parentNode.clientWidth+1?w+luecke:0}),weg=Math.max(...wege);
   if(!weg)return;
   const warten=2500,dauer=warten+weg/tempo*1000;       // beide starten gemeinsam, die kuerzere Zeile wartet am Ende
   z.forEach((e,i)=>{if(!wege[i])return;e.style.setProperty('--luecke',luecke+'px');e.dataset.lauf=e.textContent;
@@ -235,7 +241,7 @@ function mini(){                      // die schmale Leiste am Handy
   m.querySelector('span b').textContent=$('titel').textContent;m.querySelector('span i').textContent=$('interpret').textContent}
 $('mini').onclick=()=>scrollTo({top:0,behavior:'smooth'});
 if(window.IntersectionObserver)new IntersectionObserver(e=>{hinaus=!e[e.length-1].isIntersecting;mini()},{rootMargin:'-120px 0px 0px'}).observe($('jetzt'));
-addEventListener('resize',laufen);document.fonts&&document.fonts.ready.then(()=>{laufbild='';laufen()});
+addEventListener('resize',()=>{zoome($('zoom').value);laufen()});document.fonts&&document.fonts.ready.then(()=>{laufbild='';laufen()});
 function menue(auf){doc.classList.toggle('navopen',auf);$('menuBtn').textContent=auf?'✕':'☰';$('menuBtn').setAttribute('aria-expanded',auf);if(!auf)$('menuBtn').focus()}
 $('menuBtn').onclick=()=>menue(!doc.classList.contains('navopen')); $('shade').onclick=()=>menue(false);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&doc.classList.contains('navopen'))menue(false)});
@@ -283,7 +289,8 @@ async function laden(){
 async function immer(){if(!document.hidden)await laden();setTimeout(immer,4000)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)laden()});
 // Anleitung fuer den Startbildschirm. Von selbst geht es nicht, das erlauben Handys nur bei https
-{$('startadresse').textContent=location.hostname==='192.168.4.1'?'http://playlist.local/':location.origin+location.pathname}
+{const pc=['127.0.0.1','localhost'].includes(location.hostname)&&location.pathname==='/',ort=pc||location.hostname==='192.168.4.1'?'http://playlist.local/':location.origin+location.pathname;    // vom PC aus erreicht kein Handy die Seite, nur ueber das Board
+ document.querySelectorAll('.adresse').forEach(e=>{e.textContent=ort});$('startnur').hidden=pc}
 // Das Board: Code und Bild kommen erst beim Aufklappen. Es laeuft im Browser, das echte Display merkt davon nichts
 function brettLaden(){
   if(brettKommt||!$('display').open)return; brettKommt=true;
@@ -294,7 +301,7 @@ function brettSprache(){if(brett)brett.set(-1,-1,{en:0,de:1,es:2}[lang])}
 let ort=null, ortUm=0, ortLied='';
 function gross(){return document.fullscreenElement===$('jetzt')}
 const rest=()=>ort&&ort.laenge?ort.laenge-ort.ort-(ort.laeuft?Date.now()-ortUm:0):1/0;
-const warnzeit=()=>{const s=daten&&daten.laufend,w=s&&s.warnung;return blinken&&s?(typeof w==='number'?w:20)*1000:0};       // Sekunden vom PC, 0 = dort ausgeschaltet
+const warnzeit=()=>{const s=daten&&daten.laufend,w=s&&s.warnung;return s?(typeof w==='number'?w:20)*1000:0};       // Sekunden vom PC, 0 = dort ausgeschaltet
 function endeNah(){const r=rest(),da=!!ort&&ort.laeuft&&r>0&&r<=warnzeit();$('jetzt').classList.toggle('ende',da);$('mini').classList.toggle('ende',da)}
 setInterval(endeNah,250);
 async function stelle(){              // alle 2 s, solange Display oder Vollbild zu sehen sind oder das Ende naht, sonst alle 10 s
@@ -319,5 +326,5 @@ document.addEventListener('fullscreenchange',()=>{regung();wachbleiben();stelle(
 document.addEventListener('visibilitychange',wachbleiben);
 setInterval(stelle,2000);
 $('display').addEventListener('toggle',brettLaden);brettLaden();
-$('keincover').append(nix());darstellung();sprache();immer();
+$('keincover').append(nix());darstellung();sprache();zoome(hole('zoom')||'100');immer();
 </script></body></html>

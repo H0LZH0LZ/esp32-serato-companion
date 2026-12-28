@@ -96,14 +96,17 @@ const check = (ok, what) => { if (!ok) { bad++; console.log('FEHLER: ' + what); 
         r.push(daten.gespielt.length === n + 1 && document.querySelector('#liste b').textContent === titel, $('titelstern').children.length === 0);
         window.fetch = echt; await laden(); r.push($('titel').textContent === titel && $('weg').hidden && daten.gespielt.length === n); return r.join(); });
       check(weg === 'true,true,true,true,true', id + ' ohne Verbindung ' + weg);
-      const ende = await p.evaluate(async () => {              // Blinken kurz vor dem Ende, abschaltbar, danach wieder ruhig
+      const ende = await p.evaluate(async () => {              // Blinken kurz vor dem Ende, danach wieder ruhig
         const da = () => { endeNah(); return $('jetzt').classList.contains('ende'); }, r = [];
         demo.ende(60); await laden(); ortUm = 0; await stelle(); r.push(da());
         demo.ende(12); ortUm = 0; await stelle(); r.push(da());
-        blinken = false; r.push(da()); blinken = true; r.push(da());
         daten.laufend.warnung = 0; r.push(da()); delete daten.laufend.warnung;
         demo.next(); await laden(); r.push(da()); return r.join(); });
-      check(ende === 'false,true,false,true,false,false', id + ' Blinken am Ende ' + ende);
+      check(ende === 'false,true,false,false', id + ' Blinken am Ende ' + ende);
+      const zoomt = await p.evaluate(() => { const b = () => $('marke').getBoundingClientRect().height, vorher = b(), r = [];
+        for (const z of ['70', '150']) { zoome(z); r.push(z > 100 === b() > vorher, document.documentElement.scrollWidth <= innerWidth); }
+        zoome('100'); return [...r, b() === vorher].join(); });
+      check(zoomt === 'true,true,true,true,true', id + ' Zoom ' + zoomt);
       if (size === 'handy') {
         const luecken = await p.evaluate(() => { const auf = ['display', 'meine', 'verlauf'].map(i => $(i)), vorher = auf.map(d => [d.hidden, d.open]); auf.forEach(d => { d.hidden = false; d.open = false; });
           const y = auf.map(d => d.getBoundingClientRect()), r = [y[1].top - y[0].bottom, y[2].top - y[1].bottom].map(Math.round).join(); auf.forEach((d, i) => { [d.hidden, d.open] = vorher[i]; }); return r; });
@@ -128,11 +131,11 @@ const check = (ok, what) => { if (!ok) { bad++; console.log('FEHLER: ' + what); 
       check(before !== await pixels(p), id + ' KEY lang ändert den Hintergrund nicht');
       await list.locator('#menuBtn').click();
       await p.waitForTimeout(350);
-      check(await list.locator('#startadresse').isVisible() && await list.locator('[data-t=startnur]').isVisible(), id + ' Startbildschirm: Adresse und Hinweis fehlen');
+      check(await list.locator('.adresse').count() === 2 && await list.locator('[data-t=startnur]').isVisible(), id + ' Startbildschirm: Adresse und Hinweis fehlen');
       const zu = await p.evaluate(() => [...document.querySelectorAll('#start .geraet')].map(d => d.dataset.geraet + d.open).join());
       check(zu === 'androidfalse,iosfalse,pcfalse', id + ' Geräte ' + zu);
       await list.locator('.geraet summary').first().click();
-      const start = await p.evaluate(async () => { const g = [...document.querySelectorAll('#start [data-geraet]')].map(e => e.dataset.geraet), i = await fetch('icon.png'), m = await (await fetch('playlist.webmanifest')).json(); return [g.length, i.headers.get('content-type'), m.name, document.querySelector('#nav').scrollWidth <= document.querySelector('#nav').clientWidth, document.querySelector('#startadresse').textContent]; });
+      const start = await p.evaluate(async () => { const g = [...document.querySelectorAll('#start [data-geraet]')].map(e => e.dataset.geraet), i = await fetch('icon.png'), m = await (await fetch('playlist.webmanifest')).json(); return [g.length, i.headers.get('content-type'), m.name, document.querySelector('#nav').scrollWidth <= document.querySelector('#nav').clientWidth, document.querySelector('.adresse').textContent]; });
       check(start[0] === 3 && start[1] === 'image/png' && start[2] === 'Playlist' && start[3] && start[4].endsWith('/demo/'), id + ' Startbildschirm ' + start);
       if (out) await p.screenshot({ path: `${out}/menue-${id}.png` });
       await p.keyboard.press('Escape'); await p.waitForTimeout(350);
