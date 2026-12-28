@@ -516,7 +516,8 @@ class InstalliertTest(unittest.TestCase):
             hoechste = max(hoechste, stufe)
         self.assertEqual((hoechste, stufe), (taskleiste.STUFEN - 1, 0))
         for i in range(taskleiste.STUFEN):
-            self.assertTrue(os.path.exists(os.path.join(LAPTOP, "symbole", f"{i}.ico")))
+            for vorn in ("", "hell-"):
+                self.assertTrue(os.path.exists(os.path.join(LAPTOP, "symbole", f"{vorn}{i}.ico")))
 
     @unittest.skipUnless(os.name == "nt", "nur Windows")
     def test_taskleiste(self):
@@ -527,7 +528,7 @@ class InstalliertTest(unittest.TestCase):
             getan, neu = [], []
             s = taskleiste.Taskleiste(lambda: "aktiv", getan.append, lambda: neu.append(1), lambda: ["COM3"], lambda e: "de")
             self.assertTrue(s.bereit.wait(10), os.listdir(ordner))
-            self.assertTrue(s.h and all(s.symbole), s.symbole)
+            self.assertTrue(s.h and all(s.saetze[0] + s.saetze[1]), s.saetze)
             h = s._bau(n.menue(n.Einstellungen(), "aktiv", ["COM3"], "de"))
             self.assertEqual(s.u.GetMenuItemCount(ctypes.c_void_p(h)), len(n.menue(n.Einstellungen(), "aktiv", ["COM3"], "de")))
             s.u.PostMessageW(s.h, taskleiste.WM_COMMAND, n.WARNUNG + 45, 0)

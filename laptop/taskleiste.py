@@ -13,7 +13,7 @@ import orte
 from takt import Takt
 
 KLASSE = "SeratoCompanionTaskleiste"
-STUFEN = 5                                      # Symbole von dunkel bis hell, laptop/symbole/
+STUFEN = 5                                      # Symbole von schwach bis kraeftig, laptop/symbole/, fuer helle Taskleisten hell-*
 RUHE = 2                                        # ohne Serato: mittlere Helligkeit, still
 WM_DESTROY, WM_CLOSE, WM_COMMAND, WM_TIMER, WM_NULL, WM_SYMBOL = 2, 0x10, 0x111, 0x113, 0, 0x8001
 LRESULT = ctypes.c_ssize_t
@@ -27,6 +27,16 @@ def stufe_weiter(stufe, an):
 def eigener_takt(t):
     """Ohne Meldung vom Programm, zum Beispiel ohne DDJ-S1: derselbe Rhythmus wie lebenszeichen() in trackende.py."""
     return 3.425 <= t / 2.8 * 18 % 18 < 6.575
+
+
+def helle_leiste():
+    """Hat Windows eine helle Taskleiste? Das Symbol ist durchsichtig, Weiss waere dort nicht zu sehen."""
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize") as k:
+            return bool(winreg.QueryValueEx(k, "SystemUsesLightTheme")[0])
+    except OSError:
+        return False
 
 
 class Daten(ctypes.Structure):                  # NOTIFYICONDATAW
@@ -89,7 +99,9 @@ class Taskleiste:
             self.u.RegisterClassW(ctypes.byref(self.klasse))
             breite, hoehe = self.u.GetSystemMetrics(49), self.u.GetSystemMetrics(50)
             ordner = os.path.join(orte.beigaben(), "symbole")
-            self.symbole = [self.u.LoadImageW(None, os.path.join(ordner, f"{i}.ico"), 1, breite, hoehe, 0x10) for i in range(STUFEN)]
+            self.saetze = [[self.u.LoadImageW(None, os.path.join(ordner, f"{vorn}{i}.ico"), 1, breite, hoehe, 0x10) for i in range(STUFEN)]
+                           for vorn in ("", "hell-")]
+            self.symbole = self.saetze[helle_leiste()]
             self.neu_da = self.u.RegisterWindowMessageW("TaskbarCreated")
             self.h = self.u.CreateWindowExW(0, KLASSE, "Serato Companion", 0, 0, 0, 0, 0, None, None, instanz, None)
             self._symbol(0)
@@ -121,6 +133,9 @@ class Taskleiste:
         t = time.monotonic()
         if t >= self.stand_ab:
             self.stand_ab, self.jetzt = t + 1, self.stand()
+            satz = self.saetze[helle_leiste()]
+            if satz is not self.symbole:        # Windows wurde auf hell oder dunkel umgestellt
+                self.symbole, self.gezeigt = satz, self.gezeigt and (-1, "")
         if self.jetzt == "wartet":
             self.stufe = RUHE
         else:

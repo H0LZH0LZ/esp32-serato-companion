@@ -2,7 +2,8 @@
 """Malt das gemeinsame Zeichen des Projekts, eine Liste mit Abspielpfeil (braucht Pillow):
 
   installer/icon.ico              EXE, Installer und Startmenü
-  laptop/symbole/0.ico bis 4.ico  Symbol neben der Uhr, von dunkel bis hell: So pulsiert es.
+  laptop/symbole/0.ico bis 4.ico  Symbol neben der Uhr, durchsichtig, von schwach bis kräftig: So pulsiert es.
+  laptop/symbole/hell-0.ico ...   dasselbe in Dunkel, für eine helle Taskleiste
   web/icon.png                    Startbildschirm am Handy
 Im Browser-Tab steht dasselbe Zeichen als SVG, siehe web/playlist.html und web/project.html.
 """
@@ -29,7 +30,22 @@ def male(n, hell=1.0, ecken=.19):
     return s.resize((n, n), Image.LANCZOS)
 
 
-def ico(pfad, groessen, **wie):
+def taskleiste(n, stufe, helle_leiste=False):
+    """Ohne Hintergrund und bis an den Rand, sonst wirkt es neben den Symbolen von Windows klein. stufe 0 bis 1."""
+    s = Image.new("RGBA", (n * FEIN, n * FEIN))
+    d = ImageDraw.Draw(s)
+    farbe = (round(165 - 140 * stufe if helle_leiste else 100 + 155 * stufe),) * 3 + (255,)
+    dick, schritt = max(2, round(.14 * n)), round(.36 * n)
+    oben = (n - 2 * schritt - dick) // 2
+    for i, breit in enumerate((n, round(.5 * n), round(.5 * n))):
+        y = oben + i * schritt
+        d.rounded_rectangle((0, y * FEIN, breit * FEIN - 1, (y + dick) * FEIN - 1), .4 * dick * FEIN, fill=farbe)
+    x, y0, y1 = round(.62 * n), oben + schritt - round(.04 * n), oben + 2 * schritt + dick
+    d.polygon([(x * FEIN, y0 * FEIN), (n * FEIN - 1, (y0 + y1) / 2 * FEIN), (x * FEIN, y1 * FEIN)], fill=farbe)
+    return s.resize((n, n), Image.LANCZOS)
+
+
+def ico(pfad, groessen, male=male, **wie):
     bilder = [male(n, **wie) for n in sorted(groessen, reverse=True)]
     bilder[0].save(pfad, sizes=[b.size for b in bilder], append_images=bilder[1:])
 
@@ -38,5 +54,6 @@ if __name__ == "__main__":
     hier = Path(__file__).parent
     ico(hier / "icon.ico", (16, 20, 24, 32, 40, 48, 64, 128, 256))
     for i in range(5):
-        ico(hier.parent / f"laptop/symbole/{i}.ico", (16, 20, 24, 28, 32, 40, 48), hell=i / 4)
+        for vorn in ("", "hell-"):
+            ico(hier.parent / f"laptop/symbole/{vorn}{i}.ico", (16, 20, 24, 28, 32, 40, 48), taskleiste, stufe=i / 4, helle_leiste=bool(vorn))
     male(192, ecken=0).convert("L").quantize(16).save(hier.parent / "web/icon.png", optimize=True)     # die Ecken rundet das Handy selbst
