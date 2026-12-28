@@ -113,7 +113,7 @@ main>div{overflow-y:auto;scrollbar-gutter:stable;padding:clamp(12px,1.4vw,24px) 
 <label>Language / Sprache / Idioma<select id="lang"><option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option></select></label>
 <label><span data-t="thema"></span><select id="thema"><option value="auto" data-t="auto"></option><option value="light" data-t="light"></option><option value="grey" data-t="grey"></option><option value="dark" data-t="dark"></option></select></label>
 <label><span data-t="cover"></span><select id="bilder"><option value="an" data-t="an"></option><option value="aus" data-t="aus"></option></select></label>
-<label><span data-t="zoom"></span><select id="zoom"><option value="70">70 %</option><option value="80">80 %</option><option value="90">90 %</option><option value="100">100 %</option><option value="110">110 %</option><option value="125">125 %</option><option value="150">150 %</option></select></label>
+<label id="zoomfeld"><span data-t="zoom"></span><select id="zoom"><option value="70">70 %</option><option value="80">80 %</option><option value="90">90 %</option><option value="100">100 %</option><option value="110">110 %</option><option value="125">125 %</option><option value="150">150 %</option></select></label>
 <section id="start"><h2 data-t="start"></h2><p id="startnur" data-t="startnur"></p>
 <details class="geraet" data-geraet="android"><summary data-t="startan"></summary><p class="wo"><span data-t="startwie"></span> <b class="adresse"></b></p><p data-t="startand"></p></details>
 <details class="geraet" data-geraet="ios"><summary data-t="startio"></summary><p class="wo"><span data-t="startwie"></span> <b class="adresse"></b></p><p data-t="startios"></p></details>
@@ -202,9 +202,10 @@ function sprache(){
 }
 $('lang').onchange=e=>{lang=e.target.value;merke('lang',lang);sprache()};
 $('thema').onchange=e=>{thema=e.target.value;merke('thema',thema);darstellung()};
+const handy=Math.min(screen.width,screen.height)<600;$('zoomfeld').hidden=handy;       // Zoom nur an PC und Tablet, das kleinste iPad hat 744
 let zoom=1;                           // gilt je Geraet fuer die ganze Seite, nur das Vollbild bleibt gleich
 function zoome(z){$('zoom').value=z;if($('zoom').selectedIndex<0)$('zoom').value=z='100';
-  const quer=innerWidth>=1000||innerWidth>=700&&innerWidth>innerHeight,neu=Math.min(z/100,Math.max(1,innerWidth/(quer?660:320)));      // nie so gross, dass sich am Handy etwas ueberdeckt
+  const quer=innerWidth>=1000||innerWidth>=700&&innerWidth>innerHeight,neu=handy?1:Math.min(z/100,Math.max(1,innerWidth/(quer?660:320)));      // nie so gross, dass sich am Handy etwas ueberdeckt
   if(neu===zoom)return;zoom=neu;document.documentElement.style.setProperty('--z',zoom);laufbild='';laufen()}
 $('zoom').onchange=e=>{merke('zoom',e.target.value);zoome(e.target.value)};
 $('bilder').value=bilder?'an':'aus';

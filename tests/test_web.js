@@ -106,7 +106,8 @@ const check = (ok, what) => { if (!ok) { bad++; console.log('FEHLER: ' + what); 
       const zoomt = await p.evaluate(() => { const b = () => $('marke').getBoundingClientRect().height, vorher = b(), r = [];
         for (const z of ['70', '150']) { zoome(z); r.push(z > 100 === b() > vorher, document.documentElement.scrollWidth <= innerWidth); }
         zoome('100'); return [...r, b() === vorher].join(); });
-      check(zoomt === 'true,true,true,true,true', id + ' Zoom ' + zoomt);
+      const zoomda = await p.evaluate(() => !$('zoomfeld').hidden);       // am Handy kein Zoom
+      check(zoomda === (size !== 'handy') && zoomt === (zoomda ? 'true,true,true,true,true' : 'true,true,false,true,true'), id + ' Zoom ' + zoomda + ' ' + zoomt);
       if (size === 'handy') {
         const luecken = await p.evaluate(() => { const auf = ['display', 'meine', 'verlauf'].map(i => $(i)), vorher = auf.map(d => [d.hidden, d.open]); auf.forEach(d => { d.hidden = false; d.open = false; });
           const y = auf.map(d => d.getBoundingClientRect()), r = [y[1].top - y[0].bottom, y[2].top - y[1].bottom].map(Math.round).join(); auf.forEach((d, i) => { [d.hidden, d.open] = vorher[i]; }); return r; });

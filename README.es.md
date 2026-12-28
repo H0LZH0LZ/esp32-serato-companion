@@ -62,7 +62,7 @@ Si el programa auxiliar ya está en marcha, **ciérralo** antes con el icono jun
 - **Favoritas:** toca la estrella. La placa recuerda las favoritas de cada móvil, también hasta la noche siguiente. Para ello guarda solo una huella del identificador wifi. Si un móvil cambia su dirección wifi privada, empieza de cero. Se pueden llevar como archivo o correo, con enlaces a Spotify, Deezer, Apple Music, YouTube Music y Amazon Music. Los mismos enlaces aparecen como logos junto a cada canción y necesitan internet en el móvil.
 - **Segunda pantalla:** el icono abajo a la derecha en la canción actual muestra portada, título, progreso y tiempo restante a pantalla completa. Se cierra con Esc. En el iPhone no funciona.
 - **Parpadeo al final:** en los últimos 20 segundos la barra junto a la canción actual aparece y desaparece; a pantalla completa, la barra de avance. Los segundos se ajustan con «Aviso de final de canción», donde también se puede apagar.
-- **Zoom:** en el menú ☰ cada uno puede hacer la página más pequeña o más grande en su dispositivo, del 70 al 150 %.
+- **Zoom:** en el menú ☰ se puede hacer la página más pequeña o más grande en PC y tableta, del 70 al 150 %.
 - **Pantalla de inicio:** el menú ☰ de la página explica en «Añadir a la pantalla de inicio» cómo poner el icono en un iPhone o Android. Solo funciona en la wifi de la placa.
 - **BOOT corto:** vista siguiente: alternando, código QR con título, portada con título, solo el título en grande con avance y tiempo restante
 - **KEY largo o doble:** fondo negro, gris, blanco y vuelta pasando por gris. Sobre negro y gris, el código QR es blanco. Si un móvil antiguo no lo lee, usa el fondo blanco.

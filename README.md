@@ -62,7 +62,7 @@ Läuft das Hilfsprogramm schon, es zuerst über das Symbol neben der Uhr **beend
 - **Favoriten:** Stern antippen. Das Board merkt sich die Favoriten je Handy, auch bis zum nächsten Abend. Dafür speichert es nur einen Fingerabdruck der WLAN-Kennung. Wechselt ein Handy seine private WLAN-Adresse, beginnt es von vorn. Als Datei oder E-Mail lassen sie sich mitnehmen, mit Links zu Spotify, Deezer, Apple Music, YouTube Music und Amazon Music. Die gleichen Links stehen als Logos bei jedem Song, dafür braucht das Handy Internet.
 - **Zweiter Bildschirm:** Das Symbol unten rechts beim laufenden Song zeigt Cover, Titel, Fortschritt und Restzeit im Vollbild. Esc beendet es. Das iPhone kann das nicht.
 - **Blinken am Songende:** In den letzten 20 Sekunden blendet am laufenden Song der Balken auf und ab, im Vollbild der Fortschrittsbalken. Die Sekunden stellst du mit „Warnung am Trackende“ ein, dort lässt es sich auch ausschalten.
-- **Zoom:** Im Menü ☰ stellt jeder die Seite für sein Gerät kleiner oder größer, von 70 bis 150 %.
+- **Zoom:** Im Menü ☰ lässt sich die Seite an PC und Tablet kleiner oder größer stellen, von 70 bis 150 %.
 - **Startbildschirm:** Im Menü ☰ der Seite steht unter „Zum Startbildschirm“, wie das Symbol auf iPhone oder Android kommt. Es funktioniert nur im WLAN des Boards.
 - **BOOT kurz:** nächste Ansicht: automatisch im Wechsel, QR-Code mit Titel, Albumcover mit Titel, nur der Titel in groß mit Fortschritt und Restzeit
 - **KEY lang oder doppelt:** Hintergrund schwarz, grau, weiß und über Grau zurück. Auf Schwarz und Grau ist der QR-Code weiß. Liest ein älteres Handy ihn nicht, hilft Weiß.
