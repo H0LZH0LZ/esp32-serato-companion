@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Das Playlist-Display ohne Board: zeigt die Playlist wie auf dem Handy im Browser, darueber versteckt das Board (nach oben scrollen).
+"""Das Playlist-Display ohne Board: zeigt die Playlist wie auf dem Handy im Browser, das Board steckt im Bereich "Display".
 
   python tools/simulator.py                startet und oeffnet den Browser (oder Doppelklick auf laptop/simulator.bat)
   python tools/simulator.py --ohne-browser

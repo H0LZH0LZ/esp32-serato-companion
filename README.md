@@ -129,7 +129,7 @@ Ein Klick auf das **Playlist-Symbol neben der Uhr** öffnet das Menü. Das Symbo
 
 ## Ohne Board ausprobieren
 - **Im Browser:** [Demo](https://h0lzh0lz.github.io/esp32-serato-companion/demo/?lang=de) mit erfundenen Songs, ohne Serato und ohne Installation
-- **Mit dem Quellcode und Python:** Doppelklick auf `laptop/simulator.bat` zeigt im Browser die Playlist wie auf dem Handy und darüber, nach oben gescrollt, das Display mit seinen beiden Tasten, mit den echten Songs aus Serato oder mit `--beispiel` erfundenen.
+- **Mit dem Quellcode und Python:** Doppelklick auf `laptop/simulator.bat` zeigt im Browser die Playlist wie auf dem Handy, unter „Display“ auch das Board mit seinen beiden Tasten, mit den echten Songs aus Serato oder mit `--beispiel` erfundenen.
 - Es läuft der echte Zeichen- und USB-Code der Firmware, dafür braucht es `g++` (zum Beispiel aus Dev-Cpp). WLAN und Chip sind nicht dabei.
 - Nur auf diesem PC erreichbar.
 

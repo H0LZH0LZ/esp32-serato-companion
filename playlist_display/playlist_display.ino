@@ -60,7 +60,7 @@ static void sendIcon() {
   server.send_P(200, "image/png", reinterpret_cast<const char*>(ICON_PNG), ICON_PNG_LEN);
 }
 
-// Das versteckte Board ueber der Seite: Zeichencode als WebAssembly, laeuft im Handy und steuert hier nichts
+// Bereich "Display" der Seite: Zeichencode als WebAssembly, laeuft im Handy und steuert hier nichts
 static void sendPacked(const char* type, const uint8_t* data, size_t size) {
   server.sendHeader("Content-Encoding", "gzip");
   server.sendHeader("Cache-Control", "max-age=3600");

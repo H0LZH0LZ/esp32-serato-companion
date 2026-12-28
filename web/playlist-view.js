@@ -1,7 +1,7 @@
 /* Das Playlist-Display im Browser: Code der Firmware als WebAssembly (PLAYLIST_WASM), gefüttert mit erfundenen Songs
    über dasselbe USB-Protokoll wie vom PC-Programm (laptop/anzeige.py). Benutzt von Projektseite und Demo.
      const v = new PlaylistView(canvas, {mode: 1, tone: 0, base: 'demo/'}); await v.ready; v.press('boot', false); v.next();
-   Als verstecktes Board über der Playlist-Seite (web/board.js): new PlaylistView(canvas, {wasm: 'display.wasm'}); v.show(liste); v.caps(element);
+   Im Bereich „Display“ der Playlist-Seite (web/board.js): new PlaylistView(canvas, {wasm: 'display.wasm'}); v.show(liste); v.caps(element);
    dann zeigt es die Songs der Seite. Die Tasten ändern nur dieses Bild, nie das echte Display.
    mode: 0 im Wechsel, 1 QR-Code, 2 Cover, 3 nur der Titel. tone: 0 schwarz, 1 grau, 2 weiß. */
 (function () {
