@@ -447,7 +447,7 @@ class BildTest(unittest.TestCase):
 
 
 BILDER = {"song": ("Canción de Prueba", "Orquesta Ficticia"), "lang": ("Lorem Ipsum (Extended Club Mix)", "The Placeholders & Lina Beispiel"),
-          "leer": ("", ""), "hell": ("Canción de Prueba", "Orquesta Ficticia", "hell"), "cover": ("Canción de Prueba", "Orquesta Ficticia", "cover", os.path.join(ROOT, "tests", "cover.jpg")), "gross": ("Canción de Prueba", "Orquesta Ficticia", "song", "stelle", "83000", "230000")}
+          "leer": ("", ""), "stumm": ("", "", "song"), "hell": ("Canción de Prueba", "Orquesta Ficticia", "hell"), "cover": ("Canción de Prueba", "Orquesta Ficticia", "cover", os.path.join(ROOT, "tests", "cover.jpg")), "gross": ("Canción de Prueba", "Orquesta Ficticia", "song", "stelle", "83000", "230000")}
 
 if __name__ == "__main__":
     if "--bilder" in sys.argv:

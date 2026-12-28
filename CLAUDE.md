@@ -21,12 +21,20 @@ Auftrag, Erkenntnisse und Reihenfolge stehen in [`STARTAUFTRAG.md`](STARTAUFTRAG
 ### Offen (2026-12-28)
 1. Erledigt am 2026-12-28: Fortschritt und Restzeit in der Textansicht (`SC! <Stelle> <Laenge> <laeuft>` alle zwei Sekunden, dazwischen zählt das Board selbst).
 2. Erledigt am 2026-12-28: vier Ansichten auf BOOT, QR-Code und Cover gleich groß (150 Punkte).
-3. **Öffentliches Repository vorbereiten** wie bei den anderen ESP-Projekten: Doku in Hilfsprogramm (Serato und Controller) und ESP32-Display teilen, beide auf der Projektseite, LICENSE (MIT) fehlt noch, automatischer Bau. Geprüft: keine persönlichen Daten in der Geschichte. Erst auf ausdrückliches Ja öffentlich schalten.
+3. **Öffentliches Repository vorbereiten (nächster Schritt, in einer Cloud-Sitzung).** Der Nutzer am 2026-12-28: „dass wir es gleich per Cloud Session auf unser GitHub posten können, öffentlich“. Reihenfolge:
+   - Doku und Projektseite in zwei Teile: **Hilfsprogramm für Serato und den DDJ-S1** (`laptop/`) und **ESP32-Display** (`playlist_display/`). Beide gehören auf die Projektseite (DE/EN, Aufbau nach dem gemeinsamen Standard unten).
+   - `LICENSE` (MIT) anlegen, Hinweise auf „privat“ hier und in den README entfernen, `STARTAUFTRAG.md` kürzen oder ersetzen (Arbeitsnotizen, teils überholt).
+   - GitHub Actions: Tests (Linux: `g++` und Python genügen für `tests/test_display.py`; `laptop/tests/test_trackende.py` ist für Windows geschrieben, unter Linux ungeprüft), Firmware mit Arduino und PlatformIO, Seite. Der PlatformIO-Bau wurde noch nie geprüft, die Firmware seit dem neuen Stumm-Symbol nicht mehr kompiliert.
+   - Bilder: `docs/img/display-*.png` sind aktuell (`python tests/test_display.py --bilder`). **`playlist-handy.jpg` und `playlist-tv.jpg` sind veraltet**: neu aufnehmen mit `python tools/simulator.py --ohne-browser --ohne-internet`, dann `POST /beispiel` und dreimal `POST /weiter`, Seite `http://127.0.0.1:8321/playlist/`. Ohne Serato-Datenbank ungeprüft, notfalls eine künstliche mit `laptop/tests/kuenstlich.py` anlegen. Immer nur erfundene Songs und keine echten Cover zeigen.
+   - Vorher noch einmal auf persönliche Daten prüfen (Dateien und Geschichte, zuletzt am 2026-12-28 nichts gefunden). Vor dem Umschalten auf öffentlich dem Nutzer das Ergebnis zeigen und kurz bestätigen lassen.
+   - Nur am PC des Nutzers möglich: alles mit Serato und dem DDJ-S1. Nichts als am Board getestet bezeichnen.
 4. **Vorladen der Sammlung** (`--vorladen`, rund 3.500 Songtitel an Deezer und Apple): eingebaut, aus, Entscheidung des Nutzers offen.
 5. Am Board noch nie getestet: WLAN, `playlist.local`, Favoriten je Handy, Scannen des schmalen und des weißen QR-Codes.
 - Ausprobieren ohne Board: `laptop/simulator.bat`
 
 ### Wünsche des Nutzers
+- Die Webseite heißt **Playlist** (Titel „Live DJ Set“), nie „Gästeseite“ oder „Gästeliste“.
+- Commits immer gleich auf GitHub hochladen, ohne Nachfrage.
 - Auf dem Display QR-Code oder Albumcover, Titel und Interpret, Adresse klein. Der Text darf beim Wechsel nicht springen.
 - Cover nur vom Album, nie aus den Musikdateien (oft falsch) und keine Fotos der Interpreten.
 - Der QR-Code verbindet mit dem WLAN des Boards, dort öffnet sich die Playlist.
