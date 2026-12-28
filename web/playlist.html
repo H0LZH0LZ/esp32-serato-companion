@@ -79,6 +79,12 @@ const DIENSTE=[
 const schluessel=s=>s.interpret+'\n'+s.titel, zeile=s=>(s.interpret?s.interpret+' - ':'')+s.titel;
 const gemerkt=s=>meine.some(m=>schluessel(m)===schluessel(s));
 const adresse=(s,url)=>url+encodeURIComponent((s.interpret+' '+s.titel).trim());
+// Manche Mail-Apps verschlucken Zeilenumbrueche und wandeln %20 in den Links zurueck in Leerzeichen. Darum Trennlinien ohne
+// Luecke, die auch dann eine eigene Zeile fuellen, und Links nur aus Buchstaben, Ziffern und Bindestrichen.
+const schlicht=s=>(s.interpret+' '+s.titel).replace(/ß/g,'ss').normalize('NFD').replace(/\p{M}/gu,'').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'');
+const LINIE='\u2501'.repeat(30), fest=x=>x.length>40?x:x.replace(/ /g,'\u00a0');      // kurze Titel nicht umbrechen
+const mailtext=()=>meine.map((s,i)=>[LINIE,fest((i+1)+'. '+zeile(s).replace(/&/g,'+').replace(/%/g,'\uff05')),'',
+  ...DIENSTE.map(d=>'\u2022\u00a0'+d[0].replace(' ','\u00a0')+': '+d[1]+encodeURIComponent(schlicht(s)))].join('\r\n')).concat(LINIE).join('\r\n');
 function links(s,ziel,zeichen){for(const [name,url,bild] of DIENSTE){const a=el('a','',zeichen?null:name);a.href=adresse(s,url);a.target='_blank';a.rel='noopener noreferrer';
   if(zeichen){a.innerHTML='<svg viewBox="0 0 30 30" fill="currentColor" aria-hidden="true">'+bild+'</svg>';a.title=name;a.setAttribute('aria-label',name+': '+s.titel)}ziel.append(a)}return ziel}
 function stern(s){const an=gemerkt(s),h=el('button','stern');h.innerHTML='<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M15 3.500l3.500 7.400 8 1-5.900 5.600 1.500 8L15 21.600l-7.100 3.900 1.500-8L3.500 11.900l8-1z"/></svg>';h.type='button';h.setAttribute('aria-pressed',an);h.setAttribute('aria-label',t('merken')+': '+s.titel);
@@ -94,7 +100,7 @@ function zeichneMeine(){
   $('meine').hidden=!meine.length;$('meinekopf').textContent=t('meine')+' ('+meine.length+')';
   const mit=bilder&&meine.some(m=>m.cover);$('meineliste').classList.toggle('bild',mit);
   $('meineliste').replaceChildren(...meine.map(s=>eintrag(s,...(mit?[coverbild(s)]:[]))));
-  $('mail').href='mailto:?subject='+encodeURIComponent(t('meine'))+'&body='+encodeURIComponent(meine.map(s=>[zeile(s),...DIENSTE.map(d=>d[0]+': '+adresse(s,d[1]))].join('\r\n')).join('\r\n\r\n'))}
+  $('mail').href='mailto:?subject='+encodeURIComponent(t('meine')+' - Live DJ Set')+'&body='+encodeURIComponent(mailtext())}
 function zeichne(){
   zeichneMeine(); const eq=document.querySelector('.eq'); eq.toggleAttribute('hidden',!daten);
   if(!daten){                         // noch nie verbunden: Platzhalter (Wunsch des Nutzers), ohne Stern und Links

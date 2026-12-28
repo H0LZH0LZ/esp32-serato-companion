@@ -46,6 +46,7 @@ Auftrag, Erkenntnisse und Reihenfolge stehen in [`STARTAUFTRAG.md`](STARTAUFTRAG
 - Kein Produkt von Serato, Pioneer DJ oder AlphaTheta: Der Hinweis bleibt oben in README und Projektseite, keine Logos dieser Firmen.
 - **Drei Sprachen, nur in diesem Projekt** (Wunsch des Nutzers, „Easter Egg“, keine Regel für die anderen): Projektseite, Demo, Playlist-Seite, Display, Kurzanleitung (`docs/Guia-rapida.pdf`) und `README.es.md` gibt es auch auf Spanisch. Jede inhaltliche Änderung in allen drei Sprachen. Nur das Fenster der Browser-Installation ist bei Spanisch englisch.
 - **Fußzeile der Playlist-Seite:** „© Christian Holz · Software unter MIT-Lizenz“ (Wunsch des Nutzers), Aussehen wie bei den anderen Projekten.
+- **E-Mail mit Favoriten:** Die Mail-App des Nutzers verschluckt Umbrüche und entschlüsselt Links doppelt (Bild vom 2026-12-28). Darum Trennlinien ohne Lücke, keine `&` und `%`, Links mit Bindestrichen (`mailtext` in `web/playlist.html`).
 - **Demo:** exakt die Seite des Boards, darüber nur Display und Tasten, sonst nichts (Wunsch des Nutzers).
 - `STARTAUFTRAG.md` gehört nicht auf die Projektseite (Wunsch des Nutzers).
 - **`playlist.local` ohne Nummerierung:** Jedes Board öffnet sein eigenes WLAN, darin gibt es nie ein zweites. `names.*` aus dem gemeinsamen Standard ist hier darum nicht nötig.

@@ -70,6 +70,12 @@ const check = (ok, what) => { if (!ok) { bad++; console.log('FEHLER: ' + what); 
       check(before !== await pixels(p), id + ' KEY lang ändert den Hintergrund nicht');
       await list.locator('.stern').first().click();
       check(await list.locator('#meine').isVisible(), id + ' Favorit fehlt');
+      // E-Mail: Links bleiben auch dann heil, wenn eine Mail-App doppelt entschlüsselt und alle Umbrüche verschluckt
+      const mail = await p.evaluate(() => { const alt = meine; meine = [{ titel: '100% Größer (Remix) + Übermut', interpret: 'Muster & Söhne', cover: '' }, ...alt]; zeichneMeine(); const h = $('mail').href; meine = alt; zeichneMeine(); return h; });
+      const body = decodeURIComponent(mail.split('&body=')[1]), twice = decodeURIComponent(decodeURIComponent(mail.slice(7))).split('&body=')[1].replace(/\s+/g, ' ');
+      check(mail.split('&').length === 2 && !/[&%]/.test(body), id + ' E-Mail: gefährliche Zeichen');
+      const urls = t => t.match(/https:\S+/g) || [];
+      check(urls(twice).length === 10 && urls(twice).every(u => /^https:[a-z.\/?=]+[A-Za-z0-9-]+$/.test(u)) && urls(body).join() === urls(twice).join(), id + ' E-Mail: Links ' + urls(twice));
       await p.evaluate(() => view.next()); await list.locator('#titel', { hasText: 'Fake It Slow' }).waitFor({ timeout: 7000 }).catch(() => check(false, id + ' nächster Song'));
       check(!p.bad.length, id + ' Demo: ' + p.bad);
       const extra = await p.evaluate(() => { const b = document.querySelector('#board'); return [b.querySelectorAll('button').length, document.querySelectorAll('body>*:not(script)').length]; });
