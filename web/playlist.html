@@ -94,7 +94,10 @@ function zeichneMeine(){
   $('meineliste').replaceChildren(...meine.map(s=>eintrag(s,...(mit?[coverbild(s)]:[]))));
   $('mail').href='mailto:?subject='+encodeURIComponent(t('meine'))+'&body='+encodeURIComponent(meine.map(s=>[zeile(s),...DIENSTE.map(d=>d[0]+': '+adresse(s,d[1]))].join('\r\n')).join('\r\n\r\n'))}
 function zeichne(){
-  zeichneMeine(); if(!daten) return;
+  zeichneMeine(); const eq=document.querySelector('.eq'); eq.toggleAttribute('hidden',!daten);
+  if(!daten){                         // noch nie verbunden: Platzhalter (Wunsch des Nutzers), ohne Stern und Links
+    if(!$('weg').hidden){$('titel').textContent='Lorem Ipsum (Extended Club Mix)';$('interpret').textContent='The Placeholders';$('keincover').hidden=!bilder;anschmiegen()}
+    return}
   const s=daten.laufend; $('marke').hidden=!s;
   $('titel').textContent=s?s.titel||t('ohne'):''; $('still').toggleAttribute('hidden',!!s); $('still').setAttribute('aria-label',t('nichts')); $('interpret').textContent=s?s.interpret:'';
   const b=$('cover'),mit=bilder&&[s,...daten.gespielt].some(g=>g&&g.cover),ohne=()=>{b.hidden=true;$('keincover').hidden=!(mit&&s)}; b.onerror=ohne; $('keincover').hidden=true; if(bilder&&s&&s.cover){b.hidden=false;b.src='cover/'+s.cover+'.jpg'}else ohne();
@@ -123,7 +126,7 @@ function sprache(){
 $('lang').onchange=e=>{lang=e.target.value;merke('lang',lang);sprache()};
 $('thema').onchange=e=>{thema=e.target.value;merke('thema',thema);darstellung()};
 $('bilder').value=bilder?'an':'aus';
-$('bilder').onchange=e=>{bilder=e.target.value==='an';merke('bilder',e.target.value);if(daten)zeichne()};
+$('bilder').onchange=e=>{bilder=e.target.value==='an';merke('bilder',e.target.value);zeichne()};
 dunkel.addEventListener('change',darstellung);
 function anschmiegen(){                // Titel nur so breit wie seine laengste Zeile, dann steht der Stern direkt daneben
   const e=$('titel');e.style.width='';const w=document.createRange();w.selectNodeContents(e);
@@ -159,7 +162,7 @@ async function laden(){
     if(!r.ok) throw 0;
     const text=await r.text(); clearTimeout(w); $('weg').hidden=true;
     if(text!==alt){alt=text;daten=JSON.parse(text);zeichne()}
-  }catch(e){$('weg').hidden=false}
+  }catch(e){$('weg').hidden=false;if(!daten)zeichne()}
 }
 async function immer(){if(!document.hidden)await laden();setTimeout(immer,4000)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)laden()});
