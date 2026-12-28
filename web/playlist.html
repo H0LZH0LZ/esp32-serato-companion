@@ -42,7 +42,7 @@ h1{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;hei
 @media(orientation:portrait){#jetzt:fullscreen{--ft:9vw;--fi:5.5vw;grid-template:1fr auto auto auto auto auto 1fr/minmax(0,1fr)} #jetzt:fullscreen>*{grid-column:1} #jetzt:fullscreen #cover,#jetzt:fullscreen #keincover{grid-area:2/1;justify-self:center;width:min(80vw,45vh);margin:0 0 4vh} #jetzt:fullscreen #marke{grid-row:3;font-size:4vw} #jetzt:fullscreen #kopfzeile{grid-row:4} #jetzt:fullscreen #wer{grid-row:5} #jetzt:fullscreen #zeit:not([hidden]){grid-row:6;font-size:4vw}}
 /* Das Board im eingeklappten Bereich "Display" */
 #lcdbox .pcb{position:relative;max-width:680px;margin:0 auto;aspect-ratio:1584/668} #lcdbox{padding:4px 0}
-main{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(16px,3vw,40px);padding:clamp(16px,2vw,32px) max(16px,3vw) 24px;max-width:2200px;margin:auto}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:0 clamp(16px,3vw,40px);padding:clamp(16px,2vw,32px) max(16px,3vw) 24px;max-width:2200px;margin:auto}
 #jetzt{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--acc);border-radius:var(--rad);padding:clamp(18px,3vw,48px);min-width:0}
 #jetzt p{margin:0;overflow-wrap:anywhere}
 #marke span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} /* nur fuer Vorleseprogramme, der Equalizer sagt alles */
@@ -77,7 +77,7 @@ details.auf>summary::after{content:'';width:9px;height:9px;margin:0 8px 0 auto;b
 @keyframes eq{0%,100%{transform:scaleY(.25)}30%{transform:scaleY(1)}55%{transform:scaleY(.45)}75%{transform:scaleY(.8)}}
 @media(prefers-reduced-motion:reduce){.eq b{animation:none} .eq b:nth-child(even){transform:scaleY(.8)}}
 #still{display:block;width:clamp(96px,14vw,200px);margin:8px auto;color:var(--mute)} #still:not([hidden])~:not(#gross){display:none} /* ohne Song keine leeren Zeilen darunter, sonst sitzt es zu hoch */
-.hinweis{margin:10px 0!important;font-size:14px;color:var(--mute)} details.auf[open]:not(:last-child){margin-bottom:12px} #tipp{margin-top:0!important} #mit{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.hinweis{margin:10px 0!important;font-size:14px;color:var(--mute)} details.auf[open]:not(:last-child),#links details.auf[open]{margin-bottom:12px} #tipp{margin-top:0!important} #mit{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
 footer{text-align:center;font-size:12px;color:var(--mute);opacity:.7;padding:8px 16px 24px}
 #weg,#leer{margin:0 0 .5em;color:var(--mute)}
 #jetzt{margin-bottom:clamp(16px,3vw,40px)}
@@ -238,7 +238,9 @@ try{meine=pruefe(JSON.parse(hole('meine')))}catch(e){}
 let geaendert=0;
 function sichern(){clearTimeout(geaendert);geaendert=setTimeout(async()=>{geaendert=0;try{await fetch('api/favoriten',{method:'POST',body:JSON.stringify(meine)})}catch(e){}},400)}
 (async()=>{try{const r=await fetch('api/favoriten',{cache:'no-store'});if(r.status===200&&!geaendert){meine=pruefe(await r.json());merke('meine',JSON.stringify(meine));zeichne()}else if(r.status===204&&meine.length)sichern()}catch(e){}})();
-for(const [id,anfangs] of [['display','zu'],['meine','zu'],['verlauf','auf']]){const d=$(id);d.open=(hole(id+'auf')||anfangs)==='auf';d.ontoggle=()=>merke(id+'auf',d.open?'auf':'zu')}
+// Nach dem Laden immer gleich: oben der laufende Song, Display und Favoriten zu, Verlauf offen
+if('scrollRestoration' in history)history.scrollRestoration='manual';
+for(const id of ['display','meine','verlauf'])$(id).open=id==='verlauf';
 let sicher=0;                         // erst nachfragen, beim zweiten Tippen innerhalb von 4 s loeschen
 const TONNE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9.500 7V4.500h5V7M6 7l1 13h10l1-13M10 11v5.500M14 11v5.500"/></svg>';
 const FRAGE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9.500 7V4.500h5V7M6 7l1 13h10l1-13"/><path d="M10.100 12.200a1.900 1.900 0 1 1 2.700 1.700c-.5.250-.8.6-.8 1.200M12 17.300v.1"/></svg>';      // rote Tonne mit Fragezeichen, ohne Worte

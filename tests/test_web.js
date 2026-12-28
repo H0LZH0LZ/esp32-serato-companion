@@ -98,6 +98,9 @@ const check = (ok, what) => { if (!ok) { bad++; console.log('FEHLER: ' + what); 
         demo.next(); await laden(); r.push(da()); return r.join(); });
       check(ende === 'false,true,false,true,false,false', id + ' Blinken am Ende ' + ende);
       if (size === 'handy') {
+        const luecken = await p.evaluate(() => { const auf = ['display', 'meine', 'verlauf'].map(i => $(i)), vorher = auf.map(d => [d.hidden, d.open]); auf.forEach(d => { d.hidden = false; d.open = false; });
+          const y = auf.map(d => d.getBoundingClientRect()), r = [y[1].top - y[0].bottom, y[2].top - y[1].bottom].map(Math.round).join(); auf.forEach((d, i) => { [d.hidden, d.open] = vorher[i]; }); return r; });
+        check(new Set(luecken.split(',')).size === 1, id + ' ungleiche Abstände ' + luecken);
         await p.evaluate(() => scrollTo(0, 9999)); await p.waitForTimeout(500);
         check(await p.evaluate(() => $('mini').classList.contains('da') && $('mini').textContent.startsWith($('titel').textContent)), id + ' Leiste mit dem laufenden Song fehlt');
         await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(500);
