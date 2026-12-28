@@ -40,6 +40,9 @@ h1{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;hei
 #jetzt:fullscreen #zeit:not([hidden]){grid-row:5;display:grid;min-width:36vw;grid-template-columns:1fr 1fr;gap:1vh 0;margin-top:calc(var(--ft)*.295);font-size:min(1.8vw,4vh);font-variant-numeric:lining-nums tabular-nums;color:var(--mute)} #zeit i{grid-column:1/-1;height:max(4px,.8vh);border-radius:9px;background:var(--line);overflow:hidden} #zeit b{display:block;height:100%;background:var(--fg)} #zeit span+span{text-align:right}
 #jetzt:fullscreen #still:not([hidden]){grid-area:1/1/-1/-1;place-self:center;width:min(30vw,50vh)} #jetzt:fullscreen #gross{right:16px;bottom:16px} #jetzt:fullscreen.ruhe{cursor:none} #jetzt:fullscreen.ruhe #gross{opacity:0}
 @media(orientation:portrait){#jetzt:fullscreen{--ft:9vw;--fi:5.5vw;grid-template:1fr auto auto auto auto auto 1fr/minmax(0,1fr)} #jetzt:fullscreen>*{grid-column:1} #jetzt:fullscreen #cover,#jetzt:fullscreen #keincover{grid-area:2/1;justify-self:center;width:min(80vw,45vh);margin:0 0 4vh} #jetzt:fullscreen #marke{grid-row:3;font-size:4vw} #jetzt:fullscreen #kopfzeile{grid-row:4} #jetzt:fullscreen #wer{grid-row:5} #jetzt:fullscreen #zeit:not([hidden]){grid-row:6;font-size:4vw}}
+/* Vollbild ohne Cover: An seiner Stelle tanzt ein grosser Equalizer, der kleine ueber dem Titel entfaellt (Wunsch des Nutzers) */
+#jetzt.ohnebild:fullscreen #marke{grid-area:1/1/-1/2;align-self:center;margin:0 6vw 0 0} #jetzt.ohnebild:fullscreen .eq{height:min(22vw,46vh);gap:min(1.5vw,3.1vh)} #jetzt.ohnebild:fullscreen .eq b{width:min(3.7vw,7.7vh);border-radius:min(.4vw,.8vh)}
+@media(orientation:portrait){#jetzt.ohnebild:fullscreen #marke{grid-area:2/1;justify-self:center;margin:0 0 5vh} #jetzt.ohnebild:fullscreen .eq{height:min(50vw,28vh);gap:3.4vw} #jetzt.ohnebild:fullscreen .eq b{width:8.4vw;border-radius:1vw}}
 /* Das Board im eingeklappten Bereich "Display" */
 #lcdbox .pcb{position:relative;max-width:680px;margin:0 auto;aspect-ratio:1584/668} #lcdbox{padding:4px 0}
 main{display:grid;grid-template-columns:minmax(0,1fr);gap:0 clamp(16px,3vw,40px);padding:clamp(16px,2vw,32px) max(16px,3vw) 24px;max-width:2200px;margin:auto}
@@ -165,6 +168,7 @@ function zeichneMeine(){
   $('mail').href='mailto:?subject='+encodeURIComponent(t('meine')+' - Live DJ Set')+'&body='+encodeURIComponent(mailtext())}
 const LOREM=['Lorem Ipsum (Extended Club Mix)','The Placeholders'];        // steht da, solange es keine Verbindung gibt (Wunsch des Nutzers)
 function zeichne(){
+  $('jetzt').classList.toggle('ohnebild',!bilder);
   zeichneMeine(); const eq=document.querySelector('#marke .eq'),leer=!daten||!!daten.getrennt; eq.toggleAttribute('hidden',!daten&&$('weg').hidden); eq.classList.toggle('steht',leer);
   if(!daten){                         // noch nie verbunden: Platzhalter (Wunsch des Nutzers), ohne Stern und Links
     if(!$('weg').hidden){$('titel').textContent=LOREM[0];$('interpret').textContent=LOREM[1];$('keincover').hidden=!bilder;$('jetztmehr').hidden=false;$('jetztmehr').replaceChildren(el('div','dienste'));laufen()}
