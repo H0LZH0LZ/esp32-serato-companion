@@ -27,7 +27,7 @@ h1{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;hei
 #titel,#interpret,li b,li .song span{unicode-bidi:plaintext;text-align:left}
 .stapel{display:grid} .stapel>*{grid-area:1/1} .stapel>[aria-hidden]{visibility:hidden}
 /* Cover ausgeblendet: Alles bleibt gleich hoch und gleich breit, sonst springt die Seite (Wunsch des Nutzers) */
-.platz{visibility:hidden} li .song{min-height:56px;display:grid;align-content:center} #meineliste:not(.bild) .song{padding-right:68px}
+.platz{visibility:hidden} li .song{min-height:56px;display:grid;grid-template-columns:minmax(0,1fr);align-content:center} #meineliste:not(.bild) .song{padding-right:68px}
 /* Vollbild: nur der laufende Song, zum Beispiel auf einem zweiten Bildschirm */
 #jetzt{position:relative} #gross{position:absolute;right:calc(clamp(18px,3vw,48px) - 12px);bottom:calc(clamp(18px,3vw,48px) - 8px);display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:var(--rad);background:transparent;color:var(--mute);cursor:pointer} #gross:hover{background:var(--hov);color:var(--fg)} #gross svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #zeit{display:none} #gross .klein,#jetzt:fullscreen .weit{display:none} #jetzt:fullscreen .klein{display:block}
@@ -48,16 +48,17 @@ main{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(16px,3vw,40px);p
 #marke span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} /* nur fuer Vorleseprogramme, der Equalizer sagt alles */
 #marke .eq{display:flex;height:1.3em;gap:3px;margin:0} #marke .eq b{width:4px}
 #marke{color:var(--mute);font-weight:600;font-size:clamp(.95rem,1.4vw,1.6rem)}
-#kopfzeile{font-size:clamp(1.75rem,5vw,6rem)} #titel{font-weight:800;line-height:1.1;margin:.25em 0!important;width:max-content;white-space:nowrap}
+#kopfzeile{font-size:clamp(1.75rem,5vw,6rem)} #titel{font-weight:400;line-height:1.1;margin:.25em 0!important;width:max-content;white-space:nowrap}
 /* wie auf dem Display: Titel in einer Zeile, Interpret in hoechstens zwei; was nicht passt, laeuft durch (laufen) */
 #titelbox,#wer{min-width:0;overflow:hidden} #interpret.eine{width:max-content;white-space:nowrap} [data-lauf]::after{content:attr(data-lauf);margin-inline-start:var(--luecke)}
-li .song b,li .song span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+/* in den Listen eine Zeile mit "…"; laeuft erst beim Zeigen oder Antippen durch (zeigen), sonst waere es zu unruhig */
+li .song b,li .song span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis} li .song .lauf{text-overflow:clip}
 #interpret{font-size:clamp(1.2rem,2.6vw,3rem);color:var(--mute)}
 ol{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:var(--rad)} ol:empty{display:none}
 ol{container-type:inline-size}
 li{display:grid;grid-template-columns:56px 1fr 48px;align-items:center;gap:0 12px;padding:12px 4px 0 12px;font-size:18px} li:nth-child(even){background:var(--card2)}
 li>*{order:2} li .cover{order:1;width:56px;aspect-ratio:1} li .stern{order:3} li time{order:4;text-align:center;font-size:15px;color:var(--mute)} li .dienste{order:5;grid-column:2/-1}
-li .song{min-width:0;overflow-wrap:anywhere;line-height:1.3} li b{font-weight:700} li span{color:var(--mute);font-size:15px} .song b,.song span{display:block} li .leer{visibility:hidden}
+li .song{min-width:0;overflow-wrap:anywhere;line-height:1.3} li b{font-weight:400} li span{color:var(--mute);font-size:15px} .song b,.song span{display:block} li .leer{visibility:hidden}
 .ohne li time{order:1} #meineliste li{grid-template-columns:1fr 48px} #meineliste .dienste{grid-column:1/-1} #meineliste.bild li{grid-template-columns:56px 1fr 48px} #meineliste.bild .dienste{grid-column:2/-1}
 .cover{display:block;object-fit:cover;border-radius:3px;background:var(--line)} #cover{float:right;width:clamp(96px,14vw,280px);aspect-ratio:1;margin:0 0 8px 16px}
 #jetzt::after{content:'';display:block;clear:both}
@@ -82,7 +83,7 @@ footer{text-align:center;font-size:12px;color:var(--mute);opacity:.7;padding:8px
 #jetzt{margin-bottom:clamp(16px,3vw,40px)}
 /* Handy: Ist das Feld oben hinausgerollt, bleibt der laufende Song als schmale Leiste stehen. Antippen fuehrt nach oben */
 #mini{position:fixed;left:0;right:0;top:63px;z-index:4;display:flex;align-items:center;gap:12px;height:56px;padding:0 16px;border:0;border-bottom:1px solid var(--line);border-left:6px solid var(--acc);background:var(--card);color:var(--fg);font:inherit;text-align:left;cursor:pointer;transform:translateY(-120%);visibility:hidden;transition:transform .2s,visibility .2s}
-#mini.da{transform:none;visibility:visible} #mini .eq{flex:none;height:22px;gap:3px;margin:0} #mini .eq b{width:4px} #mini span{min-width:0;line-height:1.25} #mini span b,#mini span i{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-style:normal;unicode-bidi:plaintext;text-align:left} #mini span i{font-size:14px;color:var(--mute)}
+#mini.da{transform:none;visibility:visible} #mini .eq{flex:none;height:22px;gap:3px;margin:0} #mini .eq b{width:4px} #mini span{min-width:0;line-height:1.25} #mini span b,#mini span i{display:block;font-weight:400;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-style:normal;unicode-bidi:plaintext;text-align:left} #mini span i{font-size:14px;color:var(--mute)}
 @media(prefers-reduced-motion:reduce){#mini{transition:none}}
 /* Querformat: links der laufende Song mit Display und Favoriten, rechts nur der Verlauf. Beide Seiten rollen fuer sich, der Song bleibt oben stehen */
 @media(min-width:1000px),(min-width:700px) and (orientation:landscape){
@@ -203,6 +204,14 @@ function laufen(){                    // Schrift bleibt gleich gross, zu lange Z
     const hin='translateX('+(rechts?'':'-')+wege[i]+'px)';
     laeufe.push(e.animate([{transform:'none',offset:0},{transform:'none',offset:warten/dauer},{transform:hin,offset:(warten+wege[i]/tempo*1000)/dauer},{transform:hin,offset:1}],{duration:dauer,iterations:Infinity}))})}
 if(window.ResizeObserver)new ResizeObserver(laufen).observe($('jetzt'));
+function zeigen(song){                // zu lange Zeilen in Verlauf und Favoriten einmal durchlaufen lassen
+  if(!song||song.querySelector('.lauf'))return;
+  for(const e of song.querySelectorAll('b,span')){
+    const weit=e.scrollWidth-e.clientWidth;if(weit<2)continue;
+    e.classList.add('lauf');const hin=weit/45*1000,dauer=hin+2000,x=-weit-4+'px';
+    e.animate([{textIndent:0,offset:0},{textIndent:0,offset:400/dauer},{textIndent:x,offset:(400+hin)/dauer},{textIndent:x,offset:1}],dauer).onfinish=()=>e.classList.remove('lauf')}}
+document.addEventListener('pointerover',e=>{if(e.pointerType==='mouse'&&e.target.closest)zeigen(e.target.closest('li .song'))});
+document.addEventListener('click',e=>{if(!e.target.closest('a,button'))zeigen(e.target.closest('li .song'))});
 let hinaus=false;
 function mini(){                      // die schmale Leiste am Handy
   const s=daten&&daten.laufend,m=$('mini');m.classList.toggle('da',!!s&&hinaus);if(!s)return;

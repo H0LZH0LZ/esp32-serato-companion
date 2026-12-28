@@ -82,7 +82,7 @@ const check = (ok, what) => { if (!ok) { bad++; console.log('FEHLER: ' + what); 
       const zeilen = await p.evaluate(() => {                 // wie auf dem Display: Titel einzeilig, Interpret höchstens zweizeilig, Rest läuft durch
         const d = daten, lang = 'Ein sehr langer Titel, der niemals in eine Zeile passt (Extended Club Remix)', hoch = e => Math.round($(e).offsetHeight / parseFloat(getComputedStyle($(e)).lineHeight));
         const mass = (titel, interpret) => { daten = { laufend: { ...d.laufend, titel, interpret }, gespielt: [{ ...d.laufend, titel: lang.repeat(4), interpret: lang.repeat(4) }] }; zeichne(); return [hoch('titel'), hoch('interpret') < 3, laeufe.length, document.documentElement.scrollWidth <= innerWidth]; };
-        const r = [mass('Kurz', 'B'), mass(lang, 'B'), mass('Kurz', lang.repeat(4)), mass(lang, lang.repeat(4))], b = document.querySelector('#liste b'), verlauf = b.offsetHeight < 3 * parseFloat(getComputedStyle(b).lineHeight);
+        const r = [mass('Kurz', 'B'), mass(lang, 'B'), mass('Kurz', lang.repeat(4)), mass(lang, lang.repeat(4))], b = document.querySelector('#liste b'), verlauf = b.offsetHeight < 2 * parseFloat(getComputedStyle(b).lineHeight) && !b.classList.contains('lauf') && (zeigen(b.parentNode), b.classList.contains('lauf'));
         daten = d; zeichne(); return JSON.stringify([...r, verlauf]); });
       check(zeilen === '[[1,true,0,true],[1,true,1,true],[1,true,1,true],[1,true,2,true],true]', id + ' Zeilen ' + zeilen);
       check(await list.locator('#cover').evaluate(i => i.complete && i.naturalWidth === 160), id + ' Cover fehlt');
