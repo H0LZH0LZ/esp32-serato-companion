@@ -70,14 +70,14 @@ Ein Klick auf das **Playlist-Symbol neben der Uhr** öffnet das Menü. Das Symbo
 
 | Menüpunkt | Auswahl | Standard |
 |---|---|---|
-| Titel und Cover aus dem Internet | an oder aus | an |
+| Titel und Cover online | an oder aus | an |
 | Warnung am Trackende | aus, 10 bis 60 Sekunden vorher | 20 s |
 | Jogwheels blitzen mit | an oder aus | aus |
 | Standby-Licht | aus, nach 1 bis 30 Minuten | 3 min |
-| C.F. REV blinkt als Lebenszeichen | an oder aus | an |
+| C.F. REV blinkt | an oder aus | an |
 | Display | automatisch oder ein fester Anschluss | automatisch |
-| Standby-Licht jetzt starten | | |
-| Im Browser öffnen | Demo oder die Playlist vom Board (dafür muss der PC im WLAN „Playlist“ sein) | |
+| Standby jetzt starten | | |
+| Playlist öffnen | im Browser wie am Handy: vom Board, wenn der PC im WLAN „Playlist“ ist, sonst direkt vom PC | |
 | Sprache | wie Windows, Deutsch, Englisch, Spanisch | wie Windows |
 
 Änderungen gelten sofort, das Programm startet dafür kurz neu.
@@ -112,7 +112,7 @@ Ein Klick auf das **Playlist-Symbol neben der Uhr** öffnet das Menü. Das Symbo
 ## Standby-Licht (Pioneer DDJ-S1)
 - Läuft 3 Minuten lang kein Song und berührt niemand den Controller, startet ein ruhiges Licht: Ein Punkt wandert durch die Nadelsuche hin und her, die Hot Cues wandern mit, die Pfeile am Tempo-Fader zeigen die Laufrichtung, die CUE-Tasten für den Kopfhörer blinken im Takt, die Jogwheels zeigen vier stehende Bögen, PLAY und CUE leuchten.
 - Es endet, sobald jemand den Controller berührt oder ein Song läuft.
-- **Sofort starten:** Symbol neben der Uhr → **Standby-Licht jetzt starten**, auch im Startmenü
+- **Sofort starten:** Symbol neben der Uhr → **Standby jetzt starten**, auch im Startmenü
 - Andere Wartezeit oder ausschalten: in den [Einstellungen](#einstellungen-des-hilfsprogramms)
 - **Stand:** am DDJ-S1 bestätigt: Aussehen, automatischer Start und Aufwecken durch kurzes Drehen am Jogwheel.
 - **Danach** stimmen die Lichter wieder: Hot Cues, Nadelsuche und Jogwheels stellt das Programm selbst her, alle anderen Tasten (Loops, SYNC, VINYL, Effekte) fasst es nicht an. Welche Hot Cues ein Song hat, liest es aus der Musikdatei. Mit der Maus in Serato gesetzte Hot Cues fehlen eventuell, bis SHIFT gedrückt wird. Am Gerät bestätigt.
@@ -163,7 +163,7 @@ Nur für eigene Änderungen, sonst genügt der Installer. Nötig ist [Python](ht
 - [LovyanGFX](https://github.com/lovyan03/LovyanGFX) (FreeBSD), JPEG-Leser [TJpgDec](http://elm-chan.org/fsw/tjpgd/00index.html) von ChaN in der Fassung aus LovyanGFX (`playlist_display/tjpgd.c`), Schrift Raleway (SIL OFL 1.1, `tools/fonts/Raleway-OFL.txt`)
 - Hinweis auf den Speicherort des Verlaufs: [serato-connect](https://github.com/chrisle/serato-connect) (MIT), kein Code übernommen
 - Titel und Cover: Suche von Deezer und Apple (iTunes). Die Cover gehören ihren Rechteinhabern und liegen nicht im Repository.
-- **Apple erlaubt Cover aus seiner Suche nur, um Inhalte seines Stores zu bewerben.** Prüfe vor einer öffentlichen Veranstaltung selbst, ob du sie zeigen darfst, oder schalte „Titel und Cover aus dem Internet“ in den Einstellungen aus.
+- **Apple erlaubt Cover aus seiner Suche nur, um Inhalte seines Stores zu bewerben.** Prüfe vor einer öffentlichen Veranstaltung selbst, ob du sie zeigen darfst, oder schalte „Titel und Cover online“ in den Einstellungen aus.
 - Projektseite, Browser-Installation und Bauablauf: eigene Projekte `esp32-retro-clock` und `esp32-mini-cpu` (MIT), [ESP Web Tools](https://github.com/esphome/esp-web-tools) (Apache 2.0, `web/ewt/`)
 - Installer: [Python](https://www.python.org/) (PSF-Lizenz), [PyInstaller](https://pyinstaller.org/) (GPL mit Ausnahme für gebaute Programme), [Inno Setup](https://jrsoftware.org/isinfo.php)
 - Dieses Projekt: [MIT](LICENSE)

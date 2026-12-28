@@ -9,24 +9,24 @@ from dataclasses import dataclass, field
 import orte
 
 TEXTE = {
-    "de": dict(aktiv="Aktiv, Display verbunden", ohne="Aktiv, kein Display gefunden", wartet="Wartet auf Serato", internet="Titel und Cover aus dem Internet",
-               warnung="Warnung am Trackende", ring="Jogwheels blitzen mit", pause="Standby-Licht", zeichen="C.F. REV blinkt als Lebenszeichen", display="Display",
-               auto="automatisch", aus="aus", sekunden="{} s vorher", minuten="nach {} min", standby="Standby-Licht jetzt starten", sprache="Sprache",
-               browser="Im Browser öffnen", demo="Demo: Display und Playlist", board="Playlist vom Board (PC im WLAN „Playlist“)", hilfe="Hilfe und Projektseite", ende="Beenden", laeuft="Serato Companion läuft jetzt im Hintergrund.\n\nDas Symbol unten rechts neben der Uhr pulsiert, sobald Serato DJ Pro läuft. "
+    "de": dict(aktiv="Aktiv, Display verbunden", ohne="Aktiv, kein Display gefunden", wartet="Wartet auf Serato", internet="Titel und Cover online",
+               warnung="Warnung am Trackende", ring="Jogwheels blitzen mit", pause="Standby-Licht", zeichen="C.F. REV blinkt", display="Display",
+               auto="automatisch", aus="aus", sekunden="{} s", minuten="nach {} min", standby="Standby jetzt starten", sprache="Sprache",
+               playlist="Playlist öffnen", hilfe="Hilfe", ende="Beenden", laeuft="Serato Companion läuft jetzt im Hintergrund.\n\nDas Symbol unten rechts neben der Uhr pulsiert, sobald Serato DJ Pro läuft. "
                "Ein Klick darauf öffnet die Einstellungen. Ist es nicht zu sehen, liegt es hinter dem Pfeil ^ und lässt sich von dort neben die Uhr ziehen.",
                schon="Serato Companion läuft bereits. Ein Klick auf das Symbol unten rechts neben der Uhr öffnet die Einstellungen.",
                kein_standby="Serato läuft gerade nicht, darum gibt es kein Standby-Licht."),
-    "en": dict(aktiv="Active, display connected", ohne="Active, no display found", wartet="Waiting for Serato", internet="Titles and covers from the internet",
-               warnung="End-of-track warning", ring="Platters flash too", pause="Standby light", zeichen="C.F. REV blinks as a sign of life", display="Display",
-               auto="automatic", aus="off", sekunden="{} s before", minuten="after {} min", standby="Start standby light now", sprache="Language",
-               browser="Open in browser", demo="Demo: display and playlist", board="Playlist from the board (PC on the Wi-Fi “Playlist”)", hilfe="Help and project page", ende="Quit", laeuft="Serato Companion is now running in the background.\n\nThe icon at the bottom right next to the clock pulses as soon as Serato DJ Pro runs. "
+    "en": dict(aktiv="Active, display connected", ohne="Active, no display found", wartet="Waiting for Serato", internet="Titles and covers online",
+               warnung="End-of-track warning", ring="Platters flash too", pause="Standby light", zeichen="C.F. REV blinks", display="Display",
+               auto="automatic", aus="off", sekunden="{} s", minuten="after {} min", standby="Start standby now", sprache="Language",
+               playlist="Open playlist", hilfe="Help", ende="Quit", laeuft="Serato Companion is now running in the background.\n\nThe icon at the bottom right next to the clock pulses as soon as Serato DJ Pro runs. "
                "Click it to open the settings. If you cannot see it, it is behind the arrow ^ and can be dragged from there next to the clock.",
                schon="Serato Companion is already running. Click the icon at the bottom right next to the clock to open the settings.",
                kein_standby="Serato is not running, so there is no standby light."),
-    "es": dict(aktiv="Activo, pantalla conectada", ohne="Activo, sin pantalla", wartet="Esperando a Serato", internet="Títulos y portadas de internet",
-               warnung="Aviso de final de canción", ring="Los platos parpadean también", pause="Luz de reposo", zeichen="C.F. REV parpadea como señal de vida", display="Pantalla",
-               auto="automático", aus="desactivado", sekunden="{} s antes", minuten="tras {} min", standby="Iniciar luz de reposo ahora", sprache="Idioma",
-               browser="Abrir en el navegador", demo="Demo: pantalla y playlist", board="Playlist de la placa (PC en la wifi «Playlist»)", hilfe="Ayuda y página del proyecto", ende="Cerrar", laeuft="Serato Companion funciona ahora en segundo plano.\n\nEl icono abajo a la derecha, junto al reloj, late en cuanto Serato DJ Pro está en marcha. "
+    "es": dict(aktiv="Activo, pantalla conectada", ohne="Activo, sin pantalla", wartet="Esperando a Serato", internet="Títulos y portadas online",
+               warnung="Aviso de final de canción", ring="Los platos parpadean", pause="Luz de reposo", zeichen="C.F. REV parpadea", display="Pantalla",
+               auto="automático", aus="desactivado", sekunden="{} s", minuten="tras {} min", standby="Iniciar reposo ahora", sprache="Idioma",
+               playlist="Abrir playlist", hilfe="Ayuda", ende="Cerrar", laeuft="Serato Companion funciona ahora en segundo plano.\n\nEl icono abajo a la derecha, junto al reloj, late en cuanto Serato DJ Pro está en marcha. "
                "Haz clic en él para abrir los ajustes. Si no lo ves, está detrás de la flecha ^ y se puede arrastrar desde allí junto al reloj.",
                schon="Serato Companion ya está en marcha. Haz clic en el icono abajo a la derecha, junto al reloj, para abrir los ajustes.",
                kein_standby="Serato no está en marcha, por eso no hay luz de reposo.")}
@@ -35,7 +35,7 @@ WARNUNGEN, PAUSEN = [10, 15, 20, 30, 45, 60], [1, 2, 3, 5, 10, 15, 30]
 SEITE = "https://h0lzh0lz.github.io/esp32-serato-companion/{}?lang={}"
 BOARD_SEITE = "http://192.168.4.1/"             # AP_ADDRESS in playlist_display/config.h
 # Kennungen der Menuepunkte. Zahlenwerte stecken in der Kennung selbst: 100 + Sekunden, 2000 + Minuten mal 10
-INTERNET, RING, ZEICHEN, STANDBY, HILFE, ENDE, DEMO, BOARD, SPRACHE, WARNUNG, PAUSE, DISPLAY = 1, 2, 3, 4, 5, 6, 7, 8, 10, 100, 2000, 60000
+INTERNET, RING, ZEICHEN, STANDBY, HILFE, ENDE, PLAYLIST, SPRACHE, WARNUNG, PAUSE, DISPLAY = 1, 2, 3, 4, 5, 6, 7, 10, 100, 2000, 60000
 
 
 def zahl(x):
@@ -134,6 +134,15 @@ class Punkt:
     unter: list = None
 
 
+def im_board_wlan():
+    """Hat der PC eine Adresse aus dem WLAN des Boards? Nur dann ist dessen Seite erreichbar."""
+    import socket
+    try:
+        return any(a.startswith(BOARD_SEITE.split("/")[2].rsplit(".", 1)[0] + ".") for a in socket.gethostbyname_ex(socket.gethostname())[2])
+    except OSError:
+        return False
+
+
 def menue(e, stand, ports, sprache, version=""):
     """stand: aktiv, ohne (Display) oder wartet"""
     t = TEXTE[sprache]
@@ -142,22 +151,23 @@ def menue(e, stand, ports, sprache, version=""):
     auswahl = lambda titel, jetzt, werte, form, ab, mal: Punkt(f"{titel}: {wert(jetzt, form)}", unter=[
         Punkt(wert(x, form), ab + round(x * mal), x == jetzt) for x in [0] + sorted({*werte, *([jetzt] if jetzt else [])})])
     return [
-        Punkt(" ".join(filter(None, ("Serato Companion", version))) + ": " + t[stand], grau=True), Punkt(),
+        Punkt(" ".join(filter(None, ("Serato Companion", version))), grau=True), Punkt(t[stand], grau=True), Punkt(),
         Punkt(t["internet"], INTERNET, e.internet),
         auswahl(t["warnung"], e.warnung, WARNUNGEN, "sekunden", WARNUNG, 1),
         Punkt(t["ring"], RING, e.ring, grau=not e.warnung),
         auswahl(t["pause"], e.pause, PAUSEN, "minuten", PAUSE, 10),
         Punkt(t["zeichen"], ZEICHEN, e.zeichen),
         Punkt(f"{t['display']}: {e.display or t['auto']}", unter=[Punkt(t["auto"], DISPLAY, not e.display)]
-              + [Punkt(p, DISPLAY + 1 + i, p == e.display) for i, p in enumerate(ports)]), Punkt(),
-        Punkt(t["standby"], STANDBY, grau=stand == "wartet"),
-        Punkt(t["browser"], unter=[Punkt(t["demo"], DEMO), Punkt(t["board"], BOARD)]),
+              + [Punkt(p, DISPLAY + 1 + i, p == e.display) for i, p in enumerate(ports)]),
         Punkt(t["sprache"], unter=[Punkt(n or t["auto"], SPRACHE + i, k == e.sprache) for i, (k, n) in enumerate(SPRACHEN)]),
+        Punkt(),                               # Sprache steht oben: Weiter unten ragte ihr Untermenue hinter die Taskleiste
+        Punkt(t["standby"], STANDBY, grau=stand == "wartet"),
+        Punkt(t["playlist"], PLAYLIST, grau=stand == "wartet"),         # vom Board oder vom PC, siehe programm.py
         Punkt(t["hilfe"], HILFE), Punkt(), Punkt(t["ende"], ENDE)]
 
 
 def adresse(kennung, sprache):
-    return {HILFE: SEITE.format("", sprache), DEMO: SEITE.format("demo/", sprache), BOARD: BOARD_SEITE}.get(kennung)
+    return SEITE.format("", sprache) if kennung == HILFE else None
 
 
 def aendern(e, kennung, ports=()):

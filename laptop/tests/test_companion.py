@@ -477,25 +477,27 @@ class InstalliertTest(unittest.TestCase):
             self.assertEqual(len(nummern), len(set(nummern)))
             self.assertLess(max(nummern), 0x10000)
         m = n.menue(e, "wartet", ["COM3"], "de", "1.2.3")
-        self.assertEqual(m[0].text, "Serato Companion 1.2.3: Wartet auf Serato")
-        self.assertEqual([p.text for p in m if p.unter][:3], ["Warnung am Trackende: 25 s vorher", "Standby-Licht: nach 3 min", "Display: COM7"])
-        self.assertEqual([x.text for x in m[3].unter if x.haken], ["25 s vorher"])     # auch Werte dazwischen
-        self.assertEqual([x.text for x in m[3].unter][:2], ["aus", "10 s vorher"])
+        self.assertEqual((m[0].text, m[1].text), ("Serato Companion 1.2.3", "Wartet auf Serato"))
+        breiteste = max(len(x.text) for l in n.TEXTE for p in n.menue(e, "ohne", ["COM3"], l) for x in [p] + (p.unter or []))
+        self.assertLess(breiteste, 34)                          # sonst passt rechts kein Untermenue mehr daneben
+        self.assertEqual([p.text for p in m if p.unter][:3], ["Warnung am Trackende: 25 s", "Standby-Licht: nach 3 min", "Display: COM7"])
+        self.assertEqual([x.text for x in m[4].unter if x.haken], ["25 s"])     # auch Werte dazwischen
+        self.assertEqual([x.text for x in m[4].unter][:2], ["aus", "10 s"])
 
     def test_menue_aendert(self):
         import einstellungen as n
         e = n.Einstellungen()
         punkt = lambda text: next(x for p in n.menue(e, "aktiv", ["COM3", "COM5"], "de") for x in [p] + (p.unter or []) if x.text == text)
         klick = lambda text: n.aendern(e, punkt(text).id, ["COM3", "COM5"])
-        self.assertTrue(klick("30 s vorher") and klick("nach 10 min") and klick("Titel und Cover aus dem Internet") and klick("COM5"))
+        self.assertTrue(klick("30 s") and klick("nach 10 min") and klick("Titel und Cover online") and klick("COM5"))
         self.assertEqual((e.warnung, e.pause, e.internet, e.display), (30, 10, False, "COM5"))
-        self.assertFalse(klick("30 s vorher"))                  # nichts geaendert: kein Neustart
+        self.assertFalse(klick("30 s"))                  # nichts geaendert: kein Neustart
         self.assertIs(klick("Español"), False)                  # Sprache auch ohne Neustart
         self.assertEqual(e.sprache, "es")
         self.assertIsNone(klick("Beenden"))
+        self.assertIsNone(klick("Playlist öffnen"))
         self.assertTrue(n.aendern(e, n.WARNUNG) and punkt("Jogwheels blitzen mit").grau)
-        for k in (n.HILFE, n.DEMO, n.BOARD):
-            self.assertTrue(n.adresse(k, "es").startswith("http"))
+        self.assertTrue(n.adresse(n.HILFE, "es").startswith("http"))
         with open(os.path.join(os.path.dirname(LAPTOP), "playlist_display", "config.h"), encoding="utf-8") as f:
             self.assertIn(n.BOARD_SEITE.split("/")[2], f.read())
 
@@ -518,6 +520,44 @@ class InstalliertTest(unittest.TestCase):
         for i in range(taskleiste.STUFEN):
             for vorn in ("", "hell-"):
                 self.assertTrue(os.path.exists(os.path.join(LAPTOP, "symbole", f"{vorn}{i}.ico")))
+
+    def test_playlist_vom_board_oder_vom_pc(self):
+        import socket
+
+        import einstellungen as n
+        import playlist_lokal
+        import programm
+        for adresse, ziel in (("192.168.4.2", n.BOARD_SEITE), ("192.168.40.2", playlist_lokal.ADRESSE)):
+            with mock.patch.object(socket, "gethostbyname_ex", lambda _: ("", [], [adresse])):
+                self.assertEqual(programm.playlist_seite(), ziel)
+
+    def test_playlist_vom_pc(self):
+        import threading
+        import urllib.error
+        import urllib.request
+
+        import playlist_lokal
+        abend = {"laufend": {"zeit": "20:00", "interpret": "B", "titel": "Größe", "cover": "0000000a"}, "gespielt": []}
+        s = playlist_lokal.dienst(lambda: abend, {"0000000a": b"\xff\xd8bild"}.get, 0)
+        threading.Thread(target=s.serve_forever, daemon=True).start()
+
+        def hole(pfad, daten=None, **kopf):
+            with urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{s.server_port}/{pfad}", daten, kopf), timeout=5) as r:
+                return r.read()
+        try:
+            with open(os.path.join(playlist_lokal.WEB, "playlist.html"), "rb") as f:
+                self.assertEqual(hole("?lang=de"), f.read())        # genau die Seite vom Handy, nichts dazu
+            self.assertEqual(json.loads(hole("api/liste")), abend)
+            self.assertEqual(hole("cover/0000000a.jpg"), b"\xff\xd8bild")
+            self.assertTrue(hole("font.woff2") and hole("icon.png") and hole("playlist.webmanifest"))
+            hole("api/favoriten", b'[{"titel":"A","interpret":"B"}]')
+            self.assertEqual(json.loads(hole("api/favoriten"))[0]["titel"], "A")
+            for pfad, kopf in (("cover/0000000b.jpg", {}), ("..%2fREADME.md", {}), ("api/liste", {"Host": "boese.example"}), ("api/liste", {"Origin": "http://boese.example"})):
+                with self.assertRaises(urllib.error.HTTPError):
+                    hole(pfad, **kopf)
+        finally:
+            s.shutdown()
+            s.server_close()
 
     @unittest.skipUnless(os.name == "nt", "nur Windows")
     def test_taskleiste(self):

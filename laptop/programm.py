@@ -72,6 +72,12 @@ def companion_laufen():
         raise SystemExit(1)
 
 
+def playlist_seite():
+    """Vom Board, wenn der PC in dessen WLAN ist, sonst vom Programm selbst. Beide zeigen dieselbe Seite."""
+    import playlist_lokal
+    return einstellungen.BOARD_SEITE if einstellungen.im_board_wlan() else playlist_lokal.ADRESSE
+
+
 def symbol(w):
     """Symbol neben der Uhr fuer den Waechter w"""
     import anzeige
@@ -81,6 +87,8 @@ def symbol(w):
     def tue(kennung):
         if kennung == einstellungen.STANDBY:
             waechter.Klingel("serato-companion-standby").klingeln()
+        elif kennung == einstellungen.PLAYLIST:
+            os.startfile(playlist_seite())
         elif kennung == einstellungen.ENDE:
             waechter.Klingel(waechter.ENDE).klingeln()
         elif einstellungen.adresse(kennung, "de"):

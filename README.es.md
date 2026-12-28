@@ -70,14 +70,14 @@ Un clic en el **icono de la playlist junto al reloj** abre el menú. El icono la
 
 | Punto del menú | Elección | Normal |
 |---|---|---|
-| Títulos y portadas de internet | sí o no | sí |
+| Títulos y portadas online | sí o no | sí |
 | Aviso de final de canción | desactivado, de 10 a 60 segundos antes | 20 s |
-| Los platos parpadean también | sí o no | no |
+| Los platos parpadean | sí o no | no |
 | Luz de reposo | desactivada, tras 1 a 30 minutos | 3 min |
-| C.F. REV parpadea como señal de vida | sí o no | sí |
+| C.F. REV parpadea | sí o no | sí |
 | Pantalla | automático o un puerto fijo | automático |
-| Iniciar luz de reposo ahora | | |
-| Abrir en el navegador | la demo o la playlist de la placa (el PC tiene que estar en la wifi «Playlist») | |
+| Iniciar reposo ahora | | |
+| Abrir playlist | en el navegador como en el móvil: de la placa si el PC está en la wifi «Playlist», si no directamente del PC | |
 | Idioma | como Windows, alemán, inglés, español | como Windows |
 
 Los cambios se aplican enseguida; el programa se reinicia un momento para ello.
@@ -112,7 +112,7 @@ Los cambios se aplican enseguida; el programa se reinicia un momento para ello.
 ## Luz de reposo (Pioneer DDJ-S1)
 - Si durante 3 minutos no suena nada y nadie toca el controlador, empieza una luz tranquila: un punto va y viene por la tira de Needle Search, los hot cues lo acompañan, las flechas del fader de tempo indican la dirección, los botones CUE de los auriculares parpadean al compás, los platos muestran cuatro arcos fijos y PLAY y CUE quedan encendidos.
 - Termina en cuanto alguien toca el controlador o suena una canción.
-- **Iniciarla ya:** icono junto al reloj → **Iniciar luz de reposo ahora**, también en el menú Inicio
+- **Iniciarla ya:** icono junto al reloj → **Iniciar reposo ahora**, también en el menú Inicio
 - Otra espera o desactivarla: en los [ajustes](#ajustes-del-programa-auxiliar)
 - **Estado:** confirmado en el DDJ-S1: aspecto, inicio automático y despertar girando un poco un plato.
 - **Después** las luces vuelven a ser correctas: el programa restaura hot cues, Needle Search y platos, y no toca ningún otro botón (loops, SYNC, VINYL, efectos). Lee en el archivo de música qué hot cues tiene una canción. Los hot cues puestos con el ratón en Serato pueden faltar hasta pulsar SHIFT. Confirmado en el aparato.
@@ -163,7 +163,7 @@ Solo para tus propios cambios; si no, basta con el instalador. Hace falta [Pytho
 - [LovyanGFX](https://github.com/lovyan03/LovyanGFX) (FreeBSD), lector de JPEG [TJpgDec](http://elm-chan.org/fsw/tjpgd/00index.html) de ChaN en la versión de LovyanGFX (`playlist_display/tjpgd.c`), letra Raleway (SIL OFL 1.1, `tools/fonts/Raleway-OFL.txt`)
 - Pista sobre la ubicación del historial: [serato-connect](https://github.com/chrisle/serato-connect) (MIT), sin usar su código
 - Títulos y portadas: búsqueda de Deezer y Apple (iTunes). Las portadas pertenecen a los titulares de sus derechos y no están en el repositorio.
-- **Apple permite usar las portadas de su búsqueda solo para promocionar contenido de su tienda.** Antes de un evento público, comprueba tú mismo si puedes mostrarlas, o desactiva «Títulos y portadas de internet» en los ajustes.
+- **Apple permite usar las portadas de su búsqueda solo para promocionar contenido de su tienda.** Antes de un evento público, comprueba tú mismo si puedes mostrarlas, o desactiva «Títulos y portadas online» en los ajustes.
 - Página del proyecto, instalación en el navegador y compilación: proyectos propios `esp32-retro-clock` y `esp32-mini-cpu` (MIT), [ESP Web Tools](https://github.com/esphome/esp-web-tools) (Apache 2.0, `web/ewt/`)
 - Instalador: [Python](https://www.python.org/) (licencia PSF), [PyInstaller](https://pyinstaller.org/) (GPL con excepción para programas compilados), [Inno Setup](https://jrsoftware.org/isinfo.php)
 - Este proyecto: [MIT](LICENSE)

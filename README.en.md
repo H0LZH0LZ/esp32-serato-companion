@@ -70,14 +70,14 @@ Click the **playlist icon next to the clock** to open the menu. The icon pulses 
 
 | Menu item | Choice | Default |
 |---|---|---|
-| Titles and covers from the internet | on or off | on |
+| Titles and covers online | on or off | on |
 | End-of-track warning | off, 10 to 60 seconds before | 20 s |
 | Platters flash too | on or off | off |
 | Standby light | off, after 1 to 30 minutes | 3 min |
-| C.F. REV blinks as a sign of life | on or off | on |
+| C.F. REV blinks | on or off | on |
 | Display | automatic or a fixed port | automatic |
-| Start standby light now | | |
-| Open in browser | demo or the playlist from the board (the PC must be on the Wi-Fi "Playlist") | |
+| Start standby now | | |
+| Open playlist | in the browser as on a phone: from the board if the PC is on the Wi-Fi "Playlist", otherwise straight from the PC | |
 | Language | like Windows, German, English, Spanish | like Windows |
 
 Changes apply right away, the program restarts briefly for them.
@@ -112,7 +112,7 @@ Changes apply right away, the program restarts briefly for them.
 ## Standby light (Pioneer DDJ-S1)
 - If no track plays for 3 minutes and nobody touches the controller, a calm light starts: a dot moves back and forth in the needle search strip, the hot cues move with it, the arrows at the tempo fader show the direction, the headphone CUE buttons blink in time, the platters show four still arcs, PLAY and CUE are lit.
 - It ends as soon as someone touches the controller or a track plays.
-- **Start right away:** icon next to the clock → **Start standby light now**, also in the Start menu
+- **Start right away:** icon next to the clock → **Start standby now**, also in the Start menu
 - Different delay or turn it off: in the [settings](#settings-of-the-helper-program)
 - **Status:** confirmed on the DDJ-S1: look, automatic start and waking up by briefly turning a platter.
 - **Afterwards** the lights are right again: the program restores hot cues, needle search and platters itself and does not touch any other button (loops, SYNC, VINYL, effects). It reads from the music file which hot cues a track has. Hot cues set with the mouse in Serato may be missing until SHIFT is pressed. Confirmed on the device.
@@ -163,7 +163,7 @@ Only for your own changes, otherwise the installer is enough. You need [Python](
 - [LovyanGFX](https://github.com/lovyan03/LovyanGFX) (FreeBSD), JPEG decoder [TJpgDec](http://elm-chan.org/fsw/tjpgd/00index.html) by ChaN as modified in LovyanGFX (`playlist_display/tjpgd.c`), Raleway font (SIL OFL 1.1, `tools/fonts/Raleway-OFL.txt`)
 - Pointer to the history location: [serato-connect](https://github.com/chrisle/serato-connect) (MIT), no code used
 - Titles and covers: search by Deezer and Apple (iTunes). Covers belong to their rights holders and are not in the repository.
-- **Apple allows covers from its search only to promote content of its store.** Before a public event, check for yourself whether you may show them, or turn off "Titles and covers from the internet" in the settings.
+- **Apple allows covers from its search only to promote content of its store.** Before a public event, check for yourself whether you may show them, or turn off "Titles and covers online" in the settings.
 - Project page, browser installation and build: own projects `esp32-retro-clock` and `esp32-mini-cpu` (MIT), [ESP Web Tools](https://github.com/esphome/esp-web-tools) (Apache 2.0, `web/ewt/`)
 - Installer: [Python](https://www.python.org/) (PSF licence), [PyInstaller](https://pyinstaller.org/) (GPL with an exception for built programs), [Inno Setup](https://jrsoftware.org/isinfo.php)
 - This project: [MIT](LICENSE)

@@ -170,7 +170,8 @@ class Taskleiste:
         if not self.u.GetMonitorInfoW(self.u.MonitorFromPoint(ort, 2), ctypes.byref(m)):
             return ort.x, ort.y
         a = m.arbeit
-        return max(a.left, min(ort.x, a.right)), max(a.top, min(ort.y, a.bottom))
+        platz = self.u.GetSystemMetrics(49) * 20         # rechts daneben muss ein Untermenue passen, sonst klappt es nach links auf
+        return max(a.left, min(ort.x, a.right - platz)), max(a.top, min(ort.y, a.bottom))
 
     def _oeffnen(self):
         e, ort = self.e(), w.POINT()

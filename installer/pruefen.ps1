@@ -61,6 +61,11 @@ Warte 'Programm startet mit der neuen Einstellung' 30 { (Laeuft) -eq 2 -and @((G
 Start-Sleep 3
 Pruefe 'Protokoll ohne Fehler' ((Get-Content -Raw "$daten\protokoll.txt") -match 'Playlist laeuft' -and (Get-Content -Raw "$daten\protokoll.txt") -notmatch 'Traceback|error')
 
+# Playlist vom PC (Menüpunkt „Playlist öffnen“, solange kein Board da ist)
+$seite = 'http://127.0.0.1:8322/'
+Pruefe 'Playlist vom PC zeigt die Songs' ((Invoke-WebRequest -UseBasicParsing "${seite}api/liste").Content -match 'Lorem Ipsum')
+Pruefe 'Playlist vom PC ist die Seite vom Handy' ((Invoke-WebRequest -UseBasicParsing $seite).Content -match 'Live DJ Set')
+
 Pruefe 'Update über das laufende Programm' ((Starte $setup '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LANG=en') -eq 0)
 Warte 'läuft nach dem Update wieder' 40 { (Laeuft) -eq 2 }
 Pruefe 'Optionen erhalten' ((Get-Content -Raw "$daten\optionen.txt") -match 'master.sqlite')

@@ -23,6 +23,7 @@ Set-Content -Encoding utf8 "$bau\version-nummer.txt" $version
 
 pyinstaller --noconfirm --clean --onedir --windowed --noupx --name SeratoCompanion --paths laptop `
     --add-data "$PWD\laptop\symbole;symbole" --add-data "$bau\version-nummer.txt;." `
+    --add-data "$PWD\web\playlist.html;web" --add-data "$PWD\web\font.woff2;web" --add-data "$PWD\web\icon.png;web" --add-data "$PWD\web\playlist.webmanifest;web" `
     --icon "$PSScriptRoot\icon.ico" --version-file "$bau\version.txt" --exclude-module tkinter --exclude-module unittest `
     --distpath "$bau\dist" --workpath "$bau\work" --specpath $bau laptop/programm.py
 if ($LASTEXITCODE) { throw 'PyInstaller fehlgeschlagen' }
