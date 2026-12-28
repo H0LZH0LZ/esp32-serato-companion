@@ -18,6 +18,7 @@ concurrency:
 
 jobs:
   build:
+    needs: windows     # der Installer gehört mit auf die Projektseite
     runs-on: ubuntu-latest
     outputs:
       pages: ${{ steps.pages.outputs.on }}
@@ -48,6 +49,12 @@ jobs:
       - name: Firmware, Demo und Projektseite bauen
         run: bash tools/build_web.sh site
 
+      - name: Installer für Windows dazulegen
+        uses: actions/download-artifact@v4
+        with:
+          name: windows
+          path: site/windows
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
@@ -59,17 +66,31 @@ jobs:
         run: echo "on=$(gh api "repos/$GITHUB_REPOSITORY" --jq .has_pages)" >> "$GITHUB_OUTPUT"
 
   windows:
-    name: PC-Programm unter Windows prüfen
+    name: PC-Programm unter Windows prüfen, Installer bauen
     runs-on: windows-latest
     env:
       PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # ganze Historie, daraus entsteht die Version (tools/version.py)
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: python laptop/tests/test_companion.py
       - run: python laptop/tests/test_trackende.py
+      - name: Installer bauen
+        run: |
+          pip install pyinstaller==6.22.3
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup --yes --no-progress }
+          ./installer/bauen.ps1
+      - name: Installieren, starten, aktualisieren, entfernen
+        run: ./installer/pruefen.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: installer/out/SeratoCompanion-Setup.exe
+          if-no-files-found: error
 
   arduino:
     name: Sketch für die Arduino IDE prüfen

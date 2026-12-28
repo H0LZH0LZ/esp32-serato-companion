@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -449,6 +450,28 @@ class WaechterTest(unittest.TestCase):
         self.assertFalse(waechter.laeuft("gibt es nicht.exe"))
         self.assertTrue(waechter.einmalig("serato-companion-test"))
         self.assertFalse(waechter.einmalig("serato-companion-test"))
+
+
+class InstalliertTest(unittest.TestCase):
+    def test_optionen_aus_der_datei(self):
+        import programm
+        for sprache in programm.TEXTE.values():             # die Vorlage aendert nichts
+            self.assertEqual(programm.optionen(sprache["optionen"]), [])
+            self.assertEqual(sprache.keys(), programm.TEXTE["de"].keys())
+            an = programm.optionen(re.sub(r"(?m)^#--", "--", sprache["optionen"]))
+            self.assertEqual(an, ["--ohne-internet", "--warnung", "20", "--pause", "3", "--mit-ring", "--ohne-zeichen", "--display", "COM9"])
+        self.assertEqual(programm.optionen('\ufeff--datenbank "C:\\Mein Ordner\\master.sqlite"\r\n# --pause 1\r\n'),
+                         ["--datenbank", "C:\\Mein Ordner\\master.sqlite"])
+
+    def test_ordner(self):
+        import orte
+        self.assertEqual(os.path.basename(orte.privat()), "privat")
+
+    @unittest.skipUnless(os.name == "nt", "nur Windows")
+    def test_gibt_es(self):
+        self.assertFalse(waechter.gibt_es("serato-companion-test-2"))
+        self.assertTrue(waechter.einmalig("serato-companion-test-2"))
+        self.assertTrue(waechter.gibt_es("serato-companion-test-2"))
 
 
 class SonginfoTest(unittest.TestCase):

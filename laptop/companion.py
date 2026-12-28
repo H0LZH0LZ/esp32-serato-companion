@@ -9,12 +9,12 @@ import anzeige
 import hoeren
 import hotcues
 import liste
+import orte
 import songinfo
 import trackende
 import verlauf
 
-HIER = os.path.dirname(os.path.abspath(__file__))
-PRIVAT = os.path.join(os.path.dirname(HIER), "privat")      # von Git ausgenommen
+PRIVAT = orte.privat()
 
 
 class Companion:

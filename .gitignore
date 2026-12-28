@@ -14,3 +14,4 @@ build/
 __pycache__/
 /site/
 tools/ewt-de/work/
+installer/out/

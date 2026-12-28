@@ -10,8 +10,11 @@ import sys
 import time
 from ctypes import wintypes as w
 
+import orte
+
 HIER = os.path.dirname(os.path.abspath(__file__))
-PROTOKOLL = os.path.join(os.path.dirname(HIER), "privat", "protokoll.txt")
+PROTOKOLL = os.path.join(orte.privat(), "protokoll.txt")
+NAME, ENDE = "serato-companion-waechter", "serato-companion-waechter-ende"
 SERATO = "serato dj pro.exe"
 
 
@@ -49,6 +52,17 @@ def einmalig(name):
     k.CreateMutexW.restype, k.CreateMutexW.argtypes = ctypes.c_void_p, [ctypes.c_void_p, w.BOOL, w.LPCWSTR]
     einmalig.halter = getattr(einmalig, "halter", []) + [k.CreateMutexW(None, False, name)]
     return ctypes.get_last_error() != 183
+
+
+def gibt_es(name):
+    """Haelt gerade ein anderes Programm diesen Namen (siehe einmalig)?"""
+    k = ctypes.WinDLL("kernel32")
+    k.OpenMutexW.restype, k.OpenMutexW.argtypes = ctypes.c_void_p, [w.DWORD, w.BOOL, w.LPCWSTR]
+    k.CloseHandle.argtypes = [ctypes.c_void_p]
+    h = k.OpenMutexW(0x00100000, False, name)
+    if h:
+        k.CloseHandle(h)
+    return bool(h)
 
 
 class _Prozess(ctypes.Structure):
@@ -91,9 +105,14 @@ class Waechter:
         elif self.kind:
             self.weg_seit = self.weg_seit or t
             if t - self.weg_seit >= 5:                          # Serato startet bei Updates kurz neu
-                self.kind.terminate()
-                self.kind, self.ab = None, 0
-                self.danach()
+                self.schluss()
+
+    def schluss(self):
+        """Das Programm beenden, falls es laeuft."""
+        if self.kind:
+            self.kind.terminate()
+            self.kind, self.ab = None, 0
+            self.danach()
 
 
 class Programm(subprocess.Popen):
@@ -127,10 +146,20 @@ def starte_companion():
                             creationflags=0x08000000, env=dict(os.environ, PYTHONIOENCODING="utf-8"))
 
 
+def wache(starten):
+    """Laeuft, bis jemand mit ENDE klingelt (Beenden, Update oder Deinstallation)."""
+    if not einmalig(NAME):
+        return
+    ende = Klingel(ENDE)
+    ende.anlegen()
+    waechter, naechster = Waechter(laeuft, starten, lebenszeichen_aus), 0
+    while not ende.geklingelt():
+        if time.monotonic() >= naechster:
+            waechter.schritt(time.monotonic())
+            naechster = time.monotonic() + 4
+        time.sleep(0.5)
+    waechter.schluss()
+
+
 if __name__ == "__main__":
-    if not einmalig("serato-companion-waechter"):
-        sys.exit()
-    waechter = Waechter(laeuft, starte_companion, lebenszeichen_aus)
-    while True:
-        waechter.schritt(time.monotonic())
-        time.sleep(4)
+    wache(starte_companion)

@@ -1,0 +1,63 @@
+﻿# Installiert SeratoCompanion-Setup.exe wirklich, prüft Start, Verhalten mit nachgestelltem Serato, Update und Deinstallation.
+# Für GitHub Actions. Auf dem eigenen PC nicht benutzen: Es installiert und entfernt das Programm.
+param([switch]$Los)
+$ErrorActionPreference = 'Stop'
+if (-not $Los -and -not $env:CI) { throw 'Nur für GitHub Actions, sonst mit -Los' }
+$setup = Join-Path $PSScriptRoot 'out\SeratoCompanion-Setup.exe'
+$app = "$env:LOCALAPPDATA\Programs\Serato Companion"
+$exe = "$app\SeratoCompanion.exe"
+$daten = "$env:LOCALAPPDATA\Serato Companion"
+$link = Join-Path ([Environment]::GetFolderPath('Startup')) 'Serato Companion.lnk'
+$tmp = Join-Path $env:TEMP 'companion-pruefung'
+New-Item -ItemType Directory -Force $tmp | Out-Null
+
+function Starte($datei, $werte, $sekunden = 120) {      # nicht Start-Process -Wait: das wartet auch auf den Wächter
+    $p = Start-Process $datei -ArgumentList $werte -PassThru
+    if (-not $p.WaitForExit($sekunden * 1000)) { throw "$datei hängt" }
+    $p.ExitCode
+}
+function Laeuft { @(Get-Process SeratoCompanion -ErrorAction SilentlyContinue).Count }
+function Warte($was, $sekunden, [scriptblock]$bedingung) {
+    $ende = (Get-Date).AddSeconds($sekunden)
+    while ((Get-Date) -lt $ende) { if (& $bedingung) { "ok   $was"; return }; Start-Sleep -Milliseconds 500 }
+    if (Test-Path "$daten\protokoll.txt") { Get-Content "$daten\protokoll.txt" }
+    throw "FEHLER: $was"
+}
+function Pruefe($was, $gut) { if (-not $gut) { throw "FEHLER: $was" }; "ok   $was" }
+
+# Nachgestelltes Serato: ein Programm mit demselben Namen, und eine künstliche Datenbank mit erfundenen Songs
+powershell -NoProfile -Command "Add-Type -OutputAssembly '$tmp\Serato DJ Pro.exe' -OutputType ConsoleApplication -TypeDefinition 'class P { static void Main() { System.Threading.Thread.Sleep(600000); } }'"
+$bank = "$tmp\master.sqlite"
+python -c "import sys,time; sys.path.insert(0,'laptop/tests'); import kuenstlich as k; c=k.anlegen(sys.argv[1]); k.beispielabend(c,time.time()); c.execute('PRAGMA wal_checkpoint(TRUNCATE)')" $bank
+if ($LASTEXITCODE) { throw 'Datenbank' }
+
+Pruefe 'Installation' ((Starte $setup '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LANG=de') -eq 0)
+Pruefe 'Programm liegt am Platz' (Test-Path $exe)
+Pruefe 'automatischer Start eingerichtet' (Test-Path $link)
+Warte 'Wächter läuft allein' 30 { (Laeuft) -eq 1 }
+Warte 'Optionen angelegt' 10 { Test-Path "$daten\optionen.txt" }
+Add-Content -Encoding utf8 "$daten\optionen.txt" "`n--ohne-internet`n--datenbank `"$bank`""
+
+$serato = Start-Process "$tmp\Serato DJ Pro.exe" -PassThru -WindowStyle Hidden
+Warte 'Programm startet mit Serato' 40 { (Test-Path "$daten\protokoll.txt") -and (Get-Content -Raw "$daten\protokoll.txt") -match 'Playlist laeuft' }
+Start-Sleep 5
+$text = Get-Content -Raw "$daten\protokoll.txt"
+$text
+Pruefe 'Verlauf lesbar' ($text -match 'Display nicht verbunden' -and $text -notmatch 'nicht lesbar|Traceback|Error')
+Pruefe 'zwei Prozesse' ((Laeuft) -eq 2)
+
+Pruefe 'Update über das laufende Programm' ((Starte $setup '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LANG=en') -eq 0)
+Warte 'läuft nach dem Update wieder' 40 { (Laeuft) -eq 2 }
+Pruefe 'Optionen erhalten' ((Get-Content -Raw "$daten\optionen.txt") -match 'master.sqlite')
+
+Stop-Process $serato
+Warte 'hört mit Serato auf' 40 { (Laeuft) -eq 1 }
+Pruefe 'Beenden' ((Starte $exe '--beenden' 40) -eq 0)
+Warte 'nichts läuft mehr' 5 { (Laeuft) -eq 0 }
+
+Start-Process $exe '--leise'
+Warte 'Wächter läuft wieder' 20 { (Laeuft) -eq 1 }
+Pruefe 'Deinstallation' ((Starte "$app\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART') -eq 0)
+Warte 'alles entfernt' 30 { -not (Test-Path $exe) -and -not (Test-Path $link) -and (Laeuft) -eq 0 }
+Pruefe 'eigene Daten bleiben' (Test-Path "$daten\optionen.txt")
+'Installer in Ordnung'
