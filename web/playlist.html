@@ -79,7 +79,7 @@ details.auf>summary::after{content:'';width:9px;height:9px;margin:0 8px 0 auto;b
 #still{display:block;width:clamp(96px,14vw,200px);margin:8px auto;color:var(--mute)} #still:not([hidden])~:not(#gross){display:none} /* ohne Song keine leeren Zeilen darunter, sonst sitzt es zu hoch */
 .hinweis{margin:10px 0!important;font-size:14px;color:var(--mute)} details.auf[open]:not(:last-child),#links details.auf[open]{margin-bottom:12px} #tipp{margin-top:0!important} #mit{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
 footer{text-align:center;font-size:12px;color:var(--mute);opacity:.7;padding:8px 16px 24px}
-#weg,#leer{margin:0 0 .5em;color:var(--mute)}
+#weg,#leer{margin:0 0 .5em;color:var(--mute)} #weg{margin-bottom:12px} .dienste:empty{height:44px} .eq.steht b{animation:none!important;transform:scaleY(.25)}
 #jetzt{margin-bottom:clamp(16px,3vw,40px)}
 /* Feld des laufenden Songs: ein einziger sichtbarer Abstand --g zwischen Equalizer, Titel, Interpret und Logos. Raleway laesst bei Zeilenhoehe 1,1
    ueber und unter den Buchstaben je 0,195 der Schriftgroesse frei, bei 1,3 je 0,295. Das Cover ist so hoch wie die drei Zeilen zusammen */
@@ -119,9 +119,9 @@ main>div{overflow-y:auto;padding:clamp(16px,2vw,32px) 6px 12px 0;scrollbar-width
 <button type="button" id="mini" tabindex="-1" aria-hidden="true"><i class="eq"><b></b><b></b><b></b><b></b></i><span><b></b><i></i></span></button>
 <main><div id="links"><section id="jetzt" aria-live="polite"><img id="cover" class="cover" alt="" hidden><div id="keincover" hidden></div><p id="marke"><span data-t="laeuft"></span><i class="eq" aria-hidden="true"><b></b><b></b><b></b><b></b></i></p><svg id="still" viewBox="0 0 120 120" role="img" hidden><g fill="none" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 46h20l26-24v76L30 74H10z" stroke="currentColor"/><path d="M78 46l28 28M78 74l28-28" stroke="var(--fg)"/></g></svg><div id="kopfzeile"><div id="titelbox"><p id="titel"></p></div><span id="titelstern"></span></div><div id="wer"><p id="interpret"></p></div><div id="jetztmehr"></div><div id="zeit" aria-hidden="true" hidden><i><b></b></i><span></span><span></span></div><button type="button" id="gross"><svg class="weit" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><svg class="klein" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button></section>
 
-<details id="display" class="auf"><summary data-t="display"></summary><div id="lcdbox"><div class="pcb"><canvas id="lcd" width="320" height="170" role="img" aria-label="Display"></canvas><button type="button" class="cap" data-key="key" aria-label="KEY" title="KEY"></button><button type="button" class="cap" data-key="boot" aria-label="BOOT" title="BOOT"></button></div></div></details><details id="meine" class="auf" hidden><summary id="meinekopf"><span id="meinetitel"></span><button type="button" id="loeschen"></button></summary><ol id="meineliste" class="ohne"></ol>
+<p id="weg" role="status" data-t="weg" hidden></p><details id="display" class="auf"><summary data-t="display"></summary><div id="lcdbox"><div class="pcb"><canvas id="lcd" width="320" height="170" role="img" aria-label="Display"></canvas><button type="button" class="cap" data-key="key" aria-label="KEY" title="KEY"></button><button type="button" class="cap" data-key="boot" aria-label="BOOT" title="BOOT"></button></div></div></details><details id="meine" class="auf" hidden><summary id="meinekopf"><span id="meinetitel"></span><button type="button" id="loeschen"></button></summary><ol id="meineliste" class="ohne"></ol>
 <p class="hinweis" data-t="bleiben"></p><div id="mit"><button type="button" class="knopf" id="datei" data-t="datei"></button><a class="knopf" id="mail" data-t="mail"></a></div></details></div>
-<div><p id="weg" data-t="weg" hidden></p><details id="verlauf" class="auf" open><summary data-t="gespielt"></summary><p id="leer" data-t="leer" hidden></p><p id="tipp" class="hinweis" data-t="tipp"></p><ol id="liste"></ol></details></div></main>
+<div><details id="verlauf" class="auf" open><summary data-t="gespielt"></summary><p id="leer" data-t="leer" hidden></p><p id="tipp" class="hinweis" data-t="tipp"></p><ol id="liste"></ol></details></div></main>
 <footer>© Christian Holz · <span data-t="lizenz"></span></footer>
 <script>
 const TEXTE={
@@ -160,18 +160,19 @@ function zeichneMeine(){
   const mit=bilder&&meine.some(m=>m.cover);$('meineliste').classList.toggle('bild',mit);
   $('meineliste').replaceChildren(...meine.map(s=>eintrag(s,...(mit?[coverbild(s)]:[]))));
   $('mail').href='mailto:?subject='+encodeURIComponent(t('meine')+' - Live DJ Set')+'&body='+encodeURIComponent(mailtext())}
+const LOREM=['Lorem Ipsum (Extended Club Mix)','The Placeholders'];        // steht da, solange es keine Verbindung gibt (Wunsch des Nutzers)
 function zeichne(){
-  zeichneMeine(); const eq=document.querySelector('.eq'); eq.toggleAttribute('hidden',!daten);
+  zeichneMeine(); const eq=document.querySelector('#marke .eq'),leer=!daten||!!daten.getrennt; eq.toggleAttribute('hidden',!daten&&$('weg').hidden); eq.classList.toggle('steht',leer);
   if(!daten){                         // noch nie verbunden: Platzhalter (Wunsch des Nutzers), ohne Stern und Links
-    if(!$('weg').hidden){$('titel').textContent='Lorem Ipsum (Extended Club Mix)';$('interpret').textContent='The Placeholders';$('keincover').hidden=!bilder;laufen()}
+    if(!$('weg').hidden){$('titel').textContent=LOREM[0];$('interpret').textContent=LOREM[1];$('keincover').hidden=!bilder;$('jetztmehr').hidden=false;$('jetztmehr').replaceChildren(el('div','dienste'));laufen()}
     return}
-  const s=daten.laufend; $('marke').hidden=!s;
-  $('titel').textContent=s?s.titel||t('ohne'):''; $('still').toggleAttribute('hidden',!!s); $('still').setAttribute('aria-label',t('nichts')); $('interpret').textContent=s?s.interpret:'';
-  const b=$('cover'),gibt=[s,...daten.gespielt].some(g=>g&&g.cover),mit=bilder&&gibt,ohne=()=>{b.hidden=true;b.dataset.ort='';$('keincover').hidden=!(gibt&&s)}; $('keincover').classList.toggle('platz',!bilder); b.onerror=ohne; $('keincover').hidden=true; if(bilder&&s&&s.cover){b.hidden=false;const ort='cover/'+s.cover;if(b.dataset.ort!==ort){b.dataset.ort=ort;b.src=ort+'.jpg';
+  const s=daten.laufend; $('marke').hidden=!s&&!leer;
+  $('titel').textContent=s?s.titel||t('ohne'):leer?LOREM[0]:''; $('still').toggleAttribute('hidden',!!s||leer); $('still').setAttribute('aria-label',t('nichts')); $('interpret').textContent=s?s.interpret:leer?LOREM[1]:'';
+  const b=$('cover'),gibt=[s,...daten.gespielt].some(g=>g&&g.cover),mit=bilder&&gibt,ohne=()=>{b.hidden=true;b.dataset.ort='';$('keincover').hidden=leer?!bilder:!(gibt&&s)}; $('keincover').classList.toggle('platz',!bilder); b.onerror=ohne; $('keincover').hidden=true; if(bilder&&s&&s.cover){b.hidden=false;const ort='cover/'+s.cover;if(b.dataset.ort!==ort){b.dataset.ort=ort;b.src=ort+'.jpg';
     if(daten.gross){const g=new Image();g.onload=()=>{if(b.dataset.ort===ort)b.src=g.src};g.src=ort+'-gross.jpg'}}}else ohne();      // erst das kleine, am PC folgt das scharfe
   // ohne ein einziges Cover (kein Internet am Laptop) entfaellt das Feld ganz
   $('liste').classList.toggle('ohne',!mit);
-  const mehr=$('jetztmehr');mehr.hidden=!(s&&s.titel);mehr.replaceChildren();$('titelstern').replaceChildren();if(s&&s.titel){mehr.append(links(s,el('div','dienste'),true));$('titelstern').append(stern(s))}
+  const mehr=$('jetztmehr');mehr.hidden=!(s&&s.titel)&&!leer;mehr.replaceChildren(...(leer?[el('div','dienste')]:[]));$('titelstern').replaceChildren();if(s&&s.titel){mehr.append(links(s,el('div','dienste'),true));$('titelstern').append(stern(s))}
   $('liste').replaceChildren(...daten.gespielt.map(g=>{
     return eintrag(g,el('time','',g.zeit),...(mit?[coverbild(g)]:[]))}));
   const lied=s?s.titel+'\n'+s.interpret:'';if(lied!==ortLied){ortLied=lied;ort=null;ortUm=0;endeNah();stelle()}      // die alte Stelle gehoert zum alten Song
@@ -265,14 +266,19 @@ $('datei').onclick=()=>{              // eigene kleine Seite: laesst sich spaete
   b.append(el('h1','',t('meine')),el('p','',d.toLocaleString(lang,{dateStyle:'long',timeStyle:'short'})),l);meine.forEach(s=>{const li=el('li','',zeile(s));li.append(el('br'));l.append(links(s,li))});
   const a=el('a');a.href=URL.createObjectURL(new Blob(['<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width">'+stil.outerHTML+b.outerHTML],{type:'text/html'}));
   a.download=t('dateiname')+'-'+stempel+'.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)};
+let fehlversuche=0;
 async function laden(){
   try{
     const c=new AbortController(), w=setTimeout(()=>c.abort(),8000);
     const r=await fetch('api/liste',{cache:'no-store',signal:c.signal});
     if(!r.ok) throw 0;
-    const text=await r.text(); clearTimeout(w); $('weg').hidden=true;
+    const text=await r.text(); clearTimeout(w); $('weg').hidden=true;fehlversuche=0;
     if(text!==alt){alt=text;daten=JSON.parse(text);zeichne()}
-  }catch(e){$('weg').hidden=false;if(!daten)zeichne()}
+  }catch(e){                          // ein einzelner Aussetzer im WLAN zaehlt noch nicht
+    if(++fehlversuche<2&&daten)return;
+    $('weg').hidden=false;alt='';
+    if(!daten)zeichne();
+    else if(!daten.getrennt){const s=daten.laufend,g=daten.gespielt;daten={...daten,laufend:null,getrennt:true,gespielt:s?[s,...g]:g};zeichne()}}      // der letzte Song rutscht in den Verlauf
 }
 async function immer(){if(!document.hidden)await laden();setTimeout(immer,4000)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)laden()});
