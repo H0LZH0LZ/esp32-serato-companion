@@ -41,6 +41,7 @@ Pruefe 'automatischer Start eingerichtet' (Test-Path $link)
 Warte 'Wächter läuft allein' 30 { (Laeuft) -eq 1 }
 Warte 'Symbol neben der Uhr' 20 { [Pruef]::FindWindowW('SeratoCompanionTaskleiste', 'Serato Companion') -ne 0 }
 if (Test-Path "$daten\taskleiste.txt") { Get-Content "$daten\taskleiste.txt"; throw 'FEHLER: Taskleiste' }
+New-Item -ItemType Directory -Force $daten | Out-Null
 Add-Content -Encoding utf8 "$daten\optionen.txt" "`n--ohne-internet`n--datenbank `"$bank`""
 
 $serato = Start-Process "$tmp\Serato DJ Pro.exe" -PassThru -WindowStyle Hidden

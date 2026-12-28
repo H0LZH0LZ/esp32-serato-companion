@@ -19,8 +19,8 @@ h1{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;hei
 #nav label{display:block;margin:0 0 14px;font-size:14px;color:var(--mute)}
 #nav select{display:block;width:100%;min-height:44px;margin-top:4px;padding:0 10px;font-size:16px;color:var(--fg);background:var(--card2);border:1px solid var(--line);border-radius:var(--rad)}
 #start{margin-top:20px;border-top:1px solid var(--line);font-size:15px;line-height:1.4} #start summary{display:flex;align-items:center;min-height:52px;font-size:16px;font-weight:600;cursor:pointer;list-style:none} #start summary::-webkit-details-marker{display:none}
-#start summary::after{content:'';flex:none;width:8px;height:8px;margin:0 6px 0 auto;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .2s} #start[open] summary::after{transform:rotate(45deg)}
-#start p{margin:0 0 12px;color:var(--mute)} #start b{color:var(--fg)} #startadresse{overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+#start summary::after{content:'';flex:none;width:8px;height:8px;margin:0 6px 0 auto;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .2s} #start[open]>summary::after,.geraet[open] summary::after{transform:rotate(45deg)!important}
+#start p{margin:0 0 12px;color:var(--mute)} .geraet{border-top:1px solid var(--line)} #start .geraet summary{min-height:48px;font-size:15px} .geraet+p{border-top:1px solid var(--line);padding-top:12px} #start b{color:var(--fg)} #startadresse{overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
 @media(prefers-reduced-motion:reduce){#nav,#shade{transition:none}}
 main{display:grid;gap:clamp(16px,3vw,40px);padding:clamp(16px,2vw,32px) max(16px,3vw) 24px;max-width:2200px;margin:auto}
 #jetzt{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--acc);border-radius:var(--rad);padding:clamp(18px,3vw,48px);min-width:0}
@@ -62,7 +62,10 @@ footer{text-align:center;font-size:12px;color:var(--mute);opacity:.7;padding:8px
 <label><span data-t="thema"></span><select id="thema"><option value="auto" data-t="auto"></option><option value="light" data-t="light"></option><option value="grey" data-t="grey"></option><option value="dark" data-t="dark"></option></select></label>
 <label><span data-t="cover"></span><select id="bilder"><option value="an" data-t="an"></option><option value="aus" data-t="aus"></option></select></label>
 <details id="start"><summary data-t="start"></summary><p><span data-t="startwie"></span> <b id="startadresse"></b></p>
-<div data-geraet="ios"><b data-t="startio"></b><p data-t="startios"></p></div><div data-geraet="android"><b data-t="startan"></b><p data-t="startand"></p></div><div data-geraet="pc"><b data-t="startpc"></b><p data-t="startpcs"></p></div><p data-t="startnur"></p></details>
+<details class="geraet" data-geraet="android"><summary data-t="startan"></summary><p data-t="startand"></p></details>
+<details class="geraet" data-geraet="ios"><summary data-t="startio"></summary><p data-t="startios"></p></details>
+<details class="geraet" data-geraet="pc"><summary data-t="startpc"></summary><p data-t="startpcs"></p></details>
+<p data-t="startnur"></p></details>
 </nav><div id="shade"></div>
 <main><div id="links"><section id="jetzt" aria-live="polite"><img id="cover" class="cover" alt="" hidden><div id="keincover" hidden></div><p id="marke"><span data-t="laeuft"></span><i class="eq" aria-hidden="true"><b></b><b></b><b></b><b></b></i></p><svg id="still" viewBox="0 0 120 120" role="img" hidden><g fill="none" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 46h20l26-24v76L30 74H10z" stroke="currentColor"/><path d="M78 46l28 28M78 74l28-28" stroke="var(--fg)"/></g></svg><div id="kopfzeile"><p id="titel"></p><span id="titelstern"></span></div><p id="interpret"></p><div id="jetztmehr"></div></section>
 </div>
@@ -181,8 +184,7 @@ async function laden(){
 }
 async function immer(){if(!document.hidden)await laden();setTimeout(immer,4000)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)laden()});
-// Anleitung fuer den Startbildschirm: das eigene Geraet zuerst. Von selbst geht es nicht, das erlauben Handys nur bei https
-{const geraet=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1?'ios':/Android/.test(navigator.userAgent)?'android':'pc',d=$('start').querySelector('[data-geraet='+geraet+']');
-$('start').querySelector('[data-geraet]').before(d);$('startadresse').textContent=location.hostname==='192.168.4.1'?'http://playlist.local/':location.origin+location.pathname}
+// Anleitung fuer den Startbildschirm. Von selbst geht es nicht, das erlauben Handys nur bei https
+{$('startadresse').textContent=location.hostname==='192.168.4.1'?'http://playlist.local/':location.origin+location.pathname}
 $('keincover').append(nix());darstellung();sprache();immer();
 </script></body></html>
