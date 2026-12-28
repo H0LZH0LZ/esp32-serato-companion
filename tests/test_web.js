@@ -76,6 +76,8 @@ const check = (ok, what) => { if (!ok) { bad++; console.log('FEHLER: ' + what); 
       check(mail.split('&').length === 2 && !/[&%]/.test(body), id + ' E-Mail: gefährliche Zeichen');
       const urls = t => t.match(/https:\S+/g) || [];
       check(urls(twice).length === 10 && urls(twice).every(u => /^https:[a-z.\/?=]+[A-Za-z0-9-]+$/.test(u)) && urls(body).join() === urls(twice).join(), id + ' E-Mail: Links ' + urls(twice));
+      await list.locator('#meinekopf').click(); const [load] = await Promise.all([p.waitForEvent('download'), list.locator('#datei').click()]);
+      check(load.suggestedFilename() === { de: 'favoriten', en: 'favorites', es: 'favoritas' }[lang] + '.html', id + ' Dateiname ' + load.suggestedFilename());
       await p.evaluate(() => view.next()); await list.locator('#titel', { hasText: 'Fake It Slow' }).waitFor({ timeout: 7000 }).catch(() => check(false, id + ' nächster Song'));
       check(!p.bad.length, id + ' Demo: ' + p.bad);
       const extra = await p.evaluate(() => { const b = document.querySelector('#board'); return [b.querySelectorAll('button').length, document.querySelectorAll('body>*:not(script)').length]; });
