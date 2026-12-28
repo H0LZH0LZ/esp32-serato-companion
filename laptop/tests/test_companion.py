@@ -685,7 +685,12 @@ class SonginfoTest(unittest.TestCase):
             self.assertIsNone(s.grossbild(cover))       # erst nach zehn Minuten wieder versuchen
             s.ohne_gross.clear()
             self.assertEqual([s.grossbild(cover), s.grossbild(cover), netz.grosse], [b"\xff\xd8gross"] * 2 + [1])
-            self.assertEqual(songinfo.Songinfo(ordner, None, lambda: T).grossbild(cover), b"\xff\xd8gross")       # auch ohne Internet
+            self.assertEqual(os.listdir(os.path.join(ordner, "cover")), [cover + ".jpg"])      # nichts davon auf der Festplatte
+            for n in range(3):                  # drei weitere Songs: Das erste grosse Cover ist wieder weg
+                k = s._cover_ablegen(b"\xff\xd8" + bytes([n]))
+                s.bekannt[str(n)] = {"titel": "t", "interpret": "i", "cover": k, "zeit": T, "url": "u"}
+                self.assertTrue(s.grossbild(k))
+            self.assertEqual((len(s.grosse), cover in s.grosse), (2, False))
 
 
 if __name__ == "__main__":

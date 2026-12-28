@@ -259,6 +259,7 @@ class Songinfo:
         self.wecker = threading.Event()
         self.ohne_gross = {}    # Kennung -> bis wann nicht noch einmal versuchen
         self.gross_schloss = threading.Lock()
+        self.grosse = {}        # Kennung -> JPEG, nur die letzten zwei und nur im Arbeitsspeicher (Wunsch des Nutzers: kein Platz auf der Festplatte)
         try:
             with open(self.datei, encoding="utf-8") as f:
                 self.bekannt = json.load(f)
@@ -336,16 +337,12 @@ class Songinfo:
         os.replace(self.datei + ".neu", self.datei)
 
     def grossbild(self, kennung):
-        """Grosse Fassung eines Covers als JPEG oder None, beim ersten Mal aus dem Internet. Darf dauern."""
+        """Grosse Fassung eines Covers als JPEG oder None, aus dem Internet. Darf dauern. Bleibt nur, bis zwei andere kommen."""
         if not self.bild(kennung):
             return None
-        pfad = self._pfad(kennung + "-gross")
         with self.gross_schloss:                # zwei Fenster fragen zugleich: nur einmal holen
-            try:
-                with open(pfad, "rb") as f:
-                    return f.read()
-            except OSError:
-                pass
+            if kennung in self.grosse:
+                return self.grosse[kennung]
             if not self.netz or self.uhr() < self.ohne_gross.get(kennung, 0):
                 return None
             roh = None
@@ -365,8 +362,9 @@ class Songinfo:
             if not roh:
                 self.ohne_gross[kennung] = self.uhr() + 600
                 return None
-            with open(pfad, "wb") as f:
-                f.write(roh)
+            self.grosse[kennung] = roh
+            for alt in list(self.grosse)[:-2]:
+                del self.grosse[alt]
             return roh
 
     @staticmethod
@@ -375,8 +373,9 @@ class Songinfo:
 
     def _cover(self, url):
         roh = self.netz.bild(url)
-        if not roh:
-            return ""
+        return self._cover_ablegen(roh) if roh else ""
+
+    def _cover_ablegen(self, roh):
         kennung = self._kennung(roh)
         os.makedirs(os.path.join(self.ordner, "cover"), exist_ok=True)
         with open(self._pfad(kennung), "wb") as f:
