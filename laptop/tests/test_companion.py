@@ -538,7 +538,7 @@ class InstalliertTest(unittest.TestCase):
 
         import playlist_lokal
         abend = {"laufend": {"zeit": "20:00", "interpret": "B", "titel": "Größe", "cover": "0000000a"}, "gespielt": []}
-        s = playlist_lokal.dienst(lambda: abend, {"0000000a": b"\xff\xd8bild"}.get, 0, lambda: (83.4, 230, True))
+        s = playlist_lokal.dienst(lambda: abend, {"0000000a": b"\xff\xd8bild"}.get, 0, lambda: (83.4, 230, True), {"0000000a": b"\xff\xd8gross"}.get)
         threading.Thread(target=s.serve_forever, daemon=True).start()
 
         def hole(pfad, daten=None, **kopf):
@@ -547,14 +547,15 @@ class InstalliertTest(unittest.TestCase):
         try:
             with open(os.path.join(playlist_lokal.WEB, "playlist.html"), "rb") as f:
                 self.assertEqual(hole("?lang=de"), f.read())        # genau die Seite vom Handy, nichts dazu
-            self.assertEqual(json.loads(hole("api/liste")), abend)
+            self.assertEqual(json.loads(hole("api/liste")), {**abend, "gross": True})
             self.assertEqual(json.loads(hole("api/stelle")), {"ort": 83400, "laenge": 230000, "laeuft": True})
             self.assertEqual(playlist_lokal.stelle_json(None), b"null")
             self.assertEqual(hole("cover/0000000a.jpg"), b"\xff\xd8bild")
+            self.assertEqual(hole("cover/0000000a-gross.jpg"), b"\xff\xd8gross")
             self.assertTrue(hole("font.woff2") and hole("icon.png") and hole("board.js") and hole("display.wasm") and hole("playlist.webmanifest"))
             hole("api/favoriten", b'[{"titel":"A","interpret":"B"}]')
             self.assertEqual(json.loads(hole("api/favoriten"))[0]["titel"], "A")
-            for pfad, kopf in (("cover/0000000b.jpg", {}), ("..%2fREADME.md", {}), ("api/liste", {"Host": "boese.example"}), ("api/liste", {"Origin": "http://boese.example"})):
+            for pfad, kopf in (("cover/0000000b.jpg", {}), ("cover/0000000b-gross.jpg", {}), ("..%2fREADME.md", {}), ("api/liste", {"Host": "boese.example"}), ("api/liste", {"Origin": "http://boese.example"})):
                 with self.assertRaises(urllib.error.HTTPError):
                     hole(pfad, **kopf)
         finally:
@@ -650,6 +651,11 @@ class SonginfoTest(unittest.TestCase):
             def apple(self, text): return []
             def mitwirkende(self, t): return ["Müller", "Meier"]
             def bild(self, url): return b"\xff\xd8bild"
+            grosse = 0
+
+            def grossbild(self, url):
+                self.grosse += 1
+                return b"\xff\xd8gross" if url == "u" and self.da else None
 
         netz = Netz()
         with tempfile.TemporaryDirectory() as ordner:
@@ -669,6 +675,17 @@ class SonginfoTest(unittest.TestCase):
             self.assertTrue(s.eins())
             self.assertEqual((netz.anfragen, s.name(gut)[2]), (vorher, cover))
             self.assertIsNone(s.bild("../songs"))
+            for x in ("../songs", "0000000b"):
+                self.assertIsNone(s.grossbild(x))
+            for d in s.bekannt.values():
+                d.pop("url", None)              # von einer aelteren Fassung gemerkt: Die Adresse wird nachgeholt
+            netz.da = False
+            self.assertIsNone(s.grossbild(cover))
+            netz.da = True
+            self.assertIsNone(s.grossbild(cover))       # erst nach zehn Minuten wieder versuchen
+            s.ohne_gross.clear()
+            self.assertEqual([s.grossbild(cover), s.grossbild(cover), netz.grosse], [b"\xff\xd8gross"] * 2 + [1])
+            self.assertEqual(songinfo.Songinfo(ordner, None, lambda: T).grossbild(cover), b"\xff\xd8gross")       # auch ohne Internet
 
 
 if __name__ == "__main__":

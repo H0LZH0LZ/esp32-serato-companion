@@ -22,8 +22,9 @@ def stelle_json(s):
     return json.dumps(s and {"ort": round(s[0] * 1000), "laenge": round(s[1] * 1000), "laeuft": bool(s[2])}).encode()
 
 
-def dienst(liste, bild, port=PORT, stelle=lambda: None):
-    """liste() wie Companion.fuer_gaeste, bild(kennung) liefert ein JPEG oder None, stelle() wie Companion.stelle"""
+def dienst(liste, bild, port=PORT, stelle=lambda: None, gross=None):
+    """liste() wie Companion.fuer_gaeste, bild(kennung) liefert ein JPEG oder None, stelle() wie Companion.stelle.
+    gross(kennung): grosse Fassung des Covers. Die Seite fragt nur danach, wenn die Liste sie ankuendigt; das Board hat keine."""
     favoriten = [b""]                           # am Board je Handy, hier gibt es nur einen Browser; er merkt sie sich auch selbst
 
     class Antwort(BaseHTTPRequestHandler):
@@ -54,19 +55,19 @@ def dienst(liste, bild, port=PORT, stelle=lambda: None):
             if self._fremd():
                 return
             pfad = self.path.split("?")[0]
-            cover = re.fullmatch(r"/cover/([0-9a-f]{8})\.jpg", pfad)
+            cover = re.fullmatch(r"/cover/([0-9a-f]{8})(-gross)?\.jpg", pfad)
             if pfad in DATEIEN:
                 name, art = DATEIEN[pfad]
                 with open(os.path.join(WEB, name), "rb") as f:
                     self._sende(f.read(), art)
             elif pfad == "/api/liste":
-                self._sende(json.dumps(liste(), ensure_ascii=False).encode(), "application/json")
+                self._sende(json.dumps({**liste(), "gross": bool(gross)}, ensure_ascii=False).encode(), "application/json")
             elif pfad == "/api/stelle":
                 self._sende(stelle_json(stelle()), "application/json")
             elif pfad == "/api/favoriten":
                 self._sende(favoriten[0], "application/json", 200 if favoriten[0] else 204)
             else:
-                jpeg = cover and bild(cover[1])
+                jpeg = cover and ((gross(cover[1]) if gross else None) if cover[2] else bild(cover[1]))
                 self._sende(jpeg or b"", "image/jpeg" if jpeg else "text/plain", 200 if jpeg else 404)
 
         def do_POST(self):
@@ -90,10 +91,10 @@ def dienst(liste, bild, port=PORT, stelle=lambda: None):
     return Server(("127.0.0.1", port), Antwort)
 
 
-def starten(liste, bild, stelle=lambda: None):
+def starten(liste, bild, stelle=lambda: None, gross=None):
     """None, wenn der Anschluss belegt ist: Alles andere geht dann trotzdem."""
     try:
-        s = dienst(liste, bild, stelle=stelle)
+        s = dienst(liste, bild, stelle=stelle, gross=gross)
     except OSError:
         return None
     threading.Thread(target=s.serve_forever, daemon=True).start()

@@ -23,6 +23,7 @@ import urllib.request
 
 COVER = 160                     # Kantenlaenge in Punkten
 MAX_COVER = 30000               # Bytes
+GROSS, MAX_GROSS = 1400, 3_000_000      # Fassung fuer das Vollbild am PC, das Board bekommt sie nie
 STAND = 3                       # nach Verbesserungen erhoehen: Songs ohne Cover werden dann noch einmal gesucht
 VORRAT_PAUSE = 4                # Sekunden zwischen zwei Songs beim Vorladen, damit die Dienste nicht ueberlastet werden
 NOCHMAL = 7 * 24 * 3600         # nicht gefunden: nach einer Woche wieder suchen
@@ -198,8 +199,15 @@ class Netz:
                        "cover": t.get("artworkUrl100", "").replace("100x100bb", f"{COVER}x{COVER}bb")}
 
     def bild(self, url):
-        roh = self._hole(url, 0, MAX_COVER)
-        return roh if roh[:2] == b"\xff\xd8" and len(roh) <= MAX_COVER else None
+        return self._jpeg(url, MAX_COVER)
+
+    def grossbild(self, url):
+        """Dasselbe Cover in gross, beide Dienste nennen die Groesse in der Adresse."""
+        return self._jpeg(url.replace(f"/{COVER}x{COVER}", f"/{GROSS}x{GROSS}"), MAX_GROSS)
+
+    def _jpeg(self, url, grenze):
+        roh = self._hole(url, 0, grenze)
+        return roh if roh[:2] == b"\xff\xd8" and len(roh) <= grenze else None
 
 
 def suche(netz, interpret, titel, laenge):
@@ -249,6 +257,8 @@ class Songinfo:
         self.offen = {}         # Schluessel -> Eintrag, neueste zuletzt
         self.vorrat = []        # Songs der Sammlung zum Vorladen fuer Abende ohne Internet, wichtigste zuletzt
         self.wecker = threading.Event()
+        self.ohne_gross = {}    # Kennung -> bis wann nicht noch einmal versuchen
+        self.gross_schloss = threading.Lock()
         try:
             with open(self.datei, encoding="utf-8") as f:
                 self.bekannt = json.load(f)
@@ -315,18 +325,59 @@ class Songinfo:
         with self.schloss:
             self.offen.pop(k, None)
             self.bekannt[k] = {"titel": r["titel"] if r else "", "interpret": r["interpret"] if r else "",
-                               "cover": cover, "zeit": int(self.uhr()), "stand": STAND}
-            os.makedirs(self.ordner, exist_ok=True)
-            with open(self.datei + ".neu", "w", encoding="utf-8") as f:
-                json.dump(self.bekannt, f, ensure_ascii=False)
-            os.replace(self.datei + ".neu", self.datei)
+                               "cover": cover, "zeit": int(self.uhr()), "stand": STAND, **({"url": r["cover"]} if cover else {})}
+            self._sichern()
         return True
+
+    def _sichern(self):
+        os.makedirs(self.ordner, exist_ok=True)
+        with open(self.datei + ".neu", "w", encoding="utf-8") as f:
+            json.dump(self.bekannt, f, ensure_ascii=False)
+        os.replace(self.datei + ".neu", self.datei)
+
+    def grossbild(self, kennung):
+        """Grosse Fassung eines Covers als JPEG oder None, beim ersten Mal aus dem Internet. Darf dauern."""
+        if not self.bild(kennung):
+            return None
+        pfad = self._pfad(kennung + "-gross")
+        with self.gross_schloss:                # zwei Fenster fragen zugleich: nur einmal holen
+            try:
+                with open(pfad, "rb") as f:
+                    return f.read()
+            except OSError:
+                pass
+            if not self.netz or self.uhr() < self.ohne_gross.get(kennung, 0):
+                return None
+            roh = None
+            try:
+                k, d = next((k, d) for k, d in list(self.bekannt.items()) if d["cover"] == kennung)
+                if "url" not in d:              # vor Version 0.2 gemerkt: noch einmal suchen
+                    interpret, titel, laenge = k.split("\t")
+                    r = suche(self.netz, *aufraeumen(interpret, titel), float(laenge))
+                    if r and r["cover"] and self._kennung(self.netz.bild(r["cover"]) or b"") == kennung:       # wirklich dasselbe Bild
+                        with self.schloss:
+                            d["url"] = r["cover"]
+                            self._sichern()
+                if d.get("url"):
+                    roh = self.netz.grossbild(d["url"])
+            except Exception:                   # kein Internet, unerwartete Antwort: Es bleibt beim kleinen Bild
+                pass
+            if not roh:
+                self.ohne_gross[kennung] = self.uhr() + 600
+                return None
+            with open(pfad, "wb") as f:
+                f.write(roh)
+            return roh
+
+    @staticmethod
+    def _kennung(roh):
+        return hashlib.sha256(roh).hexdigest()[:8]
 
     def _cover(self, url):
         roh = self.netz.bild(url)
         if not roh:
             return ""
-        kennung = hashlib.sha256(roh).hexdigest()[:8]
+        kennung = self._kennung(roh)
         os.makedirs(os.path.join(self.ordner, "cover"), exist_ok=True)
         with open(self._pfad(kennung), "wb") as f:
             f.write(roh)
