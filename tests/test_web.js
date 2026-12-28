@@ -89,6 +89,14 @@ const check = (ok, what) => { if (!ok) { bad++; console.log('FEHLER: ' + what); 
       check(await p.evaluate(() => !$('display').open && !brettKommt && $('display').compareDocumentPosition($('meine')) === 4), id + ' Display nicht eingeklappt über den Favoriten');
       const spalten = await p.evaluate(() => { const x = i => Math.round($(i).getBoundingClientRect().left); return [x('display') === x('links'), x('verlauf') > x('links') + 200, $('links').contains($('meine')), $('links').contains($('verlauf')), Math.abs($('links').offsetWidth - $('verlauf').offsetWidth) < 2].join(); });
       check(spalten === `true,${size === 'pc'},true,false,true`, id + ' Spalten ' + spalten);
+      const ende = await p.evaluate(async () => {              // Blinken kurz vor dem Ende, abschaltbar, danach wieder ruhig
+        const da = () => { endeNah(); return $('jetzt').classList.contains('ende'); }, r = [];
+        demo.ende(60); await laden(); ortUm = 0; await stelle(); r.push(da());
+        demo.ende(12); ortUm = 0; await stelle(); r.push(da());
+        blinken = false; r.push(da()); blinken = true; r.push(da());
+        daten.laufend.warnung = 0; r.push(da()); delete daten.laufend.warnung;
+        demo.next(); await laden(); r.push(da()); return r.join(); });
+      check(ende === 'false,true,false,true,false,false', id + ' Blinken am Ende ' + ende);
       if (size === 'handy') {
         await p.evaluate(() => scrollTo(0, 9999)); await p.waitForTimeout(500);
         check(await p.evaluate(() => $('mini').classList.contains('da') && $('mini').textContent.startsWith($('titel').textContent)), id + ' Leiste mit dem laufenden Song fehlt');

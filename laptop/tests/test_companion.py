@@ -165,6 +165,8 @@ class DatenbankTest(MitDatenbank, unittest.TestCase):
         self.assertIn("FileNotFoundError", self.c.fehler)
         self.assertEqual(self.c.fuer_gaeste()["laufend"]["titel"], "B")
         self.assertNotIn("fehler", self.c.fuer_gaeste())
+        self.c.warnung = 0
+        self.assertEqual(self.c.fuer_gaeste()["laufend"]["warnung"], 0)       # am PC ausgeschaltet: dann blinkt auch die Seite nicht
 
 
 class AnzeigeTest(unittest.TestCase):

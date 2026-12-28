@@ -20,6 +20,8 @@ PRIVAT = orte.privat()
 
 
 class Companion:
+    warnung = 20                # Sekunden vor dem Ende, ab denen die Playlist-Seite blinkt, 0 = aus
+
     def __init__(self, quelle, ordner=PRIVAT, uhr=time.time, netz=None, gehoert=None):
         self.quelle, self.uhr = quelle, uhr
         self.datei = os.path.join(ordner, "zeiten.json")
@@ -103,7 +105,7 @@ class Companion:
         laufend, gespielt = self._liste()
         offen = lambda s: {"zeit": time.strftime("%H:%M", time.localtime(s.zeit)), "interpret": s.interpret,
                            "titel": s.titel, "cover": s.cover}
-        return {"laufend": offen(laufend) if laufend else None, "gespielt": [offen(s) for s in gespielt]}
+        return {"laufend": {**offen(laufend), "warnung": self.warnung} if laufend else None, "gespielt": [offen(s) for s in gespielt]}
 
 
 def leise():
@@ -149,6 +151,7 @@ def main():
     leise()
     quelle = verlauf.Verlauf(a.datenbank)
     c = Companion(quelle, netz=None if a.ohne_internet else songinfo.Netz())
+    c.warnung = a.warnung
     if a.vorladen and not a.ohne_internet:
         try:
             c.info.vorrat = quelle.sammlung()

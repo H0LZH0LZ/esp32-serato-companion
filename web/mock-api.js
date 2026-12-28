@@ -14,7 +14,7 @@
     var n = i % SONGS.length, t = new Date(since - (number - i) * LENGTH), two = function (x) { return String(x).padStart(2, '0'); };
     return { zeit: two(t.getHours()) + ':' + two(t.getMinutes()), interpret: SONGS[n][0], titel: SONGS[n][1], cover: n === BARE ? '' : 'c0ffee' + two(n) };
   }
-  window.demo = { next: function () { number++; since = Date.now(); } };
+  window.demo = { next: function () { number++; since = Date.now(); }, ende: function (s) { since = Date.now() - LENGTH + s * 1000; } };      // ende: springt vor das Ende
   function list() {
     if (Date.now() - since > LENGTH) { window.demo.next(); }
     var played = [];
