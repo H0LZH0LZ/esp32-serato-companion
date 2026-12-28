@@ -183,6 +183,7 @@ PLAY, CUE, NADEL = (0x90, 0x0B), (0x90, 0x0C), (0xB0, 0x03)
 SPRUNG = {(0x90, n) for n in (0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x10, 0x11, 0x12, 0x14, 0x38, 0x40, 0x47, 0x4C)} | {(0xB0, 0x13)}
 WICHTIG = {PLAY, CUE, NADEL} | SPRUNG
 CF_REV, CF_SCHALTER = (0x94, 0x66), (0xB4, 0x65)        # Licht und Schalter, fuer beide Decks gemeinsam
+KOPFHOERER = StandbyTastenAn.SCHNELL                    # CUE fuer den Kopfhoerer, links und rechts
 
 
 def ringwert(ort):
@@ -190,13 +191,12 @@ def ringwert(ort):
     return 1 + int(ort / 1.8 % 1 * 48) % 48
 
 
-def lebenszeichen(t, gearbeitet, cf_rev, ab=0.0, standby=False):
+def lebenszeichen(t, gearbeitet, cf_rev, ab=0.0):
     """Licht von C.F. REV: an und aus, solange das Programm arbeitet. gearbeitet = letzter gelungener Durchgang.
-    Im Standby bei jedem Aufleuchten von Hot Cue 3 (je Weg des Punkts 3,425 bis 6,575 von 9 Schritten), sonst alle
-    2,8 Sekunden. ab = Beginn des letzten Standby-Lichts, danach ist es erst dunkel."""
+    Alle 2,8 Sekunden; im Standby schaltet _pausenlicht es zusammen mit CUE fuer den Kopfhoerer. ab = Beginn des letzten Standby-Lichts, danach ist es erst dunkel."""
     if cf_rev:
         return True                             # Crossfader ist umgedreht: durchgehend an, wie von Serato
-    return t - gearbeitet < 6 and 3.425 <= ((t - ab) / StandbyTastenAn.PUNKT * 18 % 9 if standby else (t - ab) / 2.8 * 18 % 18) < 6.575
+    return t - gearbeitet < 6 and 3.425 <= (t - ab) / 2.8 * 18 % 18 < 6.575
 
 
 class Schaetzer:
@@ -422,6 +422,7 @@ if os.name == "nt":
         def __init__(self):
             self.post, self.offen, self.versuch, self.beruehrt = queue.SimpleQueue(), False, 0.0, 0.0
             self.da_um, self.cf_rev = 0.0, False
+            self.weckte = None                  # (Status, Nummer) der letzten Beruehrung
             self.rand, self.grob = [[], []], [0, 0]
             self.fader = {}                     # Kanalfader 08 links, 09 rechts, Crossfader 0A; unbekannt bis zur ersten Bewegung
             self.cues = [[], []]                # je Deck (Hot Cue 1 bis 5, True gesetzt oder False geloescht) seit dem Laden
@@ -465,7 +466,7 @@ if os.name == "nt":
                 if abs(sum(x[1] for x in self.rand[s & 1])) < 2:
                     return
                 self.rand[s & 1] = []
-            self.beruehrt = t
+            self.weckte, self.beruehrt = (s, n), t
 
         def signale(self, t):
             if self.offen and t >= self.da_um:          # abgezogen? Dann spaeter neu oeffnen
@@ -524,7 +525,12 @@ class Warnung:
     def _zeigen(self):
         alt = None
         while not self.schluss:
-            an = lebenszeichen(time.monotonic(), self.gearbeitet, self.controller.cf_rev, self.licht_ab, bool(self.licht))
+            jetzt = time.monotonic()
+            if self.licht and jetzt - self.gearbeitet < 6:          # Standby: _pausenlicht schaltet es im selben Moment wie CUE
+                alt = None
+                time.sleep(0.015)
+                continue
+            an = lebenszeichen(jetzt, self.gearbeitet, self.controller.cf_rev, self.licht_ab)
             if an != alt:
                 alt = an if self.streifen.sende(*CF_REV, 127 * an) else None
             time.sleep(0.015 if alt is not None else 1)          # nicht verbunden: gemaechlich weiterversuchen
@@ -539,13 +545,15 @@ class Warnung:
                 self.stand, nah = f"Trackende-Warnung: {type(e).__name__}: {e}", False
                 time.sleep(5)
             if self.licht:
-                self.licht.halten(self.streifen.sende)
+                self.licht.halten(self.streifen.sende, geweckt=self._geweckt)
                 continue
             time.sleep(0.015 if any(self.ring_an) else 0.06 if nah else 1)
 
     def schritt(self, t):
         """Einmal nachsehen. True, solange ein Song kurz vor dem Ende ist."""
         self.jetzt = t
+        if self.licht and self._geweckt():              # vor allem anderen: Serato schaltet seine Lichter gleich selbst
+            self._standby_aus(t)
         messen = t >= self.marke_ab
         if messen:
             self.marke_ab = t + 0.12
@@ -627,6 +635,9 @@ class Warnung:
             vorlauf = 0 if t - z.bild_um < 4 else VORSICHT      # gerade erst abgelesen: genau
             self.eigen[i] = z.laeuft and 0 < d.rest <= self.sekunden + vorlauf
 
+    def _geweckt(self):
+        return self.controller.beruehrt > self.licht_ab
+
     def _pausenlicht(self, t):
         if self.ausloeser and self.ausloeser():
             self.pause.sofort = t
@@ -638,14 +649,22 @@ class Warnung:
                 self.licht, self.licht_ab = self.art(), t
             for s, n, w in self.licht.aenderungen(t - self.licht_ab):
                 self.streifen.sende(s, n, w)
+            if self.zeichen:
+                an = self.licht.jetzt.get(KOPFHOERER[0], 0)
+                self.streifen.sende(*CF_REV, 127 if self.controller.cf_rev else an)     # der Schalter hat Vorrang
         elif self.licht:
             self._standby_aus(t)
 
     def _standby_aus(self, t):
+        selbst = self.controller.weckte if self._geweckt() else None
         for (s, n), w in self.licht.jetzt.items():
+            if (s, n) == selbst and selbst in KOPFHOERER:
+                continue                                # gerade gedrueckt: Serato schickt den richtigen Zustand
             if w:
                 self.streifen.sende(s, n, 0)
         self.licht.loslassen(self.streifen.sende, [bool(l) for l in self.lange])
+        if self.zeichen and not self.controller.cf_rev:
+            self.streifen.sende(*CF_REV, 0)             # ab jetzt wieder das ruhige Lebenszeichen aus _zeigen
         for i, d in enumerate(self.decks):
             self._cues_zurueck(i)
             self.streifen.setze(i, d.stufe())

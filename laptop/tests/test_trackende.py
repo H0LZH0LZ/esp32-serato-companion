@@ -116,6 +116,8 @@ class Streifen:
 
 
 class Controller:
+    weckte = None
+
     def __init__(self):
         self.post, self.beruehrt, self.cf_rev, self.cues = [], 0.0, False, [[], []]
 
@@ -296,15 +298,6 @@ class TrackendeTest(unittest.TestCase):
 
     def test_lebenszeichen(self):
         an = lambda x, gearbeitet=None, rev=False: t.lebenszeichen(x, x if gearbeitet is None else gearbeitet, rev)
-        import lauflicht
-        l = lauflicht.StandbyTastenAn()
-        for x in range(0, 12000, 7):                    # im Standby genau mit Hot Cue 3
-            z = x / 1000 + 1e-6
-            drei = l.bild(z)[0x90, 0x2C] > 0
-            self.assertEqual(t.lebenszeichen(50 + z, 50 + z, False, 50, True), drei, x)
-        for x in range(0, 100):                          # Beginn des Standby: beide erst dunkel, dann gemeinsam an
-            self.assertFalse(t.lebenszeichen(50 + x / 100, 50, False, 50, True) or l.bild(x / 100)[0x90, 0x2C], x)
-        self.assertTrue(t.lebenszeichen(51.2, 50, False, 50, True) and l.bild(1.2)[0x90, 0x2C])
         wechsel = [an(x / 100) for x in range(1400)]
         self.assertEqual(sum(a != b for a, b in zip(wechsel, wechsel[1:])), 10)     # normaler Betrieb: 5 Mal in 14 s
         self.assertFalse(an(100, gearbeitet=93))        # Programm haengt: kein Zeichen
@@ -362,7 +355,7 @@ class TrackendeTest(unittest.TestCase):
     def test_standby_laesst_andere_lichter_in_ruhe(self):
         # Serato meldet Loops, SYNC, VINYL, Effekte ... danach nicht neu, also duerfen sie gar nicht erst ausgehen
         erlaubt = {(0x90 | d, n) for d in (0, 1) for n in (0x2A, 0x2B, 0x2C, 0x2D, 0x2E, 0x0B, 0x0C, 0x1C, 0x1D)} \
-            | {(0xB0 | d, n) for d in (0, 1) for n in (0x0A, 0x39)} | {(0x94, 0x54), (0x94, 0x55)}
+            | {(0xB0 | d, n) for d in (0, 1) for n in (0x0A, 0x39)} | {(0x94, 0x54), (0x94, 0x55), t.CF_REV}
         w = t.Warnung(lambda: [(1, 200, True), None], 20, self.s, self.st, self.c, pause=3, cues=lambda i: {1, 4})
         w.pause.sofort = 100
         for x in range(100, 130):
@@ -431,6 +424,56 @@ class TrackendeTest(unittest.TestCase):
         ring = [w for s, n, w in self.st.licht if (s, n) == (0xB0, 0x39)]
         self.assertIn(127, ring)
         self.assertIn(ring[-1], range(1, 49))
+
+    def test_cf_rev_genau_mit_kopfhoerer_cue(self):
+        w = t.Warnung(lambda: [None, None], 20, self.s, self.st, self.c, pause=3)
+        w.pause.sofort = 100
+        stand, wechsel = {}, 0
+        for x in range(1200):
+            self.st.licht.clear()
+            w.schritt(100 + x / 100)
+            alt = stand.get(t.CF_REV)
+            stand.update({(s, n): v for s, n, v in self.st.licht})
+            self.assertEqual({stand[t.CF_REV]}, {stand[k] for k in t.KOPFHOERER}, x)
+            wechsel += alt is not None and alt != stand[t.CF_REV]
+        self.assertGreater(wechsel, 14)                 # alle 1,4 s an und wieder aus
+        self.c.cf_rev = True                            # Schalter umgelegt: durchgehend an
+        for x in range(200):
+            self.st.licht.clear()
+            w.schritt(112 + x / 100)
+            self.assertIn((*t.CF_REV, 127), self.st.licht)
+
+    def test_aufwecken_gibt_sofort_frei(self):
+        for taste in ((0x90, 0x7F), *t.KOPFHOERER):
+            with self.subTest(taste=taste):
+                self.setUp()
+                w = t.Warnung(lambda: [(1, 200, False), None], 20, self.s, self.st, self.c, pause=3, cues=lambda i: {2})
+                w.pause.sofort = 100
+                x = 100
+                while not (w.licht and w.licht.jetzt[t.KOPFHOERER[0]]):
+                    w.schritt(x)
+                    x += 0.01
+                self.c.beruehrt, self.c.weckte = x, taste
+                gehalten = []
+                w.licht.halten(lambda *a: gehalten.append(a), geweckt=w._geweckt)
+                self.assertEqual(gehalten, [])          # nach der Beruehrung kein Standby-Licht mehr
+                beim_messen = []
+                w.songs = lambda: beim_messen.append(w.licht) or [(1, 200, False), None]
+                self.st.licht.clear()
+                w.marke_ab = 0
+                w.schritt(x + 0.01)
+                self.assertEqual(beim_messen, [None])   # frei, bevor irgendetwas anderes Zeit braucht
+                gesendet = {(s, n): v for s, n, v in self.st.licht}
+                for k in t.KOPFHOERER:                  # die gedrueckte Taste schaltet Serato selbst
+                    self.assertEqual(gesendet.get(k), None if k == taste else 0)
+                self.assertEqual(gesendet[0x90, 0x2B], 127)     # Hot Cue 2 des geladenen Songs ist wieder da
+                self.assertFalse(gesendet.get((0x90, 0x1C)) or gesendet.get((0x90, 0x1D)))
+                self.st.licht.clear()
+                for k in range(200):                    # danach mischt sich das Programm nicht mehr ein
+                    w.schritt(x + 1 + k / 10)
+                self.assertEqual(self.st.licht, [])
+                w.schritt(x + 200)
+                self.assertIsNotNone(w.licht)           # nach drei Minuten Ruhe wieder Standby
 
     def test_ende_laesst_kein_licht_stehen(self):
         w = t.Warnung(lambda: [None, None], 20, self.s, self.st, self.c, pause=3)

@@ -68,7 +68,7 @@ class Lauflicht:
         self.jetzt = neu
         return diff
 
-    def halten(self, sende, dauer=0.008):
+    def halten(self, sende, dauer=0.008, geweckt=lambda: False):
         time.sleep(dauer)
 
     def loslassen(self, sende, geladen=(False, False)):
@@ -104,11 +104,13 @@ class Standby(Lauflicht):
     def aenderungen(self, t):
         return super().aenderungen(t) + [(s, n, self.TASTEN) for s, n in self.PLAY_CUE]
 
-    def halten(self, sende, dauer=0.008):
+    def halten(self, sende, dauer=0.008, geweckt=lambda: False):
         """Statt einer Pause im Takt: alle 2 ms PLAY und CUE setzen, damit das Blinken von Serato kaum durchkommt."""
         ende = time.perf_counter() + dauer
         while time.perf_counter() < ende:
             time.sleep(0.002)
+            if geweckt():
+                return
             for s, n in self.PLAY_CUE:
                 sende(s, n, self.TASTEN)
 
