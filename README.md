@@ -67,7 +67,7 @@ Läuft das Hilfsprogramm schon, es zuerst über das Symbol neben der Uhr **beend
 - **KEY lang oder doppelt:** Hintergrund schwarz, grau, weiß und über Grau zurück. Auf Schwarz und Grau ist der QR-Code weiß. Liest ein älteres Handy ihn nicht, hilft Weiß.
 - **BOOT lang oder doppelt:** zurück zum automatischen Wechsel
 - **KEY kurz:** Sprache des Displays: Englisch (Standard), Deutsch oder Spanisch
-- **Webseite:** Englisch, im Menü auf Deutsch oder Spanisch umschaltbar.
+- **Webseite:** Englisch, im Menü auf Deutsch oder Spanisch umschaltbar. Im Querformat stehen links der laufende Song, Display und Favoriten, rechts der Verlauf. Im Hochformat bleibt der laufende Song beim Scrollen als schmale Leiste oben stehen.
 
 ### Einstellungen des Hilfsprogramms
 Ein Klick auf das **Playlist-Symbol neben der Uhr** öffnet das Menü. Das Symbol pulsiert im selben Moment wie C.F. REV am DDJ-S1, solange das Programm arbeitet, und steht still, solange es auf Serato wartet. Ist es nicht zu sehen, liegt es hinter dem Pfeil **^** und lässt sich von dort neben die Uhr ziehen.
@@ -99,7 +99,7 @@ Ein Klick auf das **Playlist-Symbol neben der Uhr** öffnet das Menü. Das Symbo
 - Fehlt der Interpret oder steht dort nur ein Kanalname, liest ihn das Programm möglichst aus dem Titel.
 - **Remixe:** Der DJ steht beim Titel und beim Interpreten. Findet sich nur das Original, bleibt das Cover weg, damit kein falsches erscheint.
 - Titel und Interpret werden mit Deezer und Apple Music verglichen und von dort übernommen, zusammen mit dem Cover. Am liebsten ein sicherer Treffer: Titel, Interpret und Länge passen. Sonst gilt der ähnlichste, dessen Titel in deinem steckt. Gibt es auch den nicht, erscheint der Song mit deinem aufgeräumten Titel ohne Cover.
-- Der Titel steht immer in einer Zeile, der Interpret in höchstens zwei. Was nicht passt, läuft durch, auf dem Display wie auf der Webseite.
+- Der Titel steht immer in einer Zeile, der Interpret in höchstens zwei. Was nicht passt, läuft durch, auf dem Display wie auf der Webseite. In Verlauf und Favoriten steht alles in einer Zeile mit „…“ und läuft erst beim Zeigen mit der Maus oder Antippen durch.
 - **Andere Schriften:** Zeichen, die das Display nicht kennt, malt der PC mit den Schriften von Windows und schickt sie als Bild. Am Board noch nicht getestet.
 - Hat der laufende Song kein Cover, tanzt auf dem Display an seiner Stelle ein großer Equalizer.
 - Gäste schalten die Cover im Menü der Seite an und aus.

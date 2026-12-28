@@ -67,7 +67,7 @@ Si el programa auxiliar ya está en marcha, **ciérralo** antes con el icono jun
 - **KEY largo o doble:** fondo negro, gris, blanco y vuelta pasando por gris. Sobre negro y gris, el código QR es blanco. Si un móvil antiguo no lo lee, usa el fondo blanco.
 - **BOOT largo o doble:** volver a alternar
 - **KEY corto:** idioma de la pantalla: inglés (normal), alemán o español
-- **Página web:** en inglés; en el menú se puede cambiar a alemán o español.
+- **Página web:** en inglés; en el menú se puede cambiar a alemán o español. En horizontal, a la izquierda están la canción actual, la pantalla y las favoritas; a la derecha, el historial. En vertical, la canción actual se queda arriba como una barra fina al desplazarse.
 
 ### Ajustes del programa auxiliar
 Un clic en el **icono de la playlist junto al reloj** abre el menú. El icono late en el mismo momento que C.F. REV en el DDJ-S1 mientras el programa trabaja, y se queda quieto mientras espera a Serato. Si no lo ves, está detrás de la flecha **^** y se puede arrastrar desde allí junto al reloj.
@@ -99,7 +99,7 @@ Los cambios se aplican enseguida; el programa se reinicia un momento para ello.
 - Si falta el artista o solo figura el nombre de un canal, el programa intenta leerlo del título.
 - **Remixes:** el DJ aparece junto al título y al artista. Si solo se encuentra el original, no se muestra portada, para que nunca salga una equivocada.
 - El título y el artista se comparan con Deezer y Apple Music y se toman de allí, junto con la portada. Mejor una coincidencia segura: título, artista y duración iguales. Si no, la más parecida cuyo título esté contenido en el tuyo. Si tampoco la hay, la canción aparece con tu título ya limpio y sin portada.
-- El título ocupa siempre una línea y el artista dos como máximo. Lo que no cabe se desplaza, tanto en la pantalla como en la página.
+- El título ocupa siempre una línea y el artista dos como máximo. Lo que no cabe se desplaza, tanto en la pantalla como en la página. En el historial y las favoritas todo va en una línea con «…», que se desplaza al señalarla con el ratón o tocarla.
 - **Otras escrituras:** los caracteres que la pantalla no conoce los dibuja el PC con las letras de Windows y los envía como imagen. Aún sin probar en la placa.
 - Si la canción que suena no tiene portada, en la pantalla baila en su lugar un ecualizador grande.
 - Los invitados activan o desactivan las portadas en el menú de la página.
