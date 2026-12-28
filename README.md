@@ -57,7 +57,7 @@ Läuft das Hilfsprogramm schon, es zuerst über das Symbol neben der Uhr **beend
 ## Bedienung
 - **Gäste:** QR-Code scannen und verbinden. Die Playlist öffnet sich von selbst, bei manchen Handys erst nach einem Tipp auf „Im Netzwerk anmelden“.
 - **Playlist öffnet sich nicht von selbst?** Im Browser `http://playlist.local/` oder `http://192.168.4.1/` eintippen, beides steht im Wechsel neben dem QR-Code.
-- **Favoriten:** Stern antippen. Das Board merkt sich die Favoriten je Handy, auch bis zum nächsten Abend. Dafür speichert es nur einen Fingerabdruck der WLAN-Kennung. Wechselt ein Handy seine private WLAN-Adresse, beginnt es von vorn. Als Datei oder E-Mail lassen sie sich mitnehmen, mit Links zu Spotify, YouTube Music, Apple Music, Deezer und Amazon Music. Die gleichen Links stehen als Logos bei jedem Song, dafür braucht das Handy Internet.
+- **Favoriten:** Stern antippen. Das Board merkt sich die Favoriten je Handy, auch bis zum nächsten Abend. Dafür speichert es nur einen Fingerabdruck der WLAN-Kennung. Wechselt ein Handy seine private WLAN-Adresse, beginnt es von vorn. Als Datei oder E-Mail lassen sie sich mitnehmen, mit Links zu Spotify, Deezer, Apple Music, YouTube Music und Amazon Music. Die gleichen Links stehen als Logos bei jedem Song, dafür braucht das Handy Internet.
 - **Zweiter Bildschirm:** Das Symbol unten rechts bei „Läuft gerade“ zeigt Cover, Titel, Fortschritt und Restzeit im Vollbild. Esc beendet es. Das iPhone kann das nicht.
 - **Startbildschirm:** Im Menü ☰ der Seite steht unter „Zum Startbildschirm“, wie das Symbol auf iPhone oder Android kommt. Es funktioniert nur im WLAN des Boards.
 - **BOOT kurz:** nächste Ansicht: automatisch im Wechsel, QR-Code mit Titel, Albumcover mit Titel, nur der Titel in groß mit Fortschritt und Restzeit
@@ -168,6 +168,6 @@ Nur für eigene Änderungen, sonst genügt der Installer. Nötig ist [Python](ht
 - Projektseite, Browser-Installation und Bauablauf: eigene Projekte `esp32-retro-clock` und `esp32-mini-cpu` (MIT), [ESP Web Tools](https://github.com/esphome/esp-web-tools) (Apache 2.0, `web/ewt/`)
 - Installer: [Python](https://www.python.org/) (PSF-Lizenz), [PyInstaller](https://pyinstaller.org/) (GPL mit Ausnahme für gebaute Programme), [Inno Setup](https://jrsoftware.org/isinfo.php)
 - Dieses Projekt: [MIT](LICENSE)
-- Serato, Pioneer DJ, AlphaTheta, Spotify, YouTube Music, Apple Music, Deezer und Amazon Music sind Marken ihrer Inhaber. Das Projekt ist mit keinem von ihnen verbunden.
+- Serato, Pioneer DJ, AlphaTheta, Spotify, Deezer, Apple Music, YouTube Music und Amazon Music sind Marken ihrer Inhaber. Das Projekt ist mit keinem von ihnen verbunden.
 
 Auftrag und Erkenntnisse: [`STARTAUFTRAG.md`](STARTAUFTRAG.md), Signale des Controllers: [`docs/DDJ-S1-Signale.md`](docs/DDJ-S1-Signale.md)

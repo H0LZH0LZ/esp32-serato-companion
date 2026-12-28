@@ -59,6 +59,8 @@ const check = (ok, what) => { if (!ok) { bad++; console.log('FEHLER: ' + what); 
       const list = p;
       await list.locator('#liste li').first().waitFor({ timeout: 8000 });
       check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), id + ' Demo zu breit');
+      const dienste = await p.evaluate(() => [...document.querySelectorAll('#jetzt .dienste a')].map(a => a.title).join());
+      check(dienste === 'Spotify,Deezer,Apple Music,YouTube Music,Amazon Music', id + ' Anbieter ' + dienste);
       const mitte = await p.evaluate(() => ['#jetzt .dienste svg', '#gross .weit'].map(q => { const b = document.querySelector(q).getBoundingClientRect(); return b.top + b.height / 2; }));
       check(Math.abs(mitte[0] - mitte[1]) < 1, id + ' Vollbild-Symbol nicht auf Höhe der Anbieter ' + mitte);
       const hoehen = () => p.evaluate(() => [...document.querySelectorAll('#jetzt,#liste li,#meineliste li')].map(e => Math.round(e.getBoundingClientRect().height)).join());

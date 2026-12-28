@@ -57,7 +57,7 @@ If the helper program is already running, first **quit** it with the icon next t
 ## Usage
 - **Guests:** scan the QR code and join. The playlist opens by itself, on some phones only after tapping "Sign in to network".
 - **Playlist does not open by itself?** Type `http://playlist.local/` or `http://192.168.4.1/` into the browser, both are shown in turn next to the QR code.
-- **Favorites:** tap the star. The board remembers the favorites per phone, also until the next evening. It stores only a fingerprint of the Wi-Fi identifier. If a phone changes its private Wi-Fi address, it starts afresh. They can be taken along as a file or e-mail, with links to Spotify, YouTube Music, Apple Music, Deezer and Amazon Music. The same links are shown as logos next to every track and need internet on the phone.
+- **Favorites:** tap the star. The board remembers the favorites per phone, also until the next evening. It stores only a fingerprint of the Wi-Fi identifier. If a phone changes its private Wi-Fi address, it starts afresh. They can be taken along as a file or e-mail, with links to Spotify, Deezer, Apple Music, YouTube Music and Amazon Music. The same links are shown as logos next to every track and need internet on the phone.
 - **Second screen:** The icon at the bottom right of “Now playing” shows cover, title, progress and time left in full screen. Esc ends it. Not available on the iPhone.
 - **Home screen:** the ☰ menu of the page explains under "Add to home screen" how to put the icon on an iPhone or Android phone. It only works on the board's Wi-Fi.
 - **BOOT, short press:** next view: changing automatically, QR code with title, album cover with title, only the title in large letters with progress and time left
@@ -168,6 +168,6 @@ Only for your own changes, otherwise the installer is enough. You need [Python](
 - Project page, browser installation and build: own projects `esp32-retro-clock` and `esp32-mini-cpu` (MIT), [ESP Web Tools](https://github.com/esphome/esp-web-tools) (Apache 2.0, `web/ewt/`)
 - Installer: [Python](https://www.python.org/) (PSF licence), [PyInstaller](https://pyinstaller.org/) (GPL with an exception for built programs), [Inno Setup](https://jrsoftware.org/isinfo.php)
 - This project: [MIT](LICENSE)
-- Serato, Pioneer DJ, AlphaTheta, Spotify, YouTube Music, Apple Music, Deezer and Amazon Music are trademarks of their owners. The project is not affiliated with any of them.
+- Serato, Pioneer DJ, AlphaTheta, Spotify, Deezer, Apple Music, YouTube Music and Amazon Music are trademarks of their owners. The project is not affiliated with any of them.
 
 Brief and findings (German): [`STARTAUFTRAG.md`](STARTAUFTRAG.md), controller signals (German): [`docs/DDJ-S1-Signale.md`](docs/DDJ-S1-Signale.md)
