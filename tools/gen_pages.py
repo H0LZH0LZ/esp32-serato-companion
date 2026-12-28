@@ -15,10 +15,13 @@ ROOT = Path(__file__).resolve().parent.parent
 NOTE = "ERZEUGT von tools/gen_pages.py, nicht von Hand ändern."
 
 BOARD = '''
-<div id="board"><div class="pcb"><canvas id="lcd" width="320" height="170" role="img" aria-label="Display"></canvas></div>
-<div class="keys"><button type="button" id="kBoot"><b>BOOT</b><span></span></button><button type="button" id="kKey"><b>KEY</b><span></span></button></div></div>
+<div id="board"><div class="pcb"><canvas id="lcd" width="320" height="170" role="img" aria-label="Display"></canvas>
+<button type="button" class="cap" data-key="key" tabindex="-1" aria-hidden="true" title="KEY"></button><button type="button" class="cap" data-key="boot" tabindex="-1" aria-hidden="true" title="BOOT"></button></div>
+<div class="keys"><button type="button" id="kBoot" data-key="boot"><b>BOOT</b><span></span></button><button type="button" id="kKey" data-key="key"><b>KEY</b><span></span></button></div></div>
 '''
 BOARD_CSS = '''
+/* Die gemalten Tasten des Boards lassen sich auch druecken */
+.cap{position:absolute;left:89.8%;top:5%;width:7.6%;height:20%;padding:0;border:0;border-radius:22%;background:transparent;cursor:pointer;touch-action:manipulation;-webkit-touch-callout:none} .cap[data-key=boot]{top:74%} .cap:hover{background:#fff3} .cap:active{background:#0005}
 /* Aufbau wie in den Demos der anderen Projekte */
 #board{max-width:680px;margin:0 auto;padding:16px 16px 0} #board .pcb{position:relative;margin:0 auto;background-color:transparent}
 .keys{display:flex;gap:10px;max-width:520px;margin:10px auto 0}

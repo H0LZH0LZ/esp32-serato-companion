@@ -50,7 +50,8 @@ Auftrag, Erkenntnisse und Reihenfolge stehen in [`STARTAUFTRAG.md`](STARTAUFTRAG
 - **Fußzeile der Playlist-Seite:** „© Christian Holz · Software unter MIT-Lizenz“ (Wunsch des Nutzers), Aussehen wie bei den anderen Projekten.
 - **E-Mail mit Favoriten:** Die Mail-App des Nutzers verschluckt Umbrüche und entschlüsselt Links doppelt (Bild vom 2026-12-28). Darum Trennlinien ohne Lücke, keine `&` und `%`, Links mit Bindestrichen (`mailtext` in `web/playlist.html`).
 - **Startbildschirm** (Wunsch des Nutzers): Menü der Playlist-Seite. Überschrift, Adresse und WLAN-Hinweis stehen immer da, darunter Android, iPhone, Computer in dieser Reihenfolge, jedes einzeln aufklappbar und anfangs zu. Von selbst installieren geht ohne https nicht. Kein Vollbild-Modus, dort scheitert auf dem iPhone das Speichern der Favoriten.
-- **Demo:** exakt die Seite des Boards, darüber nur Display und Tasten, sonst nichts (Wunsch des Nutzers).
+- **Demo:** exakt die Seite des Boards, darüber nur Display und Tasten, sonst nichts (Wunsch des Nutzers). Die Simulation (`tools/simulator.py`) sieht genauso aus und nutzt dieselben Bausteine aus `gen_pages.py`. Auch die gemalten Tasten am Board sind anklickbar.
+- **Playlist-Seite:** Logos der Anbieter grau, beim Überfahren in ihrer Farbe. Favoriten löschen über die Mülltonne neben dem Pfeil, mit Rückfrage. Browser-Symbol und Symbol neben der Uhr ohne Hintergrund (Wünsche des Nutzers, 2026-12-28).
 - `STARTAUFTRAG.md` gehört nicht auf die Projektseite (Wunsch des Nutzers).
 - **`playlist.local` ohne Nummerierung:** Jedes Board öffnet sein eigenes WLAN, darin gibt es nie ein zweites. `names.*` aus dem gemeinsamen Standard ist hier darum nicht nötig.
 - Ändern sich Bedienung oder Optionen: `web/project.html`, `docs/schnellstart/` (danach `node tools/make_schnellstart.js`) und alle drei README anpassen. Bilder: `python tests/test_display.py --bilder`, `node tests/test_web.js site --doku`, `python tools/make_board_images.py`.

@@ -18,15 +18,15 @@
     return real.apply(this, arguments);
   };
   /* Tasten wie am Board: lang ab 0,7 s oder Doppelklick, kurz erst nach 0,3 s ohne zweiten Druck */
-  [['kBoot', 'boot'], ['kKey', 'key']].forEach(function (k) {
-    var b = document.getElementById(k[0]), hold = 0, wait = 0, done = false;
-    b.addEventListener('pointerdown', function () { done = false; hold = setTimeout(function () { done = true; view.press(k[1], true); }, 700); });
+  document.querySelectorAll('[data-key]').forEach(function (b) {
+    var key = b.dataset.key, hold = 0, wait = 0, done = false;
+    b.addEventListener('pointerdown', function () { done = false; hold = setTimeout(function () { done = true; view.press(key, true); }, 700); });
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (e) { b.addEventListener(e, function () { clearTimeout(hold); }); });
     b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     b.addEventListener('click', function () {
       if (done) { done = false; return; }
-      if (wait) { clearTimeout(wait); wait = 0; view.press(k[1], true); return; }
-      wait = setTimeout(function () { wait = 0; view.press(k[1], false); }, 300);
+      if (wait) { clearTimeout(wait); wait = 0; view.press(key, true); return; }
+      wait = setTimeout(function () { wait = 0; view.press(key, false); }, 300);
     });
   });
   var TEXT = { de: ['kurz: Ansicht · lang: im Wechsel', 'kurz: Sprache · lang: Hintergrund'], en: ['short: view · long: rotate views', 'short: language · long: background'],

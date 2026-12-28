@@ -5,7 +5,7 @@
   laptop/symbole/0.ico bis 4.ico  Symbol neben der Uhr, durchsichtig, von schwach bis kräftig: So pulsiert es.
   laptop/symbole/hell-0.ico ...   dasselbe in Dunkel, für eine helle Taskleiste
   web/icon.png                    Startbildschirm am Handy
-Im Browser-Tab steht dasselbe Zeichen als SVG, siehe web/playlist.html und web/project.html.
+Im Browser-Tab steht dasselbe Zeichen als SVG, durchsichtig und je nach Windows hell oder dunkel, siehe web/playlist.html und web/project.html.
 """
 from pathlib import Path
 
