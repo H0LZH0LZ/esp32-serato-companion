@@ -100,7 +100,7 @@ footer{text-align:center;font-size:12px;color:var(--mute);opacity:.7;padding:8px
 /* Querformat: links der laufende Song mit Display und Favoriten, rechts nur der Verlauf. Beide Seiten rollen fuer sich, der Song bleibt oben stehen */
 @media(min-width:1000px),(min-width:700px) and (orientation:landscape){
 #jetzt{--t:clamp(1.5rem,2.7vw,4.5rem);--i:clamp(1.1rem,2vw,3rem)} #mini{display:none} body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden} main{flex:1;min-height:0;width:100%;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);padding-top:0;padding-bottom:0}
-main>div{overflow-y:auto;padding:clamp(16px,2vw,32px) 6px 12px 0;scrollbar-width:thin;scrollbar-color:var(--line) transparent;overscroll-behavior:contain}}
+main>div{overflow-y:auto;scrollbar-gutter:stable;padding:clamp(16px,2vw,32px) 6px 12px 0;scrollbar-width:thin;scrollbar-color:var(--line) transparent;overscroll-behavior:contain}}
 @media(min-width:1000px) and (min-height:640px){#jetzt{position:sticky;top:0;z-index:1;box-shadow:0 -40px 0 var(--bg),0 14px 0 var(--bg)}}
 .nix{display:block;width:56px;height:56px;color:var(--mute);opacity:.6} #jetzt .nix{float:right;width:clamp(96px,14vw,280px);height:auto;margin:0 0 8px 16px}
 </style></head><body>

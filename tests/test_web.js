@@ -113,6 +113,10 @@ const check = (ok, what) => { if (!ok) { bad++; console.log('FEHLER: ' + what); 
         await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(500);
         check(await p.evaluate(() => !$('mini').classList.contains('da')), id + ' Leiste bleibt oben stehen');
       }
+      if (size === 'pc') check(await p.evaluate(() => {        // die Scrollleiste darf beim Aufklappen nichts verschieben
+        return [['display', 'jetzt'], ['verlauf', 'verlauf']].every(([wer, breit]) => {
+          const d = $(wer), war = d.open, r = [false, true].map(auf => { d.open = auf; return $(breit).getBoundingClientRect().width; });
+          d.open = war; return r[0] === r[1]; }); }), id + ' Scrollleiste verschiebt eine Spalte');
       if (size === 'pc') check(await p.evaluate(() => document.documentElement.scrollHeight <= innerHeight && ['links', 'verlauf'].every(i => getComputedStyle(i === 'links' ? $(i) : $(i).parentNode).overflowY === 'auto')), id + ' Spalten rollen nicht getrennt');
       await p.click('#display summary'); await p.waitForFunction(() => brett, null, { timeout: 8000 }); await p.waitForTimeout(900);
       const views = [await pixels(p)];

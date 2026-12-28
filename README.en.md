@@ -70,7 +70,7 @@ If the helper program is already running, first **quit** it with the icon next t
 - **Web page:** English, can be switched to German or Spanish in the menu. In landscape the current song, the display and the favorites are on the left, the history on the right. In portrait the current song stays at the top as a slim bar while scrolling.
 
 ### Settings of the helper program
-Click the **playlist icon next to the clock** to open the menu. The icon pulses at the same moment as C.F. REV on the DDJ-S1 as long as the program is working, and stands still while it waits for Serato. If you cannot see it, it is behind the arrow **^** and can be dragged from there next to the clock.
+Click the **playlist icon next to the clock** to open the menu. The icon pulses at the same moment as C.F. REV on the DDJ-S1 as long as the program is working, and stands still in grey with a pause sign while it waits for Serato. If you cannot see it, it is behind the arrow **^** and can be dragged from there next to the clock.
 
 | Menu item | Choice | Default |
 |---|---|---|

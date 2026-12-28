@@ -1,6 +1,7 @@
 """Symbol neben der Uhr mit Menue (Aufbau nach dem Vorbild des eigenen Projekts Clippy). Nur Windows, nur Bordmittel.
 
-Laeuft im Waechter in einem eigenen Faden. Das Symbol pulsiert, solange das Programm arbeitet, im selben Moment wie C.F. REV."""
+Laeuft im Waechter in einem eigenen Faden. Das Symbol pulsiert, solange das Programm arbeitet, im selben Moment wie C.F. REV.
+Wartet es auf Serato, steht es grau und mit Pausezeichen still."""
 import ctypes
 import os
 import sys
@@ -14,7 +15,7 @@ from takt import Takt
 
 KLASSE = "SeratoCompanionTaskleiste"
 STUFEN = 5                                      # Symbole von schwach bis kraeftig, laptop/symbole/, fuer helle Taskleisten hell-*
-RUHE = 2                                        # ohne Serato: mittlere Helligkeit, still
+RUHE = STUFEN                                   # ohne Serato: eigenes Symbol, grau mit Pausezeichen (Wunsch des Nutzers)
 WM_DESTROY, WM_CLOSE, WM_COMMAND, WM_TIMER, WM_NULL, WM_SYMBOL = 2, 0x10, 0x111, 0x113, 0, 0x8001
 LRESULT = ctypes.c_ssize_t
 
@@ -104,7 +105,7 @@ class Taskleiste:
             self.u.RegisterClassW(ctypes.byref(self.klasse))
             breite, hoehe = self.u.GetSystemMetrics(49), self.u.GetSystemMetrics(50)
             ordner = os.path.join(orte.beigaben(), "symbole")
-            self.saetze = [[self.u.LoadImageW(None, os.path.join(ordner, f"{vorn}{i}.ico"), 1, breite, hoehe, 0x10) for i in range(STUFEN)]
+            self.saetze = [[self.u.LoadImageW(None, os.path.join(ordner, f"{vorn}{i}.ico"), 1, breite, hoehe, 0x10) for i in (*range(STUFEN), "wartet")]
                            for vorn in ("", "hell-")]
             self.symbole = self.saetze[helle_leiste()]
             self.neu_da = self.u.RegisterWindowMessageW("TaskbarCreated")

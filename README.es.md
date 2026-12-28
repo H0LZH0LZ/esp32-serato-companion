@@ -70,7 +70,7 @@ Si el programa auxiliar ya está en marcha, **ciérralo** antes con el icono jun
 - **Página web:** en inglés; en el menú se puede cambiar a alemán o español. En horizontal, a la izquierda están la canción actual, la pantalla y las favoritas; a la derecha, el historial. En vertical, la canción actual se queda arriba como una barra fina al desplazarse.
 
 ### Ajustes del programa auxiliar
-Un clic en el **icono de la playlist junto al reloj** abre el menú. El icono late en el mismo momento que C.F. REV en el DDJ-S1 mientras el programa trabaja, y se queda quieto mientras espera a Serato. Si no lo ves, está detrás de la flecha **^** y se puede arrastrar desde allí junto al reloj.
+Un clic en el **icono de la playlist junto al reloj** abre el menú. El icono late en el mismo momento que C.F. REV en el DDJ-S1 mientras el programa trabaja, y se queda quieto, gris y con un signo de pausa, mientras espera a Serato. Si no lo ves, está detrás de la flecha **^** y se puede arrastrar desde allí junto al reloj.
 
 | Punto del menú | Elección | Normal |
 |---|---|---|

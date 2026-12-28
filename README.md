@@ -70,7 +70,7 @@ Läuft das Hilfsprogramm schon, es zuerst über das Symbol neben der Uhr **beend
 - **Webseite:** Englisch, im Menü auf Deutsch oder Spanisch umschaltbar. Im Querformat stehen links der laufende Song, Display und Favoriten, rechts der Verlauf. Im Hochformat bleibt der laufende Song beim Scrollen als schmale Leiste oben stehen.
 
 ### Einstellungen des Hilfsprogramms
-Ein Klick auf das **Playlist-Symbol neben der Uhr** öffnet das Menü. Das Symbol pulsiert im selben Moment wie C.F. REV am DDJ-S1, solange das Programm arbeitet, und steht still, solange es auf Serato wartet. Ist es nicht zu sehen, liegt es hinter dem Pfeil **^** und lässt sich von dort neben die Uhr ziehen.
+Ein Klick auf das **Playlist-Symbol neben der Uhr** öffnet das Menü. Das Symbol pulsiert im selben Moment wie C.F. REV am DDJ-S1, solange das Programm arbeitet, und steht grau mit einem Pausezeichen still, solange es auf Serato wartet. Ist es nicht zu sehen, liegt es hinter dem Pfeil **^** und lässt sich von dort neben die Uhr ziehen.
 
 | Menüpunkt | Auswahl | Standard |
 |---|---|---|

@@ -758,6 +758,8 @@ class InstalliertTest(unittest.TestCase):
             s = taskleiste.Taskleiste(lambda: "aktiv", getan.append, lambda: neu.append(1), lambda: ["COM3"], lambda e: "de")
             self.assertTrue(s.bereit.wait(10), os.listdir(ordner))
             self.assertTrue(s.h and all(s.saetze[0] + s.saetze[1]), s.saetze)
+            self.assertEqual({len(x) for x in s.saetze}, {taskleiste.RUHE + 1})     # das letzte: wartet auf Serato
+            self.assertEqual((taskleiste.stufe_weiter(taskleiste.RUHE, False), taskleiste.stufe_weiter(taskleiste.RUHE, True)), (4, 4))
             unten = taskleiste.w.POINT(s.u.GetSystemMetrics(0) - 5, s.u.GetSystemMetrics(1) - 5)     # Klick in der Taskleiste
             m = taskleiste.Monitor(cbSize=ctypes.sizeof(taskleiste.Monitor))
             s.u.GetMonitorInfoW(s.u.MonitorFromPoint(unten, 2), ctypes.byref(m))
