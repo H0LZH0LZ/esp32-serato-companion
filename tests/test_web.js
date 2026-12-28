@@ -92,9 +92,9 @@ const check = (ok, what) => { if (!ok) { bad++; console.log('FEHLER: ' + what); 
       const weg = await p.evaluate(async () => {               // ohne Verbindung: Platzhalter, Hinweis links, letzter Song im Verlauf; danach wieder normal
         const echt = window.fetch, titel = $('titel').textContent, n = daten.gespielt.length, r = [];
         window.fetch = () => Promise.reject(1); await laden(); r.push($('titel').textContent === titel && $('weg').hidden);
-        await laden(); r.push($('titel').textContent.startsWith('Lorem Ipsum') && !$('weg').hidden && $('links').contains($('weg')));
+        await laden(); r.push($('titel').textContent.startsWith('Lorem Ipsum') && !$('weg').hidden && $('links').contains($('weg')) && $('tabbild').href === TABPAUSE);
         r.push(daten.gespielt.length === n + 1 && document.querySelector('#liste b').textContent === titel, $('titelstern').children.length === 0);
-        window.fetch = echt; await laden(); r.push($('titel').textContent === titel && $('weg').hidden && daten.gespielt.length === n); return r.join(); });
+        window.fetch = echt; await laden(); r.push($('titel').textContent === titel && $('weg').hidden && daten.gespielt.length === n && $('tabbild').href === TAB); return r.join(); });
       check(weg === 'true,true,true,true,true', id + ' ohne Verbindung ' + weg);
       const ende = await p.evaluate(async () => {              // Blinken kurz vor dem Ende, danach wieder ruhig
         const da = () => { endeNah(); return $('jetzt').classList.contains('ende'); }, r = [];

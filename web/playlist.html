@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cstyle%3Eg{fill:%23111}@media(prefers-color-scheme:dark){g{fill:%23fff}}%3C/style%3E%3Cg%3E%3Crect y='2.2' width='32' height='4.6' rx='1.8'/%3E%3Crect y='13.7' width='16' height='4.6' rx='1.8'/%3E%3Crect y='25.2' width='16' height='4.6' rx='1.8'/%3E%3Cpath d='M20 12.4L32 21.1L20 29.8z'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" id="tabbild" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cstyle%3Eg{fill:%23111}@media(prefers-color-scheme:dark){g{fill:%23fff}}%3C/style%3E%3Cg%3E%3Crect y='2.2' width='32' height='4.6' rx='1.8'/%3E%3Crect y='13.7' width='16' height='4.6' rx='1.8'/%3E%3Crect y='25.2' width='16' height='4.6' rx='1.8'/%3E%3Cpath d='M20 12.4L32 21.1L20 29.8z'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="playlist.webmanifest"><meta name="apple-mobile-web-app-title" content="Playlist"><title>Live DJ Set</title>
 <style>
 /* Farben: Grautoene von Serato DJ Pro (dunkel abgelesen, hell davon abgeleitet), Akzent weiss, im hellen Modus schwarz. Aufbau wie bei den anderen ESP32-Projekten. */
@@ -278,21 +278,25 @@ $('datei').onclick=()=>{              // eigene kleine Seite: laesst sich spaete
   b.append(el('h1','',t('meine')),el('p','',d.toLocaleString(lang,{dateStyle:'long',timeStyle:'short'})),l);meine.forEach(s=>{const li=el('li','',zeile(s));li.append(el('br'));l.append(links(s,li))});
   const a=el('a');a.href=URL.createObjectURL(new Blob(['<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width">'+stil.outerHTML+b.outerHTML],{type:'text/html'}));
   a.download=t('dateiname')+'-'+stempel+'.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)};
+/* Symbol im Browser-Tab wie neben der Uhr: ohne Verbindung oder ohne Serato grau und mit Pausezeichen */
+const TAB=$('tabbild').href,TABPAUSE=TAB.replace(/%3Cstyle.*?style%3E/,'%3Cstyle%3Eg{fill:%23888}%3C/style%3E').replace(/%3Cpath.*?\/%3E/,"%3Cpath d='M20 13.7h4.4v16.1H20zM27.6 13.7H32v16.1h-4.4z'/%3E");
+function tabbild(){const ort=$('weg').hidden&&$('wartet').hidden?TAB:TABPAUSE;if($('tabbild').href!==ort)$('tabbild').href=ort}
 let fehlversuche=0;
 async function laden(){
   try{
     const c=new AbortController(), w=setTimeout(()=>c.abort(),8000);
     const r=await fetch('api/liste',{cache:'no-store',signal:c.signal});
     if(!r.ok) throw 0;
-    const text=await r.text(); clearTimeout(w); $('weg').hidden=true;fehlversuche=0;$('wartet').hidden=!JSON.parse(text).ruht;
+    const text=await r.text(); clearTimeout(w); $('weg').hidden=true;fehlversuche=0;$('wartet').hidden=!JSON.parse(text).ruht;tabbild();
     if(text!==alt){alt=text;daten=JSON.parse(text);zeichne()}
   }catch(e){                          // ein einzelner Aussetzer im WLAN zaehlt noch nicht
     if(++fehlversuche<2&&daten)return;
-    $('weg').hidden=false;$('wartet').hidden=true;alt='';
+    $('weg').hidden=false;$('wartet').hidden=true;alt='';tabbild();
     if(!daten)zeichne();
     else if(!daten.getrennt){const s=daten.laufend,g=daten.gespielt;daten={...daten,laufend:null,getrennt:true,gespielt:s?[s,...g]:g};zeichne()}}      // der letzte Song rutscht in den Verlauf
 }
-async function immer(){if(!document.hidden)await laden();setTimeout(immer,4000)}
+const AMPC=['127.0.0.1','localhost'].includes(location.hostname);           // dort auch im Hintergrund, damit das Symbol im Tab stimmt
+async function immer(){if(!document.hidden||AMPC)await laden();setTimeout(immer,4000)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)laden()});
 // Anleitung fuer den Startbildschirm. Von selbst geht es nicht, das erlauben Handys nur bei https
 {const pc=['127.0.0.1','localhost'].includes(location.hostname)&&location.pathname==='/',ort=pc||location.hostname==='192.168.4.1'?'http://playlist.local/':location.origin+location.pathname;    // vom PC aus erreicht kein Handy die Seite, nur ueber das Board
