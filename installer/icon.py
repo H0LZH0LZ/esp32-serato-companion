@@ -31,17 +31,17 @@ def male(n, hell=1.0, ecken=.19):
 
 
 def taskleiste(n, stufe, helle_leiste=False):
-    """Ohne Hintergrund und bis an den Rand, sonst wirkt es neben den Symbolen von Windows klein. stufe 0 bis 1."""
+    """Ohne Hintergrund, etwa so groß und so kräftig wie das WLAN-Zeichen von Windows (Wunsch des Nutzers). stufe 0 bis 1."""
     s = Image.new("RGBA", (n * FEIN, n * FEIN))
     d = ImageDraw.Draw(s)
     farbe = (round(165 - 140 * stufe if helle_leiste else 100 + 155 * stufe),) * 3 + (255,)
-    dick, schritt = max(2, round(.14 * n)), round(.36 * n)
-    oben = (n - 2 * schritt - dick) // 2
-    for i, breit in enumerate((n, round(.5 * n), round(.5 * n))):
+    dick, schritt, rand = max(2, round(.11 * n)), round(.3 * n), max(1, round(.05 * n))
+    oben, b = (n - 2 * schritt - dick) // 2, n - 2 * rand
+    for i, breit in enumerate((b, round(.5 * b), round(.5 * b))):
         y = oben + i * schritt
-        d.rounded_rectangle((0, y * FEIN, breit * FEIN - 1, (y + dick) * FEIN - 1), .4 * dick * FEIN, fill=farbe)
-    x, y0, y1 = round(.62 * n), oben + schritt - round(.04 * n), oben + 2 * schritt + dick
-    d.polygon([(x * FEIN, y0 * FEIN), (n * FEIN - 1, (y0 + y1) / 2 * FEIN), (x * FEIN, y1 * FEIN)], fill=farbe)
+        d.rounded_rectangle((rand * FEIN, y * FEIN, (rand + breit) * FEIN - 1, (y + dick) * FEIN - 1), .4 * dick * FEIN, fill=farbe)
+    x, y0, y1 = rand + round(.62 * b), oben + schritt - round(.04 * n), oben + 2 * schritt + dick
+    d.polygon([(x * FEIN, y0 * FEIN), ((n - rand) * FEIN - 1, (y0 + y1) / 2 * FEIN), (x * FEIN, y1 * FEIN)], fill=farbe)
     return s.resize((n, n), Image.LANCZOS)
 
 
