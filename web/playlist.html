@@ -48,7 +48,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(16px,3vw,40px);p
 #marke span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} /* nur fuer Vorleseprogramme, der Equalizer sagt alles */
 #marke .eq{display:flex;height:1.3em;gap:3px;margin:0} #marke .eq b{width:4px}
 #marke{color:var(--mute);font-weight:600;font-size:clamp(.95rem,1.4vw,1.6rem)}
-#kopfzeile{font-size:clamp(1.75rem,5vw,6rem)} #titel{font-weight:400;line-height:1.1;margin:.25em 0!important;width:max-content;white-space:nowrap}
+#kopfzeile{font-size:clamp(1.75rem,5vw,6rem)} #titel{font-weight:800;line-height:1.1;margin:.25em 0!important;width:max-content;white-space:nowrap}
 /* wie auf dem Display: Titel in einer Zeile, Interpret in hoechstens zwei; was nicht passt, laeuft durch (laufen) */
 #titelbox,#wer{min-width:0;overflow:hidden} #interpret.eine{width:max-content;white-space:nowrap} [data-lauf]::after{content:attr(data-lauf);margin-inline-start:var(--luecke)}
 /* in den Listen eine Zeile mit "…"; laeuft erst beim Zeigen oder Antippen durch (zeigen), sonst waere es zu unruhig */
@@ -87,7 +87,7 @@ footer{text-align:center;font-size:12px;color:var(--mute);opacity:.7;padding:8px
 @media(prefers-reduced-motion:reduce){.ende,.ende *{animation:none!important}}
 /* Handy: Ist das Feld oben hinausgerollt, bleibt der laufende Song als schmale Leiste stehen. Antippen fuehrt nach oben */
 #mini{position:fixed;left:0;right:0;top:63px;z-index:4;display:flex;align-items:center;gap:12px;height:56px;padding:0 16px;border:0;border-bottom:1px solid var(--line);border-left:6px solid var(--acc);background:var(--card);color:var(--fg);font:inherit;text-align:left;cursor:pointer;transform:translateY(-120%);visibility:hidden;transition:transform .2s,visibility .2s}
-#mini.da{transform:none;visibility:visible} #mini .eq{flex:none;height:22px;gap:3px;margin:0} #mini .eq b{width:4px} #mini span{min-width:0;line-height:1.25} #mini span b,#mini span i{display:block;font-weight:400;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-style:normal;unicode-bidi:plaintext;text-align:left} #mini span i{font-size:14px;color:var(--mute)}
+#mini.da{transform:none;visibility:visible} #mini .eq{flex:none;height:22px;gap:3px;margin:0} #mini .eq b{width:4px} #mini span{min-width:0;line-height:1.25} #mini span b,#mini span i{display:block;font-weight:400;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-style:normal;unicode-bidi:plaintext;text-align:left} #mini span b{font-weight:700} #mini span i{font-size:14px;color:var(--mute)}
 @media(prefers-reduced-motion:reduce){#mini{transition:none}}
 /* Querformat: links der laufende Song mit Display und Favoriten, rechts nur der Verlauf. Beide Seiten rollen fuer sich, der Song bleibt oben stehen */
 @media(min-width:1000px),(min-width:700px) and (orientation:landscape){
