@@ -89,6 +89,12 @@ const check = (ok, what) => { if (!ok) { bad++; console.log('FEHLER: ' + what); 
       check(await p.evaluate(() => !$('display').open && !brettKommt && $('display').compareDocumentPosition($('meine')) === 4), id + ' Display nicht eingeklappt über den Favoriten');
       const spalten = await p.evaluate(() => { const x = i => Math.round($(i).getBoundingClientRect().left); return [x('display') === x('links'), x('verlauf') > x('links') + 200, $('links').contains($('meine')), $('links').contains($('verlauf')), Math.abs($('links').offsetWidth - $('verlauf').offsetWidth) < 2].join(); });
       check(spalten === `true,${size === 'pc'},true,false,true`, id + ' Spalten ' + spalten);
+      if (size === 'handy') {
+        await p.evaluate(() => scrollTo(0, 9999)); await p.waitForTimeout(500);
+        check(await p.evaluate(() => $('mini').classList.contains('da') && $('mini').textContent.startsWith($('titel').textContent)), id + ' Leiste mit dem laufenden Song fehlt');
+        await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(500);
+        check(await p.evaluate(() => !$('mini').classList.contains('da')), id + ' Leiste bleibt oben stehen');
+      }
       if (size === 'pc') check(await p.evaluate(() => document.documentElement.scrollHeight <= innerHeight && ['links', 'verlauf'].every(i => getComputedStyle(i === 'links' ? $(i) : $(i).parentNode).overflowY === 'auto')), id + ' Spalten rollen nicht getrennt');
       await p.click('#display summary'); await p.waitForFunction(() => brett, null, { timeout: 8000 }); await p.waitForTimeout(900);
       const views = [await pixels(p)];
