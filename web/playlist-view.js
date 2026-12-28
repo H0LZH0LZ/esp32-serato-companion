@@ -6,6 +6,7 @@
   var SONGS = [['Die Testpiloten', 'Nullpunkt'], ['Lina Beispiel', 'Sommer im Konjunktiv'], ['Muster & Söhne', 'Größer als Übermut'],
     ['The Placeholders', 'Lorem Ipsum (Extended Club Mix)'], ['DJ Dummy', 'Null Eins Null'], ['Orquesta Ficticia', 'Canción de Prueba'],
     ['Mockingbirds', 'Fake It Slow'], ['Lina Beispiel', 'Zweite Näherung'], ['The Placeholders', 'Your Text Here'], ['Variable X', 'Unbekannte Größe']];
+  var BARE = 6;                                   // dieser Song hat kein Cover, dann tanzt auf dem Display der Equalizer
   var LENGTH = 230000, table = [];
   for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) { c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; } table[n] = c >>> 0; }
   function crc(b) { var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) { c = table[(c ^ b[i]) & 255] ^ (c >>> 8); } return ((c ^ 0xFFFFFFFF) >>> 0).toString(16).padStart(8, '0'); }
@@ -28,7 +29,7 @@
     }
     function song(i) {
       var s = SONGS[i % SONGS.length], t = new Date(since - (number - i) * LENGTH);
-      return { zeit: String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0'), interpret: s[0], titel: s[1], cover: id(i) };
+      return { zeit: String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0'), interpret: s[0], titel: s[1], cover: i % SONGS.length === BARE ? '' : id(i) };
     }
     function alive() {
       if (!cable) { return; }
@@ -45,7 +46,7 @@
     }
     function sendCover(i) {
       var name = id(i);
-      if (sent[name]) { return Promise.resolve(); }
+      if (sent[name] || i % SONGS.length === BARE) { return Promise.resolve(); }
       return fetch((o.base || '') + 'cover/' + name + '.jpg').then(function (r) { if (!r.ok) { throw 0; } return r.arrayBuffer(); }).then(function (a) {
         var b = new Uint8Array(a);
         sent[name] = 1;

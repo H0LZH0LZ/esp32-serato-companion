@@ -35,7 +35,7 @@ El PC debe sobre todo poner música: de la página, la wifi y la imagen se encar
 
 ## Hardware
 - **Pantalla:** LILYGO T-Display-S3 con LCD de 1,9" (no AMOLED, Pro ni Long) y un cable de datos USB-C al PC
-- **Programa auxiliar:** Windows, Serato DJ Pro 4 o posterior, Python 3.12 o posterior. El aviso y la luz de reposo necesitan un Pioneer DDJ-S1; la playlist, no.
+- **Programa auxiliar:** Windows, Serato DJ Pro 4 o posterior. El aviso y la luz de reposo necesitan un Pioneer DDJ-S1; la playlist, no.
 
 ## Instalación
 ### Pantalla
@@ -45,14 +45,26 @@ Cierra antes el programa auxiliar si está en marcha; si no, el puerto está ocu
 - **PlatformIO:** `pio run -t upload`
 
 ### Programa auxiliar (Windows)
+1. Descarga y ejecuta **[SeratoCompanion-Setup.exe](https://h0lzh0lz.github.io/esp32-serato-companion/windows/SeratoCompanion-Setup.exe)**. No hacen falta Python ni permisos de administrador.
+2. Si Windows avisa «Windows protegió su PC»: **Más información** → **Ejecutar de todas formas**. El aviso aparece porque el instalador no está firmado digitalmente. GitHub lo compila a la vista de todos a partir de este código.
+3. Conecta la placa por USB y abre Serato. Todo lo demás ocurre solo, también tras desconectarla o instalar firmware nuevo.
+
+- **Menú Inicio → Serato Companion:** iniciar la luz de reposo, opciones, cerrar. Las opciones se aplican la próxima vez que arranque Serato.
+- **Actualizar:** ejecuta el instalador nuevo encima; se conservan títulos, portadas y opciones.
+- **Quitar:** en la configuración de Windows, en Aplicaciones. Tus datos y el registro están en `%LOCALAPPDATA%\Serato Companion`.
+- **¿Lo usabas con Python?** Desactiva primero su arranque automático (ver abajo).
+
+#### Con Python, para tus propios cambios
 1. Instala [Python](https://www.python.org/downloads/windows/) 3.12 o posterior; no hacen falta más paquetes
 2. Descarga el [proyecto como ZIP](https://github.com/H0LZH0LZ/esp32-serato-companion/archive/refs/heads/main.zip) y descomprímelo en una carpeta fija
 3. Conecta la placa por USB y haz doble clic en `laptop/start.bat`. El programa la encuentra solo, también tras desconectarla o instalar firmware nuevo.
 
-### Arranque automático
+##### Arranque automático con Python
 - **Activar:** clic derecho en `laptop/autostart.ps1`, «Ejecutar con PowerShell». Un vigilante invisible arranca entonces con Windows, abre el programa en cuanto Serato está en marcha y lo cierra con Serato.
 - **Desactivar:** `powershell -ExecutionPolicy Bypass -File laptop/autostart.ps1 -Aus`
 - Los mensajes están en `privat/protokoll.txt`. No se puede iniciar dos veces; `start.bat` solo avisa entonces de que ya está en marcha.
+
+Con el instalador, escribe las opciones de esta guía (por ejemplo `--warnung 0`) en el menú Inicio, en **Opciones**; con Python, añádelas a `laptop/start.bat`.
 
 ## Uso
 - **Invitados:** escanear el código QR y conectarse. La playlist se abre sola; en algunos móviles, solo tras tocar «Iniciar sesión en la red».
@@ -75,6 +87,7 @@ Cierra antes el programa auxiliar si está en marcha; si no, el puerto está ocu
 ## Títulos y portadas
 - Desaparecen tus propios comentarios, como «- schnell», y restos como «(Letra)» o «- Topic».
 - El título y el artista se comparan con Deezer y Apple Music y se toman de allí, junto con la portada. Mejor una coincidencia segura: título, artista y duración iguales. Si no, la más parecida cuyo título esté contenido en el tuyo. Si tampoco la hay, la canción aparece con tu título ya limpio y sin portada.
+- Si la canción que suena no tiene portada, en la pantalla baila en su lugar un ecualizador grande.
 - Los invitados activan o desactivan las portadas en el menú de la página.
 - A la búsqueda solo se envían título y artista. Los resultados se guardan en `privat/` y cada canción se busca una sola vez.
 - Totalmente sin internet: `laptop/start.bat --ohne-internet`
@@ -121,7 +134,7 @@ Cierra antes el programa auxiliar si está en marcha; si no, el puerto está ocu
 | Problema | Solución |
 |---|---|
 | No aparece ningún puerto | Mantén BOOT, toca RST, suelta BOOT. Si no, prueba otro cable USB: algunos solo cargan. |
-| La pantalla no muestra ninguna canción | ¿Está en marcha `laptop/start.bat`? Los mensajes están en su ventana o en `privat/protokoll.txt`. |
+| La pantalla no muestra ninguna canción | ¿Está en marcha el programa auxiliar? Los mensajes están en `%LOCALAPPDATA%\Serato Companion\protokoll.txt`; con Python, en `privat/protokoll.txt`. |
 | El móvil no lee el código QR | Mantén pulsado KEY hasta que el fondo sea blanco |
 | La playlist no se abre | Desactiva un momento los datos móviles y escribe `http://192.168.4.1/` |
 | No hay aviso de final de canción | Muestra Serato con dos decks en la vista «Horizontal» |
@@ -130,6 +143,7 @@ Cierra antes el programa auxiliar si está en marcha; si no, el puerto está ocu
 - Pruebas sin placa y sin Serato: `bash tests/run.sh`; en Windows, además, `python laptop/tests/test_trackende.py`
 - Página del proyecto y demo: `pip install platformio==6.1.18 ziglang==0.15.2`, después `bash tools/build_web.sh` (`NO_FIRMWARE=1` omite el firmware) y `node tests/test_web.js site`
 - Tras cambios en `web/playlist.html` o en el nombre de la wifi: `python tools/make_assets.py`
+- Instalador para Windows: `pip install pyinstaller==6.22.3`, [Inno Setup 6](https://jrsoftware.org/isinfo.php) y después `installer/bauen.ps1`
 - GitHub Actions comprueba y compila en cada push a `main` y publica la página del proyecto.
 
 ## Origen y licencias
@@ -139,6 +153,7 @@ Cierra antes el programa auxiliar si está en marcha; si no, el puerto está ocu
 - Títulos y portadas: búsqueda de Deezer y Apple (iTunes). Las portadas pertenecen a los titulares de sus derechos y no están en el repositorio.
 - **Apple permite usar las portadas de su búsqueda solo para promocionar contenido de su tienda.** Antes de un evento público, comprueba tú mismo si puedes mostrarlas, o arranca con `--ohne-internet`.
 - Página del proyecto, instalación en el navegador y compilación: proyectos propios `esp32-retro-clock` y `esp32-mini-cpu` (MIT), [ESP Web Tools](https://github.com/esphome/esp-web-tools) (Apache 2.0, `web/ewt/`)
+- Instalador: [Python](https://www.python.org/) (licencia PSF), [PyInstaller](https://pyinstaller.org/) (GPL con excepción para programas compilados), [Inno Setup](https://jrsoftware.org/isinfo.php)
 - Este proyecto: [MIT](LICENSE)
 - Serato, Pioneer DJ, AlphaTheta, Spotify, YouTube Music, Apple Music, Deezer y Amazon Music son marcas de sus propietarios. El proyecto no tiene relación con ninguno de ellos.
 

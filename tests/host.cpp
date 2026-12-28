@@ -107,10 +107,9 @@ int main(int argc, char** argv) {
   if (argc == 2 && !strcmp(argv[1], "cover")) {        // wird ein Cover in der Liste erkannt?
     sc::Playlist p;
     p.now = "{\"titel\":\"a\\\",\\\"cover\\\":\\\"x\",\"cover\":\"\"}";
-    p.played = "[{\"titel\":\"b\",\"cover\":\"\"}]";
-    const bool none = p.anyCover();
-    p.played = "[{\"titel\":\"b\",\"cover\":\"\"},{\"titel\":\"c\",\"cover\":\"0123abcd\"}]";
-    printf(!none && p.anyCover() && p.cover().empty() ? "gut\n" : "schlecht\n");
+    const bool none = p.cover().empty();
+    p.now = "{\"titel\":\"c\",\"cover\":\"0123abcd\"}";
+    printf(none && p.cover() == "0123abcd" ? "gut\n" : "schlecht\n");
     return 0;
   }
   if (argc == 2 && !strcmp(argv[1], "uhr")) {          // Zeitangabe vom PC, auch ueber den Ueberlauf von millis()

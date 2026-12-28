@@ -63,7 +63,6 @@ EXPORT(frame) const uint32_t* frame_(double at) {
       if (c.first == id && sc::decodeCover(reinterpret_cast<const uint8_t*>(c.second.data()), c.second.size(), pixels)) shown = id;
   }
   view.cover = shown.empty() ? nullptr : pixels;
-  view.covers = feed.list().anyCover();
   if (!live || !feed.time(now, view.at, view.length)) view.length = 0;
   view.turn(now, ADDRESS_MS, ADDRESS_MAX_MS, motion);
   motion = sc::draw(picture, view);

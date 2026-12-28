@@ -35,7 +35,7 @@ The PC should mainly play music: the board does the web page, the Wi-Fi and the 
 
 ## Hardware
 - **Display:** LILYGO T-Display-S3 with the 1.9" LCD (not AMOLED, Pro or Long) and a USB-C data cable to the PC
-- **Helper program:** Windows, Serato DJ Pro 4 or later, Python 3.12 or later. Warning and standby light need a Pioneer DDJ-S1, the playlist does not.
+- **Helper program:** Windows, Serato DJ Pro 4 or later. Warning and standby light need a Pioneer DDJ-S1, the playlist does not.
 
 ## Installation
 ### Display
@@ -45,14 +45,26 @@ First quit the helper program if it is running, otherwise the port is in use.
 - **PlatformIO:** `pio run -t upload`
 
 ### Helper program (Windows)
+1. Download and run **[SeratoCompanion-Setup.exe](https://h0lzh0lz.github.io/esp32-serato-companion/windows/SeratoCompanion-Setup.exe)**. No Python and no administrator rights needed.
+2. If Windows says "Windows protected your PC": **More info** → **Run anyway**. The warning appears because the installer is not digitally signed. GitHub builds it openly from this source code.
+3. Connect the board by USB and start Serato. Everything else happens by itself, also after unplugging or after new firmware.
+
+- **Start menu → Serato Companion:** start standby light, options, quit. The options apply the next time Serato starts.
+- **Update:** simply run the new installer on top, titles, covers and options are kept.
+- **Remove:** in the Windows settings under Apps. Your data and the log are in `%LOCALAPPDATA%\Serato Companion`.
+- **Used it with Python before?** First turn off its automatic start (see below).
+
+#### With Python, for your own changes
 1. Install [Python](https://www.python.org/downloads/windows/) 3.12 or later, no other packages are needed
 2. Get the [project as a ZIP](https://github.com/H0LZH0LZ/esp32-serato-companion/archive/refs/heads/main.zip) and unpack it into a permanent folder
 3. Connect the board by USB and double-click `laptop/start.bat`. The program finds it on its own, also after unplugging or after new firmware.
 
-### Automatic start
+##### Automatic start with Python
 - **Set up:** right-click `laptop/autostart.ps1`, "Run with PowerShell". An invisible watcher then starts with Windows, launches the program as soon as Serato runs, and ends it together with Serato.
 - **Turn off:** `powershell -ExecutionPolicy Bypass -File laptop/autostart.ps1 -Aus`
 - Messages are in `privat/protokoll.txt`. It cannot run twice; `start.bat` then only reports that it is already running.
+
+With the installer, enter the options from this guide (for example `--warnung 0`) in the Start menu under **Options**; with Python, append them to `laptop/start.bat`.
 
 ## Usage
 - **Guests:** scan the QR code and join. The playlist opens by itself, on some phones only after tapping "Sign in to network".
@@ -76,6 +88,7 @@ First quit the helper program if it is running, otherwise the port is in use.
 ## Titles and covers
 - Your own comments such as "- schnell" and leftovers such as "(Letra)" or "- Topic" are removed.
 - Title and artist are compared with Deezer and Apple Music and taken from there, together with the cover. Preferably a certain match: title, artist and length agree. Otherwise the most similar one whose title is contained in yours. If there is none, the track appears with your own tidied title and no cover.
+- If the current track has no cover, a large equalizer dances in its place on the display.
 - Guests turn covers on and off in the menu of the page.
 - Only title and artist are sent to the search. Results are kept in `privat/`, each track is looked up once.
 - Entirely without internet: `laptop/start.bat --ohne-internet`
@@ -122,7 +135,7 @@ First quit the helper program if it is running, otherwise the port is in use.
 | Problem | Fix |
 |---|---|
 | No port to choose | Hold BOOT, tap RST, release BOOT. Otherwise try another USB cable, some only charge. |
-| Display shows no track | Is `laptop/start.bat` running? Messages are in its window or in `privat/protokoll.txt`. |
+| Display shows no track | Is the helper program running? Messages are in `%LOCALAPPDATA%\Serato Companion\protokoll.txt`, with Python in `privat/protokoll.txt`. |
 | Phone does not read the QR code | Hold KEY until the background is white |
 | Playlist does not open | Switch mobile data off for a moment and type `http://192.168.4.1/` |
 | No end-of-track warning | Show Serato with two decks in the "Horizontal" view |
@@ -131,6 +144,7 @@ First quit the helper program if it is running, otherwise the port is in use.
 - Tests without a board and without Serato: `bash tests/run.sh`, on Windows also `python laptop/tests/test_trackende.py`
 - Project page and demo: `pip install platformio==6.1.18 ziglang==0.15.2`, then `bash tools/build_web.sh` (`NO_FIRMWARE=1` leaves out the firmware) and `node tests/test_web.js site`
 - After changes to `web/playlist.html` or the Wi-Fi name: `python tools/make_assets.py`
+- Installer for Windows: `pip install pyinstaller==6.22.3`, [Inno Setup 6](https://jrsoftware.org/isinfo.php), then `installer/bauen.ps1`
 - GitHub Actions checks and builds on every push to `main` and publishes the project page.
 
 ## Origin and licences
@@ -140,6 +154,7 @@ First quit the helper program if it is running, otherwise the port is in use.
 - Titles and covers: search by Deezer and Apple (iTunes). Covers belong to their rights holders and are not in the repository.
 - **Apple allows covers from its search only to promote content of its store.** Before a public event, check for yourself whether you may show them, or start with `--ohne-internet`.
 - Project page, browser installation and build: own projects `esp32-retro-clock` and `esp32-mini-cpu` (MIT), [ESP Web Tools](https://github.com/esphome/esp-web-tools) (Apache 2.0, `web/ewt/`)
+- Installer: [Python](https://www.python.org/) (PSF licence), [PyInstaller](https://pyinstaller.org/) (GPL with an exception for built programs), [Inno Setup](https://jrsoftware.org/isinfo.php)
 - This project: [MIT](LICENSE)
 - Serato, Pioneer DJ, AlphaTheta, Spotify, YouTube Music, Apple Music, Deezer and Amazon Music are trademarks of their owners. The project is not affiliated with any of them.
 

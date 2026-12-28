@@ -203,7 +203,6 @@ void loop() {
     page = json;
     xSemaphoreGive(mutex);
     view.show(live ? feed.list().title : "", live ? feed.list().artist : "", now);
-    view.covers = feed.list().anyCover();
     view.cover  = currentCover(live ? feed.list().cover() : "");
     redraw = true;
   }

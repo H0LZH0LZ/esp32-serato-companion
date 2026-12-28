@@ -123,16 +123,21 @@ void drawSilence(Canvas& c) {
   stroke(78, 74, 106, 46, look.fore);
 }
 
-// Kein Cover gefunden: Rahmen mit X
-void drawNoCover(Canvas& c, int x, int y, int size) {
-  const float a = x + 2, b = y + 2, e = x + size - 3, f = y + size - 3;
-  c.line(a, b, e, b, 3, look.soft);
-  c.line(a, f, e, f, 3, look.soft);
-  c.line(a, b, a, f, 3, look.soft);
-  c.line(e, b, e, f, 3, look.soft);
-  const float in = size * 0.3f;
-  c.line(x + in, y + in, x + size - in, y + size - in, 5, look.soft);
-  c.line(x + in, y + size - in, x + size - in, y + in, 5, look.soft);
+// Kein Cover: vier tanzende Balken, gross. Hoehen und Zeiten wie .eq in web/playlist.html
+void drawEqualizer(Canvas& c, int x, int y, int size, uint32_t now) {
+  static const uint16_t LONG[4] = {1100, 800, 1300, 950}, AHEAD[4] = {0, 500, 900, 300};      // ms: Dauer und Vorsprung
+  static const float AT[5] = {0, .30f, .55f, .75f, 1}, HIGH[5] = {.25f, 1, .45f, .8f, .25f};  // Hoehe zu dieser Zeit
+  const int unit = size / 25, wide = unit * 18, high = size * 3 / 4;                          // Balken 3 breit, Luecke 2
+  const int left = x + (size - wide) / 2, base = y + (size + high) / 2;
+  for (int i = 0; i < 4; i++) {
+    const float t = float((now % LONG[i] + AHEAD[i]) % LONG[i]) / LONG[i];
+    int k = 0;
+    while (k < 3 && t >= AT[k + 1]) k++;
+    float u = (t - AT[k]) / (AT[k + 1] - AT[k]);
+    u = u * u * (3 - 2 * u);                     // sanft anfahren und bremsen
+    const float h = high * (HIGH[k] + (HIGH[k + 1] - HIGH[k]) * u);
+    c.roundRect(left + i * unit * 5, base - h, unit * 3, h, 4, look.fore, look.fore);
+  }
 }
 
 // hours gilt fuer beide Zeiten zugleich, damit links und rechts immer gleich aussehen
@@ -187,7 +192,7 @@ Motion draw(uint16_t* picture, const View& v) {
   // Links QR-Code oder Cover im selben Feld, damit der Text beim Wechsel nicht springt.
   // Um den Code bleibt der Hintergrund frei, das ist der ruhige Rand
   constexpr int M = 6, BOX = QR_WIFI_SIZE * M, X0 = 10, Y0 = (H - BOX) / 2;      // beide genau gleich gross
-  const bool art = v.step == 2 && !none && (v.covers || v.mode == View::ART);
+  const bool art = v.step == 2 && !none, dance = art && !v.cover;
   if (art && v.cover) {
     for (int y = 0; y < BOX; y++) for (int x = 0; x < BOX; x++) {      // verkleinern: zwischen vier Punkten mitteln
       const int fx = x * (COVER_SIZE - 1) * 16 / (BOX - 1), fy = y * (COVER_SIZE - 1) * 16 / (BOX - 1);
@@ -200,7 +205,7 @@ Motion draw(uint16_t* picture, const View& v) {
       picture[(Y0 + y) * W + X0 + x] = packDither(x, y, r >> 8, g >> 8, l >> 8);
     }
   } else if (art) {
-    drawNoCover(c, X0, Y0, BOX);
+    drawEqualizer(c, X0, Y0, BOX, v.now);
   } else {
     // Schwarz und Grau: weisse Punkte. Sehr alte Handys lesen das nicht, dafuer gibt es Weiss
     const uint16_t dot = v.white() ? 0 : 0xFFFF;
@@ -217,7 +222,8 @@ Motion draw(uint16_t* picture, const View& v) {
   else c.text(FONT_S, x - 6, foot, v.step == 1 ? "http://" AP_ADDRESS "/" : "http://" AP_HOST ".local/", look.soft);
   const std::string title = none ? "Playlist" : v.title;
   const std::string artist = none ? (v.lang == 1 ? "Code scannen" : v.lang == 2 ? "Escanea el código" : "Scan the code") : v.artist;
-  return pair(c, fit(c, title, w, {{&FONT_XM, 1}}), fit(c, artist, w, {{&FONT_M, 1}, {&FONT_S, 2}}), x, w, foot, 2, age);
+  const Motion m = pair(c, fit(c, title, w, {{&FONT_XM, 1}}), fit(c, artist, w, {{&FONT_M, 1}, {&FONT_S, 2}}), x, w, foot, 2, age);
+  return dance && m == Motion::None ? Motion::Rest : m;       // weiterzeichnen, ohne den Wechsel aufzuhalten
 }
 
 }  // namespace sc

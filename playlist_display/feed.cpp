@@ -20,13 +20,6 @@ std::string Playlist::json(bool live) const {
 
 static const char KEY[] = ",\"cover\":\"";              // in Titeln waere jedes " maskiert, darum eindeutig
 
-bool Playlist::anyCover() const {
-  for (const std::string* s : {&now, &played})
-    for (size_t at = s->find(KEY); at != std::string::npos; at = s->find(KEY, at + 1))
-      if (at + sizeof(KEY) - 1 < s->size() && (*s)[at + sizeof(KEY) - 1] != '"') return true;
-  return false;
-}
-
 std::string Playlist::cover() const {
   const size_t at = now.rfind(KEY);
   if (at == std::string::npos) return "";

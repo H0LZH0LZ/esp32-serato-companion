@@ -35,7 +35,7 @@ Der PC soll vor allem Musik spielen: Webseite, WLAN und Bild macht das Board. Da
 
 ## Hardware
 - **Display:** LILYGO T-Display-S3 mit 1,9"-LCD (nicht AMOLED, Pro oder Long) und ein USB-C-Datenkabel zum PC
-- **Hilfsprogramm:** Windows, Serato DJ Pro ab Version 4, Python 3.12 oder neuer. Warnung und Standby-Licht brauchen einen Pioneer DDJ-S1, die Playlist nicht.
+- **Hilfsprogramm:** Windows, Serato DJ Pro ab Version 4. Warnung und Standby-Licht brauchen einen Pioneer DDJ-S1, die Playlist nicht.
 
 ## Installation
 ### Display
@@ -45,14 +45,26 @@ Zuerst das Hilfsprogramm beenden, falls es läuft, sonst ist der Anschluss beleg
 - **PlatformIO:** `pio run -t upload`
 
 ### Hilfsprogramm (Windows)
+1. **[SeratoCompanion-Setup.exe](https://h0lzh0lz.github.io/esp32-serato-companion/windows/SeratoCompanion-Setup.exe)** laden und starten. Python und Administratorrechte braucht es nicht.
+2. Meldet Windows „Der Computer wurde durch Windows geschützt“: **Weitere Informationen** → **Trotzdem ausführen**. Die Warnung kommt, weil der Installer nicht digital signiert ist. GitHub baut ihn sichtbar aus diesem Quellcode.
+3. Board per USB anschließen und Serato starten. Alles Weitere passiert von selbst, auch nach dem Abziehen oder nach neuer Firmware.
+
+- **Startmenü → Serato Companion:** Standby-Licht starten, Optionen, Beenden. Die Optionen gelten, sobald Serato das nächste Mal startet.
+- **Update:** den neuen Installer einfach darüber laufen lassen, Titel, Cover und Optionen bleiben erhalten.
+- **Entfernen:** in den Windows-Einstellungen unter Apps. Eigene Daten und Protokoll liegen in `%LOCALAPPDATA%\Serato Companion`.
+- **Vorher mit Python benutzt?** Zuerst dessen automatischen Start abschalten (siehe unten).
+
+#### Mit Python, für eigene Änderungen
 1. [Python](https://www.python.org/downloads/windows/) 3.12 oder neuer installieren, weitere Pakete braucht es nicht
 2. [Projekt als ZIP](https://github.com/H0LZH0LZ/esp32-serato-companion/archive/refs/heads/main.zip) laden und in einen festen Ordner entpacken
 3. Board per USB anschließen und `laptop/start.bat` doppelt anklicken. Das Programm findet es von selbst, auch nach dem Abziehen oder nach neuer Firmware.
 
-### Automatischer Start
+##### Automatischer Start mit Python
 - **Einrichten:** Rechtsklick auf `laptop/autostart.ps1`, „Mit PowerShell ausführen“. Ein unsichtbarer Wächter startet dann mit Windows, öffnet das Programm, sobald Serato läuft, und beendet es mit Serato.
 - **Abschalten:** `powershell -ExecutionPolicy Bypass -File laptop/autostart.ps1 -Aus`
 - Meldungen stehen in `privat/protokoll.txt`. Doppelt starten geht nicht, `start.bat` meldet dann nur, dass es schon läuft.
+
+Mit dem Installer trägst du die Optionen aus dieser Anleitung (zum Beispiel `--warnung 0`) im Startmenü unter **Optionen** ein, mit Python hängst du sie an `laptop/start.bat` an.
 
 ## Bedienung
 - **Gäste:** QR-Code scannen und verbinden. Die Playlist öffnet sich von selbst, bei manchen Handys erst nach einem Tipp auf „Im Netzwerk anmelden“.
@@ -76,6 +88,7 @@ Zuerst das Hilfsprogramm beenden, falls es läuft, sonst ist der Anschluss beleg
 ## Titel und Cover
 - Eigene Kommentare wie „- schnell“ und Reste wie „(Letra)“ oder „- Topic“ verschwinden.
 - Titel und Interpret werden mit Deezer und Apple Music verglichen und von dort übernommen, zusammen mit dem Cover. Am liebsten ein sicherer Treffer: Titel, Interpret und Länge passen. Sonst gilt der ähnlichste, dessen Titel in deinem steckt. Gibt es auch den nicht, erscheint der Song mit deinem aufgeräumten Titel ohne Cover.
+- Hat der laufende Song kein Cover, tanzt auf dem Display an seiner Stelle ein großer Equalizer.
 - Gäste schalten die Cover im Menü der Seite an und aus.
 - An die Suche gehen nur Titel und Interpret. Ergebnisse bleiben in `privat/` gespeichert, jeder Song wird nur einmal gesucht.
 - Ganz ohne Internet: `laptop/start.bat --ohne-internet`
@@ -122,7 +135,7 @@ Zuerst das Hilfsprogramm beenden, falls es läuft, sonst ist der Anschluss beleg
 | Problem | Abhilfe |
 |---|---|
 | Kein Port zur Auswahl | BOOT halten, RST antippen, BOOT loslassen. Sonst ein anderes USB-Kabel nehmen, manche laden nur. |
-| Display zeigt keinen Song | Läuft `laptop/start.bat`? Meldungen stehen im Fenster oder in `privat/protokoll.txt`. |
+| Display zeigt keinen Song | Läuft das Hilfsprogramm? Meldungen stehen in `%LOCALAPPDATA%\Serato Companion\protokoll.txt`, mit Python in `privat/protokoll.txt`. |
 | Handy liest den QR-Code nicht | KEY lang drücken, bis der Hintergrund weiß ist |
 | Playlist öffnet sich nicht | Mobile Daten kurz ausschalten und `http://192.168.4.1/` eintippen |
 | Keine Warnung am Trackende | Serato mit zwei Decks in der Ansicht „Horizontal“ zeigen |
@@ -131,6 +144,7 @@ Zuerst das Hilfsprogramm beenden, falls es läuft, sonst ist der Anschluss beleg
 - Tests ohne Board und ohne Serato: `bash tests/run.sh`, unter Windows zusätzlich `python laptop/tests/test_trackende.py`
 - Projektseite und Demo: `pip install platformio==6.1.18 ziglang==0.15.2`, dann `bash tools/build_web.sh` (`NO_FIRMWARE=1` lässt die Firmware weg) und `node tests/test_web.js site`
 - Nach Änderungen an `web/playlist.html` oder am WLAN-Namen: `python tools/make_assets.py`
+- Installer für Windows: `pip install pyinstaller==6.22.3`, [Inno Setup 6](https://jrsoftware.org/isinfo.php), dann `installer/bauen.ps1`
 - GitHub Actions prüft und baut bei jedem Push auf `main` und veröffentlicht die Projektseite.
 
 ## Herkunft und Lizenzen
@@ -140,6 +154,7 @@ Zuerst das Hilfsprogramm beenden, falls es läuft, sonst ist der Anschluss beleg
 - Titel und Cover: Suche von Deezer und Apple (iTunes). Die Cover gehören ihren Rechteinhabern und liegen nicht im Repository.
 - **Apple erlaubt Cover aus seiner Suche nur, um Inhalte seines Stores zu bewerben.** Prüfe vor einer öffentlichen Veranstaltung selbst, ob du sie zeigen darfst, oder starte mit `--ohne-internet`.
 - Projektseite, Browser-Installation und Bauablauf: eigene Projekte `esp32-retro-clock` und `esp32-mini-cpu` (MIT), [ESP Web Tools](https://github.com/esphome/esp-web-tools) (Apache 2.0, `web/ewt/`)
+- Installer: [Python](https://www.python.org/) (PSF-Lizenz), [PyInstaller](https://pyinstaller.org/) (GPL mit Ausnahme für gebaute Programme), [Inno Setup](https://jrsoftware.org/isinfo.php)
 - Dieses Projekt: [MIT](LICENSE)
 - Serato, Pioneer DJ, AlphaTheta, Spotify, YouTube Music, Apple Music, Deezer und Amazon Music sind Marken ihrer Inhaber. Das Projekt ist mit keinem von ihnen verbunden.
 

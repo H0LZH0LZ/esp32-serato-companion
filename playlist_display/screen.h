@@ -6,7 +6,7 @@
 
 namespace sc {
 
-// Lauftext: keiner, wartet am Anfang, laeuft
+// Bewegung: keine, Lauftext wartet am Anfang oder nur der Equalizer tanzt, Lauftext laeuft
 enum class Motion : uint8_t { None, Rest, Run };
 
 struct View {
@@ -19,8 +19,7 @@ struct View {
   }
   int  lang = 0;            // 0 Englisch, 1 Deutsch, 2 Spanisch (KEY kurz schaltet weiter)
   const uint16_t* cover = nullptr;     // Cover des laufenden Songs, COVER_SIZE im Quadrat
-  bool covers = true;       // ohne ein einziges Cover (kein Internet am PC) entfaellt das Feld mit dem Platzhalter
-  int  step = 0;            // 0 QR-Code mit playlist.local, 1 QR-Code mit IP-Adresse, 2 Cover oder Platzhalter
+  int  step = 0;            // 0 QR-Code mit playlist.local, 1 QR-Code mit IP-Adresse, 2 Cover oder Equalizer
   uint32_t turned = 0;
   uint32_t at = 0, length = 0;                   // Stelle und Laenge in ms fuer die Textansicht, length 0 = unbekannt
   // Ansicht, BOOT kurz schaltet weiter: im Wechsel, QR-Code mit Titel, Cover mit Titel, nur der Titel in gross
@@ -41,7 +40,7 @@ struct View {
     const uint32_t age = ms - turned;
     if (age < every || (motion == Motion::Run && age < most)) return false;
     turned = ms;
-    const bool art = mode == AUTO && covers && !(title.empty() && artist.empty());
+    const bool art = mode == AUTO && !(title.empty() && artist.empty());
     step = (step + 1) % (art ? 3 : 2);           // beim QR-Code wechseln nur Name und IP-Adresse
     return true;
   }

@@ -11,7 +11,6 @@ struct Playlist {
   std::string title, artist;                     // laufender Song, leer = keiner
   std::string now = "null", played = "[]";       // fertiges JSON fuer die Webseite
   std::string json(bool live) const;
-  bool anyCover() const;                         // hat ueberhaupt ein Song ein Cover? Ohne Internet am PC keiner
   std::string cover() const;                     // Kennung des Covers zum laufenden Song oder ""
 };
 

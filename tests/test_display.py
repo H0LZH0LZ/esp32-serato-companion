@@ -270,7 +270,9 @@ class SimulatorTest(unittest.TestCase):
             try:
                 def zeigt(*a):          # Name und IP-Adresse wechseln sich ab
                     a += ("stelle", "10000", "200000") if "song" in a else ()
-                    return struct.unpack(f"<{W * H}H", hole("bild")) in (bild(*a), bild(*a, "ip"), bild(*a, "platzhalter"))
+                    # Links tanzt ohne Cover der Equalizer, in der Ansicht mit Cover zaehlt darum nur der Text rechts
+                    rechts = (lambda px: [p for i, p in enumerate(px) if i % W > 165]) if a[2:4] == ("ansicht", "2") else tuple
+                    return rechts(struct.unpack(f"<{W * H}H", hole("bild"))) in (rechts(bild(*a)), rechts(bild(*a, "ip")))
                 self.assertNotEqual(bild("", ""), bild("", "", "ip"))
                 self.assertTrue(zeigt("", ""))
                 sim.anzeige.starten()
@@ -393,7 +395,20 @@ class BildTest(unittest.TestCase):
             ist = subprocess.run([HOST, "taste", *map(str, zeiten)], capture_output=True, text=True).stdout
             self.assertEqual(ist, soll, zeiten)
 
-    def test_ohne_internet_kein_platzhalter(self):
+    def test_equalizer_ohne_cover(self):
+        def balken(ms, *mehr):                          # Hoehe der vier Balken im Feld des Covers
+            px = bild("A", "B", "platzhalter", "zeit", str(ms), *mehr)
+            voll = 0 if "hell" in mehr else 31
+            return [sum(abs((px[y * W + x] >> 11) - voll) <= 2 for y in range(H)) for x in (40, 70, 100, 130)]
+        hoehen = [balken(ms) for ms in range(0, 2600, 50)]
+        for reihe in zip(*hoehen):
+            self.assertGreater(max(reihe), 105)         # gross
+            self.assertLess(min(reihe), 40)
+            self.assertLess(max(abs(a - b) for a, b in zip(reihe, reihe[1:])), 45)      # springt nicht
+        self.assertGreater(len({tuple(h) for h in hoehen}), 40)
+        self.assertGreater(max(balken(330, "hell")), 80)        # auf Weiss dunkel
+
+    def test_cover_des_laufenden_songs(self):
         self.assertEqual(subprocess.run([HOST, "cover"], capture_output=True, text=True).stdout.strip(), "gut")
 
     def test_zeit(self):
