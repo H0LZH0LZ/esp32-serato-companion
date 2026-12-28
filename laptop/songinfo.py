@@ -24,15 +24,18 @@ import urllib.request
 COVER = 160                     # Kantenlaenge in Punkten
 MAX_COVER = 30000               # Bytes
 GROSS, MAX_GROSS = 1400, 3_000_000      # Fassung fuer das Vollbild am PC, das Board bekommt sie nie
-STAND = 5                       # nach Verbesserungen erhoehen: Die Songs des Abends werden dann einmal neu gesucht
+STAND = 6                       # nach Verbesserungen erhoehen: Die Songs des Abends werden dann einmal neu gesucht
 VORRAT_PAUSE = 4                # Sekunden zwischen zwei Songs beim Vorladen, damit die Dienste nicht ueberlastet werden
 NOCHMAL = 7 * 24 * 3600         # nicht gefunden: nach einer Woche wieder suchen
 
 # Zusaetze, die nicht zum Song gehoeren
 _KLAMMER = re.compile(r"[(\[{][^)\]}]*\b(letra|lyrics?|video|clip|oficial|official|audio|hd|hq|4k|visuali[sz]er|"
-                      r"remasteri[sz]ado|remaster(ed)?|prod|bachata 20\d\d|salsa 20\d\d)\b[^)\]}]*[)\]}]", re.I)
+                      r"remasteri[sz]ado|remaster(ed)?|prod|bachata sensual|(?:new |future )?bachata #?20\d\d|salsa 20\d\d)\b[^)\]}]*[)\]}]", re.I)
 _KOMMENTAR = re.compile(r"\s+[-–—]\s+(?:(?:ver+y|sehr|super|mega|so|too|zu)\s+)?(top|gut|super|good|best|nice|slow|fast|langsam|schnell|mittel|start|ende?|intro|outro|"
-                        r"topic|neu|new|alt|old|kiz\w*|salsa|bachata|merengue)\s*$", re.I)
+                        r"topic|maybe|neu|new|alt|old|kiz\w*|salsa|bachata|merengue)\s*$", re.I)
+_ANHANG = re.compile(r"\s+[-–—_|]\s+(langes?\s+intro|kurzes?\s+intro|max\.?\s*\d+\s*%.*)\s*$|\s+#?(bachata|salsa|merengue|kizomba)\s+#?20\d\d\s*$|"
+                     r"\s+\|+\s+[^|]*\b(vol\.?\s*\d+|records?|music|rising)\b.*$|\s+album\s+.{3,}$|"
+                     r"\s+(official|oficial)?\s*(lyrics?\s+)?video(clip)?(\s+(lyrics?|oficial|official))?\s*$", re.I)      # eigene Kommentare, Kanalnamen, Videohinweise
 _JAHR = re.compile(r"\s+[-–—|]\s+(bachata|salsa|merengue|kizomba|reggaeton)\s+20\d\d\s*$", re.I)
 _VERSION = {"remix", "version", "edit", "mix", "live", "vivo", "cover", "acoustic", "acustico", "karaoke", "instrumental",
             "mashup", "bootleg", "sped", "slowed"}
@@ -51,19 +54,36 @@ def einmal(text):
 def aufraeumen(interpret, titel):
     """Offensichtliche Zusaetze weg, ohne Internet."""
     interpret = einmal(re.sub(r"\s+-\s+Topic\b", "", interpret))
+    # "Charlie Puth (DJ Selphi Bachata Remix)" als Interpret: Der Remix gehoert zum Titel
+    m = re.search(r"\s*[(\[]([^()\[\]]*)[)\]]\s*$", interpret) or re.search(r",?\s+(?:feat|ft)\.?\s+(\S.*)$", interpret, re.I)
+    if m and set(woerter(m[0])) & {"remix", "edit", "mashup", "bootleg"}:
+        interpret, titel = interpret[:m.start()].strip(" ,"), re.sub(r"\s*\((bachata|salsa)\)\s*$", "", titel, flags=re.I) + f" ({m[1]})"
+    titel = re.sub(r"\s*\\+\s*", ", ", titel)
     kurz = "".join(z for z in titel if unicodedata.category(z) not in ("So", "Cs", "Co", "Cn") and z not in "\ufe0f\u200d")
     kurz = _KLAMMER.sub(" ", kurz)
     kurz = re.sub(r"(\s*#\w+)+(\s+20\d\d)?\s*$", "", kurz)
     while True:
-        neu = _JAHR.sub("", _KOMMENTAR.sub("", kurz.rstrip(" .!?~*") if re.search(r"\s[!?*~.]+$", kurz) else kurz))
-        if neu == kurz:
+        neu = _ANHANG.sub("", _JAHR.sub("", _KOMMENTAR.sub("", kurz.rstrip(" .!?~*") if re.search(r"\s[!?*~.]+$", kurz) else kurz)))
+        if neu == kurz or not neu.strip():
             break
         kurz = neu
     kurz = re.sub(r"\(\s*\)|\[\s*\]", "", kurz)
-    kurz = re.sub(r"\s+", " ", kurz).strip(" -–—|·")
+    kurz = re.sub(r"\s+", " ", kurz).strip(" -–—|·:#_")
+    kurz = re.sub(r"\s+(letra|lyrics?)$", "", kurz, flags=re.I) or kurz
     if interpret:
         kurz = re.sub(r"^" + re.escape(interpret) + r"\s+[-–—]\s+", "", kurz, flags=re.I) or kurz
-    return interpret, kurz or titel.strip()
+    kurz = kurz or titel.strip()
+    teile = re.split(r"\s+[-–—]\s+", kurz)
+    wer = "".join(w for w in woerter(interpret) if w not in {"official", "oficial", "music", "vevo", "tv"}).removesuffix("vevo")
+    if len(teile) == 2 and len(wer) > 2 and not any(set(woerter(t)) & _VERSION for t in teile):
+        # einzelne Namen vergleichen: "MONTELIER MAGDA & VALERIA" ist nicht "Montelier"
+        nennt = lambda t: any(len(n) > 2 and (n == wer or wer.startswith(n)) for n in ("".join(woerter(x)) for x in re.split(r"\s*(?:,|&|\s(?:x|y|e|und|and|feat\.?|ft\.?|vs\.?)\s)\s*", t, flags=re.I)))
+        links, rechts = map(nennt, teile)
+        if links:                               # "DJ Tronky | Karen Méndez, DJ Tronky - Noche Sin Ti"
+            return teile[0], teile[1]
+        if rechts:                              # "Kike Utrera | Ajedrez - Mario Baro feat Kike Utrera"
+            return teile[1], teile[0]
+    return interpret, kurz
 
 
 def woerter(text):
@@ -158,6 +178,7 @@ def fassung(titel, treffer, namen=()):
     teile = re.findall(r"[(\[{]([^)\]}]+)[)\]}]", titel) + re.split(r"\s+[-–—|·/]\s+", re.sub(r"[(\[{][^)\]}]*[)\]}]", " ", titel))[1:]
     ohne_namen = None
     for teil in (re.sub(r"\s+", " ", t).strip(" -–—()[]") for t in (*reversed(teile), ende)):
+        teil = " ".join(x for x in teil.split() if not re.fullmatch(r"(19|20)\d\d", x) and not (set(woerter(x)) and set(woerter(x)) <= kennt - hat - _STIL))
         w = set(woerter(teil))
         if not w & _VERSION or w <= hat | _FUELL | {"radio", "edit"}:
             continue
@@ -301,6 +322,8 @@ def suche(netz, interpret, titel, laenge):
     f = fassung(titel, ersatz["titel"], ersatz["namen"])
     if f:                               # Remix, den es dort nicht gibt: Titel und Remixer bleiben aus Serato, das Cover vom Original waere falsch
         r["cover"] = ""
+        if interpret and set(woerter(interpret)) - _WER == set(woerter(r["interpret"])) - _WER:
+            r["interpret"] = interpret      # "Ozuna", nicht "Dj Ozuna"
         r["titel"] = f"{_kern(ersatz['titel'])} ({f[0]})"
         if f[1] and not set(woerter(f[1])) <= set(woerter(r["interpret"])):
             r["interpret"] += ", " + f[1]
