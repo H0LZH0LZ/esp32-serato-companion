@@ -27,6 +27,7 @@ public:
   const Playlist& list() const { return list_; }
   // Stelle und Laenge des laufenden Songs in ms; zaehlt zwischen zwei Meldungen selbst weiter. false = unbekannt
   bool time(uint32_t now, uint32_t& at, uint32_t& length) const;
+  bool runs() const { return runs_; }
 
 private:
   std::string command(uint32_t now);

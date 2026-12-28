@@ -130,7 +130,7 @@ function zeichne(){
   $('tipp').hidden=!daten.gespielt.length||meine.length>0;
   anschmiegen();
   $('leer').hidden=daten.gespielt.length>0;
-  if(brett)brett.show(daten);
+  if(brett){brett.show(daten);stelle()}
 }
 const $=i=>document.getElementById(i), doc=document.documentElement;
 const merke=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}, hole=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
@@ -199,9 +199,12 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)laden()});
 function brettLaden(){
   if(brettKommt||!$('display').open)return; brettKommt=true;
   const s=el('script');s.src='board.js';s.onerror=()=>{brettKommt=false;s.remove()};
-  s.onload=()=>{const v=new PlaylistView($('lcd'),{wasm:'display.wasm'});v.caps($('lcdbox'));v.ready.then(()=>{brett=v;brettSprache();if(daten)v.show(daten)})};
+  s.onload=()=>{const v=new PlaylistView($('lcd'),{wasm:'display.wasm'});v.caps($('lcdbox'));v.ready.then(()=>{brett=v;brettSprache();if(daten)v.show(daten);stelle()})};
   document.body.append(s)}
 function brettSprache(){if(brett)brett.set(-1,-1,{en:0,de:1,es:2}[lang])}
+async function stelle(){              // nur solange das Display zu sehen ist
+  if(brett&&$('display').open&&!document.hidden)try{const r=await fetch('api/stelle',{cache:'no-store'});brett.time(r.ok?await r.json():null)}catch(e){brett.time(null)}}
+setInterval(stelle,2000);
 $('display').addEventListener('toggle',brettLaden);brettLaden();
 $('keincover').append(nix());darstellung();sprache();immer();
 </script></body></html>

@@ -17,8 +17,13 @@ DATEIEN = {"/": ("playlist.html", "text/html; charset=utf-8"), "/font.woff2": ("
            "/playlist.webmanifest": ("playlist.webmanifest", "application/manifest+json")}
 
 
-def dienst(liste, bild, port=PORT):
-    """liste() wie Companion.fuer_gaeste, bild(kennung) liefert ein JPEG oder None"""
+def stelle_json(s):
+    """(Sekunden, Laenge, laeuft) wie von Companion.stelle, oder None"""
+    return json.dumps(s and {"ort": round(s[0] * 1000), "laenge": round(s[1] * 1000), "laeuft": bool(s[2])}).encode()
+
+
+def dienst(liste, bild, port=PORT, stelle=lambda: None):
+    """liste() wie Companion.fuer_gaeste, bild(kennung) liefert ein JPEG oder None, stelle() wie Companion.stelle"""
     favoriten = [b""]                           # am Board je Handy, hier gibt es nur einen Browser; er merkt sie sich auch selbst
 
     class Antwort(BaseHTTPRequestHandler):
@@ -56,6 +61,8 @@ def dienst(liste, bild, port=PORT):
                     self._sende(f.read(), art)
             elif pfad == "/api/liste":
                 self._sende(json.dumps(liste(), ensure_ascii=False).encode(), "application/json")
+            elif pfad == "/api/stelle":
+                self._sende(stelle_json(stelle()), "application/json")
             elif pfad == "/api/favoriten":
                 self._sende(favoriten[0], "application/json", 200 if favoriten[0] else 204)
             else:
@@ -83,10 +90,10 @@ def dienst(liste, bild, port=PORT):
     return Server(("127.0.0.1", port), Antwort)
 
 
-def starten(liste, bild):
+def starten(liste, bild, stelle=lambda: None):
     """None, wenn der Anschluss belegt ist: Alles andere geht dann trotzdem."""
     try:
-        s = dienst(liste, bild)
+        s = dienst(liste, bild, stelle=stelle)
     except OSError:
         return None
     threading.Thread(target=s.serve_forever, daemon=True).start()

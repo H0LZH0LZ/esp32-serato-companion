@@ -538,7 +538,7 @@ class InstalliertTest(unittest.TestCase):
 
         import playlist_lokal
         abend = {"laufend": {"zeit": "20:00", "interpret": "B", "titel": "Größe", "cover": "0000000a"}, "gespielt": []}
-        s = playlist_lokal.dienst(lambda: abend, {"0000000a": b"\xff\xd8bild"}.get, 0)
+        s = playlist_lokal.dienst(lambda: abend, {"0000000a": b"\xff\xd8bild"}.get, 0, lambda: (83.4, 230, True))
         threading.Thread(target=s.serve_forever, daemon=True).start()
 
         def hole(pfad, daten=None, **kopf):
@@ -548,6 +548,8 @@ class InstalliertTest(unittest.TestCase):
             with open(os.path.join(playlist_lokal.WEB, "playlist.html"), "rb") as f:
                 self.assertEqual(hole("?lang=de"), f.read())        # genau die Seite vom Handy, nichts dazu
             self.assertEqual(json.loads(hole("api/liste")), abend)
+            self.assertEqual(json.loads(hole("api/stelle")), {"ort": 83400, "laenge": 230000, "laeuft": True})
+            self.assertEqual(playlist_lokal.stelle_json(None), b"null")
             self.assertEqual(hole("cover/0000000a.jpg"), b"\xff\xd8bild")
             self.assertTrue(hole("font.woff2") and hole("icon.png") and hole("board.js") and hole("display.wasm") and hole("playlist.webmanifest"))
             hole("api/favoriten", b'[{"titel":"A","interpret":"B"}]')

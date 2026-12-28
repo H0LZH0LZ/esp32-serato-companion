@@ -30,6 +30,8 @@ static uint16_t*         picture = nullptr;
 static sc::Feed          feed;                   // nur loop()
 static SemaphoreHandle_t mutex;
 static std::string       page = sc::Playlist().json(false);   // Antwort fuer die Webseite, unter mutex
+static uint32_t          placeAt = 0, placeLength = 0;                // Stelle im Song fuer die Webseite, unter mutex
+static bool              placeRuns = false;
 struct Cover { std::string id; std::shared_ptr<uint8_t> jpeg; size_t size; };
 static std::deque<Cover> covers;                 // aeltestes zuerst, unter mutex; die Bilder liegen im PSRAM
 static WebServer         server(80);
@@ -41,6 +43,18 @@ static void sendList() {
   xSemaphoreGive(mutex);
   server.sendHeader("Cache-Control", "no-store");
   server.send_P(200, "application/json", copy.data(), copy.size());
+}
+
+// Nur Handys, die das Display aufgeklappt haben, fragen danach
+static void sendPlace() {
+  xSemaphoreTake(mutex, portMAX_DELAY);
+  const uint32_t at = placeAt, length = placeLength;
+  const bool runs = placeRuns;
+  xSemaphoreGive(mutex);
+  char s[64] = "null";
+  if (length) snprintf(s, sizeof(s), "{\"ort\":%lu,\"laenge\":%lu,\"laeuft\":%s}", (unsigned long)at, (unsigned long)length, runs ? "true" : "false");
+  server.sendHeader("Cache-Control", "no-store");
+  server.send(200, "application/json", s);
 }
 
 static void sendPage() {
@@ -156,6 +170,7 @@ static void networkTask(void*) {
     if (host == AP_ADDRESS || host.equalsIgnoreCase(AP_HOST ".local")) sendPage(); else redirect();
   });
   server.on("/api/liste", HTTP_GET, sendList);
+  server.on("/api/stelle", HTTP_GET, sendPlace);
   server.on("/api/favoriten", HTTP_GET, sendFavorites);
   server.on("/api/favoriten", HTTP_POST, keepFavorites);
   server.on("/font.woff2", HTTP_GET, sendFont);
@@ -244,6 +259,11 @@ void loop() {
   }
   uint32_t at = 0, length = 0;
   if (!live || !feed.time(now, at, length)) length = 0;
+  xSemaphoreTake(mutex, portMAX_DELAY);
+  placeAt = at;
+  placeLength = length;
+  placeRuns = feed.runs();
+  xSemaphoreGive(mutex);
   if (view.mode == sc::View::TEXT && (at / 500 != view.at / 500 || length != view.length)) redraw = true;
   view.at = at;
   view.length = length;

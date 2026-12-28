@@ -16,7 +16,7 @@
   var id = function (i) { return 'c0ffee' + String(i % SONGS.length).padStart(2, '0'); };      // erfundene Kennung, Datei in demo/cover/
 
   window.PlaylistView = function (cv, o) {
-    var self = this, ctx = cv.getContext('2d'), ex = null, number = 5, since = Date.now() - 83000, cable = true, sent = {}, lastAlive = 0;
+    var self = this, ctx = cv.getContext('2d'), ex = null, number = 5, since = Date.now() - 83000, cable = true, sent = {}, lastAlive = 0, place = null, placed = 0;
     o = o || {};
     cv.width = 320; cv.height = 170;
     function text(p) { var u = new Uint8Array(ex.memory.buffer), e = p; while (u[e]) { e++; } return new TextDecoder().decode(u.slice(p, e)); }
@@ -36,7 +36,10 @@
     function alive() {
       if (!cable) { return; }
       lastAlive = Date.now();
-      if (o.wasm) { usb(bytes('SC!\n')); return; }              // die Seite kennt die Stelle im Song nicht
+      if (o.wasm) {                               // Stelle im Song von der Seite, dazwischen selbst weiterzählen
+        usb(bytes(place ? 'SC! ' + Math.round(Math.min(place.laenge, place.ort + (place.laeuft ? Date.now() - placed : 0))) + ' ' + Math.round(place.laenge) + ' ' + (place.laeuft ? 1 : 0) + '\n' : 'SC!\n'));
+        return;
+      }
       usb(bytes('SC! ' + Math.min(LENGTH, Date.now() - since) + ' ' + LENGTH + ' 1\n'));
     }
     function sendList() {
@@ -61,6 +64,7 @@
     self.cable = function (on) { if (on !== undefined) { cable = on; if (on) { sendList(); } } return cable; };
     self.press = function (key, long) { if (ex) { ex.press(key === 'key' ? 1 : 0, long ? 1 : 0, performance.now()); } };
     self.set = function (mode, tone, lang) { if (ex) { ex.set(mode, tone, lang); } };
+    self.time = function (p) { place = p && p.laenge ? p : null; placed = Date.now(); alive(); };       // {ort, laenge, laeuft} in ms oder null
     self.show = function (data) {
       var now = data.laufend, name = now && now.cover;
       function send(head, b) { usb(bytes(head + b.length + ' ' + crc(b) + '\n')); usb(b); }

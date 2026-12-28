@@ -67,6 +67,8 @@ const check = (ok, what) => { if (!ok) { bad++; console.log('FEHLER: ' + what); 
       const views = [await pixels(p)];
       for (let i = 0; i < 3; i++) { await p.click('.cap[data-key=boot]'); await p.waitForTimeout(450); views.push(await pixels(p)); }
       check(new Set(views).size === 4, id + ' BOOT wechselt die Ansicht nicht');
+      const bar = () => p.evaluate(() => { const d = document.querySelector('#lcd').getContext('2d').getImageData(0, 130, 320, 40).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 90) n++; return n; });
+      await p.waitForTimeout(2300); check(await bar() > 200, id + ' Zeitanzeige fehlt in der Textansicht');
       const before = await pixels(p); await p.locator('.cap[data-key=key]').dispatchEvent('pointerdown'); await p.waitForTimeout(800); await p.locator('.cap[data-key=key]').dispatchEvent('pointerup'); await p.waitForTimeout(100);
       check(before !== await pixels(p), id + ' KEY lang ändert den Hintergrund nicht');
       await list.locator('#menuBtn').click();

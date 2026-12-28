@@ -158,7 +158,7 @@ def main():
     c.pruefen()
     d = anzeige.Anzeige(c.fuer_gaeste, c.info.bild, a.display, stelle=c.stelle)
     d.starten()
-    playlist_lokal.starten(c.fuer_gaeste, c.info.bild)
+    playlist_lokal.starten(c.fuer_gaeste, c.info.bild, c.stelle)
     ende = trackende.Warnung(c.auf_den_decks, a.warnung, pause=a.pause, ring=a.mit_ring, zeichen=not a.ohne_zeichen,
                              original=a.original, ausloeser=standby.geklingelt if os.name == "nt" else None,
                              cues=c.hotcues, hoeren=c.gehoert.melden, takt=takt.Takt().melde)

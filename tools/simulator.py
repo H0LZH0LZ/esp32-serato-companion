@@ -31,6 +31,7 @@ import anzeige  # noqa: E402
 import companion  # noqa: E402
 import hoeren  # noqa: E402
 import kuenstlich  # noqa: E402
+import playlist_lokal  # noqa: E402
 import songinfo  # noqa: E402
 import verlauf  # noqa: E402
 
@@ -197,6 +198,8 @@ def dienst(sim, port=PORT):
                 self._sende(seite, "text/html; charset=utf-8", Content_Encoding="gzip")
             elif pfad == "/playlist/api/liste":
                 self._sende(sim.board.frage(b"J"), "application/json")
+            elif pfad == "/playlist/api/stelle":
+                self._sende(playlist_lokal.stelle_json(sim.stelle()), "application/json")
             elif pfad == "/playlist/api/favoriten":
                 self._sende(sim.favoriten, "application/json", 200 if sim.favoriten else 204)
             elif pfad in ("/playlist/board.js", "/playlist/display.wasm"):
