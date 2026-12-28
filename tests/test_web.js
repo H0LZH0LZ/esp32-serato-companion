@@ -73,6 +73,8 @@ const check = (ok, what) => { if (!ok) { bad++; console.log('FEHLER: ' + what); 
       check(new Set(jeSprache).size === 1, id + ' springt beim Sprachwechsel ' + jeSprache.join(' / '));
       await p.evaluate(() => { document.querySelectorAll('.geraet,#meine').forEach(d => d.open = false); zeichne(); });
       await p.click('#gross'); await p.waitForTimeout(700);
+      const lz = await p.evaluate(() => { const alt = daten; daten = { ...alt, laufend: null, getrennt: true }; zeichneZeit(); const z = $('zeit'), r = [z.hidden, z.textContent, z.classList.contains('platzhalter')]; daten = alt; zeichneZeit(); return [...r, z.classList.contains('platzhalter')].join(); });
+      check(lz === 'false,0:000:00,true,false', id + ' leere Zeitleiste ' + lz);
       const voll = await p.evaluate(() => { const j = $('jetzt'); return [gross() && document.querySelector('#marke span').offsetWidth < 2 && document.querySelector('.eq').offsetHeight > 20, $('zeit').textContent, j.scrollHeight <= j.clientHeight, getComputedStyle($('jetztmehr')).display]; });
       check(voll[0] && /^\d:\d\d\u2212\d:\d\d$/.test(voll[1]) && voll[2] && voll[3] === 'none', id + ' Vollbild ' + voll);
       if (out) await p.screenshot({ path: `${out}/voll-${id}.png` });
