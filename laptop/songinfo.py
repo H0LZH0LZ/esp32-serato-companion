@@ -24,7 +24,7 @@ import urllib.request
 COVER = 160                     # Kantenlaenge in Punkten
 MAX_COVER = 30000               # Bytes
 GROSS, MAX_GROSS = 1400, 3_000_000      # Fassung fuer das Vollbild am PC, das Board bekommt sie nie
-STAND = 3                       # nach Verbesserungen erhoehen: Songs ohne Cover werden dann noch einmal gesucht
+STAND = 4                       # nach Verbesserungen erhoehen: Songs ohne Cover und Remixe werden dann noch einmal gesucht
 VORRAT_PAUSE = 4                # Sekunden zwischen zwei Songs beim Vorladen, damit die Dienste nicht ueberlastet werden
 NOCHMAL = 7 * 24 * 3600         # nicht gefunden: nach einer Woche wieder suchen
 
@@ -38,6 +38,8 @@ _VERSION = {"remix", "version", "edit", "mix", "live", "vivo", "cover", "acousti
             "mashup", "bootleg", "sped", "slowed"}
 _WER = {"dj", "mc", "official", "music", "vevo", "band"}      # sagen bei Interpreten nichts aus
 _FUELL = {"x", "y", "and", "und", "feat", "ft", "featuring", "the", "vs", "con", "with", "original", "mix", "extended", "club"}
+_STIL = _VERSION | _FUELL | _WER | {"bachata", "salsa", "merengue", "kizomba", "reggaeton", "zouk", "urban", "sensual", "tango", "chacha", "radio", "dance", "tech", "house",
+                                    "deep", "afro", "latin", "official", "free", "by", "de", "von", "del", "new", "slow", "fast"}
 
 
 def einmal(text):
@@ -74,13 +76,19 @@ def _kern(titel):
     return re.sub(r"\s*[(\[].*?[)\]]|\s+(feat|ft)\.?\s.*$|\s+[-–—]\s+.*$", "", titel, flags=re.I).strip() or titel
 
 
+def fremder_remix(treffer, lokal):
+    """Ist der Treffer der Remix von jemandem, der in Serato nicht vorkommt? 'Greedy (casso remix)' statt 'Greedy (DJ Soltrix Bachata Remix)'."""
+    teile = re.findall(r"[(\[{]([^)\]}]+)[)\]}]", treffer) + re.split(r"\s+[-–—]\s+", treffer)[1:]
+    return any(set(woerter(t)) & _VERSION and set(woerter(t)) - _STIL - lokal for t in teile)
+
+
 def bewerte(interpret, titel, laenge, treffer):
     """0 = passt nicht, sonst je hoeher desto besser. laenge in Sekunden, 0 = unbekannt."""
     lokal = woerter(interpret + " " + titel)
     menge = set(lokal)
     verdichtet = "".join(lokal)
     drin = lambda t: bool(t) and (set(woerter(t)) - _FUELL <= menge or "".join(woerter(t)) in verdichtet) and bool(woerter(t))
-    if not drin(_kern(treffer["titel"])):
+    if not drin(_kern(treffer["titel"])) or fremder_remix(treffer["titel"], menge):
         return 0
     namen = [n for n in treffer["namen"] if n]
     if not any(drin(n) for n in namen):
@@ -106,7 +114,7 @@ def aehnlich(interpret, titel, laenge, treffer):
     fremd_titel, fremd_wer = set(woerter(_kern(treffer["titel"]))), {w for n in treffer["namen"] for w in woerter(n)} - _WER
     # Titel und Interpret stehen in Serato oft durcheinander, darum zaehlt der Titel gegen beides
     im_titel = sum(w in fremd_titel for w in eigen)
-    if not im_titel:
+    if not im_titel or fremder_remix(treffer["titel"], set(woerter(interpret + " " + titel))):
         return 0
     text = set(eigen + wer)
     if not fremd_titel - _FUELL <= set(woerter(titel)):
@@ -121,6 +129,28 @@ def aehnlich(interpret, titel, laenge, treffer):
         wert += 0.3
     abstand = abs(laenge - treffer["laenge"]) if laenge and treffer["laenge"] else 30
     return wert + 0.7 / (1 + abstand / 10)
+
+
+def fassung(titel, treffer, namen=()):
+    """(Zusatz, Remixer), wenn Serato einen Remix oder eine Version nennt, die der Treffer nicht hat, sonst None.
+    'Usher - Crash - DJ Soltrix Bachata Remix' gegen 'Crash' -> ('DJ Soltrix Bachata Remix', 'DJ Soltrix')"""
+    hat = set(woerter(treffer))
+    kennt = hat | {w for n in namen for w in woerter(n)}
+    ende = re.sub(r"[(\[{][^)\]}]*[)\]}]", " ", titel).split()        # ohne Trennzeichen: alles hinter dem, was der Treffer kennt
+    ende = " ".join(ende[max([i + 1 for i, x in enumerate(ende) if set(woerter(x)) & kennt - _STIL], default=len(ende)):])
+    teile = re.findall(r"[(\[{]([^)\]}]+)[)\]}]", titel) + re.split(r"\s+[-–—|·/]\s+", re.sub(r"[(\[{][^)\]}]*[)\]}]", " ", titel))[1:]
+    ohne_namen = None
+    for teil in (re.sub(r"\s+", " ", t).strip(" -–—()[]") for t in (*reversed(teile), ende)):
+        w = set(woerter(teil))
+        if not w & _VERSION or w <= hat | _FUELL | {"radio", "edit"}:
+            continue
+        rest = [x for x in re.split(r"\s+", teil) if not set(woerter(x)) <= _STIL - _WER and not re.fullmatch(r"(19|20)\d\d", x)]
+        allein = {y for x in rest for y in woerter(x)}
+        wer = " ".join(rest).strip(" .,&-") if allein - _WER and not w & {"live", "vivo"} else ""
+        if wer:
+            return teil, wer
+        ohne_namen = ohne_namen or (teil, "")       # "(Cover) DJ Tronky Remix": Ein Zusatz mit Namen sagt mehr
+    return ohne_namen
 
 
 def verschrieben(interpret, titel, laenge, treffer):
@@ -157,7 +187,16 @@ def anfragen(interpret, titel):
         liste.append(einfach(f"{interpret} {_kern(titel)}"))
     elif len(teile) > 2:
         liste.append(einfach(" ".join(teile[:2])))
-    return list(dict.fromkeys(a for a in liste if a))[:4]
+    liste = list(dict.fromkeys(a for a in liste if a))[:4]
+    # Remix, den es dort vielleicht nicht gibt: zuletzt nach dem Original fragen, davon stammt dann das Cover
+    ohne = re.sub(r"\s*[(\[{][^)\]}]*[)\]}]", lambda m: "" if set(woerter(m[0])) & _VERSION else m[0], titel)
+    ohne = [t for t in re.split(r"\s+[-–—|·]\s+", ohne) if not set(woerter(t)) & _VERSION]
+    if ohne and set(woerter(titel)) & _VERSION:
+        original = " ".join(ohne)
+        liste += [t for t in (original if len(ohne) > 1 or not interpret else f"{interpret} {original}",) if t not in liste]
+    elif set(woerter(titel)) & _VERSION and interpret and "(" in titel:
+        liste.append(f"{interpret} {titel.split('(')[0].strip()}")
+    return liste
 
 
 class Netz:
@@ -187,7 +226,7 @@ class Netz:
     def mitwirkende(self, treffer):
         """Alle Interpreten eines Deezer-Treffers."""
         d = json.loads(self._hole(f"https://api.deezer.com/track/{int(treffer['id'])}", 0.15))
-        return [c["name"] for c in d.get("contributors", [])] or treffer["namen"]
+        return list({c["name"].casefold(): c["name"] for c in d.get("contributors", [])}.values()) or treffer["namen"]
 
     def apple(self, text):
         d = json.loads(self._hole("https://itunes.apple.com/search?media=music&entity=song&country=DE&limit=15&term="
@@ -238,6 +277,11 @@ def suche(netz, interpret, titel, laenge):
     if not ersatz:
         return None
     r = _ergebnis(netz, ersatz)
+    f = fassung(titel, ersatz["titel"], ersatz["namen"])
+    if f:                               # Remix, den es dort nicht gibt: Das Cover vom Original passt, Titel und Remixer bleiben aus Serato
+        r["titel"] = f"{_kern(ersatz['titel'])} ({f[0]})"
+        if f[1] and not set(woerter(f[1])) <= set(woerter(r["interpret"])):
+            r["interpret"] += ", " + f[1]
     if interpret and not (set(woerter(r["interpret"])) - _WER - _FUELL) & set(woerter(f"{interpret} {titel}")):
         r["interpret"] = interpret      # Cover und Schreibweise vom Treffer, der eigene Interpret bleibt
     return r
@@ -282,7 +326,8 @@ class Songinfo:
             for e in eintraege:
                 k = self._schluessel(e)
                 d = self.bekannt.get(k)
-                if d is None or not d["cover"] and (d.get("stand", 1) < STAND or self.uhr() - d["zeit"] > NOCHMAL):
+                alt = d and d.get("stand", 1) < STAND
+                if d is None or alt and set(woerter(e.titel)) & _VERSION or not d["cover"] and (alt or self.uhr() - d["zeit"] > NOCHMAL):
                     self.offen[k] = e
         if self.offen:
             self.wecker.set()

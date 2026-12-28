@@ -252,6 +252,25 @@ class VorladenTest(unittest.TestCase):
             i.vormerken([e(4, T, t="Laeuft gerade")])
             self.assertEqual(list(i.offen.values())[-1].titel, "Laeuft gerade")  # der neueste kommt als naechstes dran
 
+    def test_remix_bleibt_remix(self):
+        class Netz:                             # kennt nur die Originale und fremde Remixe
+            def deezer(self, text):
+                return [{"titel": t, "namen": [n], "laenge": l, "cover": t} for t, n, l in (
+                    ("Crash", "Usher", 211), ("greedy (cassö remix)", "Tate McRae", 190), ("greedy", "Tate McRae", 131), ("Te Vas", "Ozuna", 240),
+                    ("Your Love (9PM) (Tiësto Remix)", "ATB", 193), ("Your Love (9PM)", "ATB", 150)) if set(songinfo.woerter(t.split("(")[0])) <= set(songinfo.woerter(text))]
+
+            def apple(self, text): return []
+            def mitwirkende(self, t): return t["namen"]
+
+        for interpret, titel, laenge, soll in (
+                ("", "Usher - Crash - DJ Soltrix Bachata Remix", 193, ("Usher, DJ Soltrix", "Crash (DJ Soltrix Bachata Remix)", "Crash")),
+                ("DJ Soltrix", "Tate McRae - Greedy (DJ Soltrix Bachata Remix)", 191, ("Tate McRae, DJ Soltrix", "greedy (DJ Soltrix Bachata Remix)", "greedy")),
+                ("Ozuna", "Te Vas (Cover) DJ Tronky Bachata Remix", 200, ("Ozuna, DJ Tronky", "Te Vas (DJ Tronky Bachata Remix)", "Te Vas")),
+                ("", "ATB A7S Your Love 9PM DJ Soltrix Remix", 192, ("ATB, DJ Soltrix", "Your Love (DJ Soltrix Remix)", "Your Love (9PM)")),
+                ("Usher", "Crash", 211, ("Usher", "Crash", "Crash"))):
+            r = songinfo.suche(Netz(), interpret, titel, laenge)
+            self.assertEqual(r and (r["interpret"], r["titel"], r["cover"]), soll)
+
     def test_sucht_vereinfacht(self):
         g = songinfo.grobe_anfragen
         self.assertEqual(g("", "Song Eins · Erste Person, Zweite Person")[0], "Song Eins Erste Person")
