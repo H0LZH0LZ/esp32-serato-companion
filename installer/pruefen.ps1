@@ -25,6 +25,10 @@ function Warte($was, $sekunden, [scriptblock]$bedingung) {
 }
 function Pruefe($was, $gut) { if (-not $gut) { throw "FEHLER: $was" }; "ok   $was" }
 
+Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class Pruef {
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowW(string klasse, string name);
+  [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr h, uint m, IntPtr w, IntPtr l); }'
+
 # Nachgestelltes Serato: ein Programm mit demselben Namen, und eine künstliche Datenbank mit erfundenen Songs
 powershell -NoProfile -Command "Add-Type -OutputAssembly '$tmp\Serato DJ Pro.exe' -OutputType ConsoleApplication -TypeDefinition 'class P { static void Main() { System.Threading.Thread.Sleep(600000); } }'"
 $bank = "$tmp\master.sqlite"
@@ -35,7 +39,8 @@ Pruefe 'Installation' ((Starte $setup '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART 
 Pruefe 'Programm liegt am Platz' (Test-Path $exe)
 Pruefe 'automatischer Start eingerichtet' (Test-Path $link)
 Warte 'Wächter läuft allein' 30 { (Laeuft) -eq 1 }
-Warte 'Optionen angelegt' 10 { Test-Path "$daten\optionen.txt" }
+Warte 'Symbol neben der Uhr' 20 { [Pruef]::FindWindowW('SeratoCompanionTaskleiste', $null) -ne 0 }
+if (Test-Path "$daten\taskleiste.txt") { Get-Content "$daten\taskleiste.txt"; throw 'FEHLER: Taskleiste' }
 Add-Content -Encoding utf8 "$daten\optionen.txt" "`n--ohne-internet`n--datenbank `"$bank`""
 
 $serato = Start-Process "$tmp\Serato DJ Pro.exe" -PassThru -WindowStyle Hidden
@@ -45,6 +50,15 @@ $text = Get-Content -Raw "$daten\protokoll.txt"
 $text
 Pruefe 'Verlauf lesbar' ($text -match 'Display nicht verbunden' -and $text -notmatch 'nicht lesbar|Traceback|Error')
 Pruefe 'zwei Prozesse' ((Laeuft) -eq 2)
+
+# Menü bedienen: 115 = Warnung 15 Sekunden vorher, siehe laptop/einstellungen.py
+$vorher = (Get-Process SeratoCompanion).Id
+[void][Pruef]::PostMessageW([Pruef]::FindWindowW('SeratoCompanionTaskleiste', $null), 0x111, 115, 0)
+Warte 'Menü ändert die Einstellung' 10 { (Get-Content -Raw "$daten\optionen.txt") -match '--warnung 15' }
+Pruefe 'andere Optionen bleiben' ((Get-Content -Raw "$daten\optionen.txt") -match '--ohne-internet' -and (Get-Content -Raw "$daten\optionen.txt") -match 'master.sqlite')
+Warte 'Programm startet mit der neuen Einstellung' 30 { (Laeuft) -eq 2 -and @((Get-Process SeratoCompanion).Id | Where-Object { $_ -notin $vorher }).Count -eq 1 }
+Start-Sleep 3
+Pruefe 'Protokoll ohne Fehler' ((Get-Content -Raw "$daten\protokoll.txt") -match 'Playlist laeuft' -and (Get-Content -Raw "$daten\protokoll.txt") -notmatch 'Traceback|error')
 
 Pruefe 'Update über das laufende Programm' ((Starte $setup '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LANG=en') -eq 0)
 Warte 'läuft nach dem Update wieder' 40 { (Laeuft) -eq 2 }

@@ -93,6 +93,7 @@ class Waechter:
     def __init__(self, serato, starten, danach=lambda: None):
         self.serato, self.starten, self.danach = serato, starten, danach      # danach: wenn das Programm weg ist
         self.kind, self.weg_seit, self.ab = None, None, 0
+        self.neu_ab = 0             # dann das Programm neu starten, 0 = gar nicht
 
     def schritt(self, t):
         if self.serato():
@@ -146,18 +147,25 @@ def starte_companion():
                             creationflags=0x08000000, env=dict(os.environ, PYTHONIOENCODING="utf-8"))
 
 
-def wache(starten):
-    """Laeuft, bis jemand mit ENDE klingelt (Beenden, Update oder Deinstallation)."""
+def wache(starten, leiste=None):
+    """Laeuft, bis jemand mit ENDE klingelt (Beenden, Update oder Deinstallation).
+    leiste(waechter): legt das Symbol in der Taskleiste an, siehe programm.py"""
     if not einmalig(NAME):
         return
     ende = Klingel(ENDE)
     ende.anlegen()
     waechter, naechster = Waechter(laeuft, starten, lebenszeichen_aus), 0
+    symbol = leiste(waechter) if leiste else None
     while not ende.geklingelt():
+        if waechter.neu_ab and time.monotonic() >= waechter.neu_ab:     # Einstellung geaendert: mit den neuen Werten starten
+            waechter.neu_ab = naechster = 0
+            waechter.schluss()
         if time.monotonic() >= naechster:
             waechter.schritt(time.monotonic())
             naechster = time.monotonic() + 4
         time.sleep(0.5)
+    if symbol:
+        symbol.zu()
     waechter.schluss()
 
 

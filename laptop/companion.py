@@ -11,6 +11,7 @@ import hotcues
 import liste
 import orte
 import songinfo
+import takt
 import trackende
 import verlauf
 
@@ -158,7 +159,7 @@ def main():
     d.starten()
     ende = trackende.Warnung(c.auf_den_decks, a.warnung, pause=a.pause, ring=a.mit_ring, zeichen=not a.ohne_zeichen,
                              original=a.original, ausloeser=standby.geklingelt if os.name == "nt" else None,
-                             cues=c.hotcues, hoeren=c.gehoert.melden)
+                             cues=c.hotcues, hoeren=c.gehoert.melden, takt=takt.Takt().melde)
     if (a.warnung > 0 or a.pause > 0) and os.name == "nt":
         ende.starten()
     print("Playlist laeuft. Beenden mit Strg+C", flush=True)

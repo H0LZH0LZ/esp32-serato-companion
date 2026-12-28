@@ -1,11 +1,15 @@
+import ctypes
 import json
 import os
 import re
 import sys
 import tempfile
+import time
 import unittest
+from unittest import mock
 
 HIER = os.path.dirname(os.path.abspath(__file__))
+LAPTOP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [HIER, os.path.dirname(HIER)]
 import anzeige
 import companion
@@ -453,15 +457,86 @@ class WaechterTest(unittest.TestCase):
 
 
 class InstalliertTest(unittest.TestCase):
-    def test_optionen_aus_der_datei(self):
-        import programm
-        for sprache in programm.TEXTE.values():             # die Vorlage aendert nichts
-            self.assertEqual(programm.optionen(sprache["optionen"]), [])
-            self.assertEqual(sprache.keys(), programm.TEXTE["de"].keys())
-            an = programm.optionen(re.sub(r"(?m)^#--", "--", sprache["optionen"]))
-            self.assertEqual(an, ["--ohne-internet", "--warnung", "20", "--pause", "3", "--mit-ring", "--ohne-zeichen", "--display", "COM9"])
-        self.assertEqual(programm.optionen('\ufeff--datenbank "C:\\Mein Ordner\\master.sqlite"\r\n# --pause 1\r\n'),
-                         ["--datenbank", "C:\\Mein Ordner\\master.sqlite"])
+    def test_optionen_lesen_und_schreiben(self):
+        from einstellungen import Einstellungen as E
+        self.assertEqual(E.lies("# nur\n#--warnung 5\n\n"), E())
+        self.assertEqual(E().optionen(), ["--warnung", "20", "--pause", "3"])
+        e = E.lies('\ufeff--ohne-internet\r\n--warnung=0\n--pause 2,5 --mit-ring\n--ohne-zeichen\n--display COM9\n# sprache: es\n--datenbank "C:\\Mein Ordner\\master.sqlite"\n')
+        self.assertEqual(e, E(False, 0, True, 2.5, False, "COM9", "es", ["--datenbank", "C:\\Mein Ordner\\master.sqlite"]))
+        self.assertEqual(E.lies(e.text()), e)                   # Rundreise
+        self.assertEqual(E.lies('--warnung viele\n--pause\n--display "offen\n--mit-ring\n').ring, True)      # Unsinn schadet nicht
+
+    def test_menue(self):
+        import einstellungen as n
+        e = n.Einstellungen(warnung=25, display="COM7")
+        for sprache in n.TEXTE:
+            self.assertEqual(n.TEXTE[sprache].keys(), n.TEXTE["de"].keys())
+            m = n.menue(e, "aktiv", ["COM3"], sprache, "1.2.3")
+            alle = [x for p in m for x in [p] + (p.unter or [])]
+            nummern = [x.id for x in alle if x.id]
+            self.assertEqual(len(nummern), len(set(nummern)))
+            self.assertLess(max(nummern), 0x10000)
+        m = n.menue(e, "wartet", ["COM3"], "de", "1.2.3")
+        self.assertEqual(m[0].text, "Serato Companion 1.2.3: Wartet auf Serato")
+        self.assertEqual([p.text for p in m if p.unter][:3], ["Warnung am Trackende: 25 s vorher", "Standby-Licht: nach 3 min", "Display: COM7"])
+        self.assertEqual([x.text for x in m[3].unter if x.haken], ["25 s vorher"])     # auch Werte dazwischen
+        self.assertEqual([x.text for x in m[3].unter][:2], ["aus", "10 s vorher"])
+
+    def test_menue_aendert(self):
+        import einstellungen as n
+        e = n.Einstellungen()
+        punkt = lambda text: next(x for p in n.menue(e, "aktiv", ["COM3", "COM5"], "de") for x in [p] + (p.unter or []) if x.text == text)
+        klick = lambda text: n.aendern(e, punkt(text).id, ["COM3", "COM5"])
+        self.assertTrue(klick("30 s vorher") and klick("nach 10 min") and klick("Titel und Cover aus dem Internet") and klick("COM5"))
+        self.assertEqual((e.warnung, e.pause, e.internet, e.display), (30, 10, False, "COM5"))
+        self.assertFalse(klick("30 s vorher"))                  # nichts geaendert: kein Neustart
+        self.assertIs(klick("Español"), False)                  # Sprache auch ohne Neustart
+        self.assertEqual(e.sprache, "es")
+        self.assertIsNone(klick("Beenden"))
+        self.assertTrue(n.aendern(e, n.WARNUNG) and punkt("Jogwheels blitzen mit").grau)
+        for k in (n.HILFE, n.DEMO, n.BOARD):
+            self.assertTrue(n.adresse(k, "es").startswith("http"))
+        with open(os.path.join(os.path.dirname(LAPTOP), "playlist_display", "config.h"), encoding="utf-8") as f:
+            self.assertIn(n.BOARD_SEITE.split("/")[2], f.read())
+
+    def test_puls_im_takt(self):
+        import taskleiste
+        import trackende
+        from takt import Takt
+        for ms in range(0, 30000, 7):                           # gleicher Rhythmus wie C.F. REV
+            t = 1000 + ms / 1000
+            self.assertEqual(taskleiste.eigener_takt(t), trackende.lebenszeichen(t, t, False))
+        k = Takt("test")
+        self.assertIsNone(k.lies(50.0))
+        k.melde(True, 50.0)
+        self.assertEqual((k.lies(50.5), k.lies(51.5)), (True, None))     # haengt das Programm, pulsiert nichts Falsches
+        stufe, hoechste = 0, 0
+        for an in [True] * 10 + [False] * 10:
+            stufe = taskleiste.stufe_weiter(stufe, an)
+            hoechste = max(hoechste, stufe)
+        self.assertEqual((hoechste, stufe), (taskleiste.STUFEN - 1, 0))
+        for i in range(taskleiste.STUFEN):
+            self.assertTrue(os.path.exists(os.path.join(LAPTOP, "symbole", f"{i}.ico")))
+
+    @unittest.skipUnless(os.name == "nt", "nur Windows")
+    def test_taskleiste(self):
+        import einstellungen as n
+        import orte
+        import taskleiste
+        with tempfile.TemporaryDirectory() as ordner, mock.patch.object(orte, "privat", lambda: ordner):
+            getan, neu = [], []
+            s = taskleiste.Taskleiste(lambda: "aktiv", getan.append, lambda: neu.append(1), lambda: ["COM3"], lambda e: "de")
+            self.assertTrue(s.bereit.wait(10), os.listdir(ordner))
+            self.assertTrue(s.h and all(s.symbole), s.symbole)
+            h = s._bau(n.menue(n.Einstellungen(), "aktiv", ["COM3"], "de"))
+            self.assertEqual(s.u.GetMenuItemCount(ctypes.c_void_p(h)), len(n.menue(n.Einstellungen(), "aktiv", ["COM3"], "de")))
+            s.u.PostMessageW(s.h, taskleiste.WM_COMMAND, n.WARNUNG + 45, 0)
+            s.u.PostMessageW(s.h, taskleiste.WM_COMMAND, n.STANDBY, 0)
+            ende = time.time() + 5
+            while time.time() < ende and not getan:
+                time.sleep(0.05)
+            self.assertEqual((n.laden().warnung, getan, neu), (45, [n.STANDBY], [1]))
+            s.zu()
 
     def test_ordner(self):
         import orte

@@ -19,7 +19,10 @@ VSVersionInfo(
     VarFileInfo([VarStruct('Translation', [0, 1200])])])
 "@ | Set-Content -Encoding utf8 "$bau\version.txt"
 
+Set-Content -Encoding utf8 "$bau\version-nummer.txt" $version
+
 pyinstaller --noconfirm --clean --onedir --windowed --noupx --name SeratoCompanion --paths laptop `
+    --add-data "$PWD\laptop\symbole;symbole" --add-data "$bau\version-nummer.txt;." `
     --icon "$PSScriptRoot\icon.ico" --version-file "$bau\version.txt" --exclude-module tkinter --exclude-module unittest `
     --distpath "$bau\dist" --workpath "$bau\work" --specpath $bau laptop/programm.py
 if ($LASTEXITCODE) { throw 'PyInstaller fehlgeschlagen' }

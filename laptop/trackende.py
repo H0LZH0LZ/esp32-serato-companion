@@ -495,7 +495,7 @@ class Warnung:
 
     TAKT = 0.35
 
-    def __init__(self, songs, sekunden=20, fenster=None, streifen=None, controller=None, pause=0, ring=True, original=False, zeichen=True, ausloeser=None, cues=None, hoeren=None):
+    def __init__(self, songs, sekunden=20, fenster=None, streifen=None, controller=None, pause=0, ring=True, original=False, zeichen=True, ausloeser=None, cues=None, hoeren=None, takt=None):
         self.art = Lauflicht if original else StandbyTastenAn
         self.ring, self.ring_an = ring, [False, False]
         self.pause, self.licht, self.licht_ab = Pause(pause), None, 0
@@ -516,6 +516,7 @@ class Warnung:
         self.cues = cues                                # Deck -> Nummern der Hot Cues im geladenen Song
         self.ausloeser = ausloeser                      # liefert True, wenn jemand das Standby-Licht von Hand startet
         self.zeichen, self.gearbeitet = zeichen, float("-inf")
+        self.takt = takt or (lambda an: None)           # erfaehrt, ob C.F. REV gerade leuchtet (Symbol in der Taskleiste)
         self.sperre = threading.RLock()                 # wer im Standby Lichter schaltet: _lauf oder _wecken
         self.vorrat = [None, None]                      # je Deck (Song, Hot Cues), zu Beginn des Standby gelesen
 
@@ -539,7 +540,7 @@ class Warnung:
                 self._standby_aus(time.monotonic() if t is None else t)
 
     def _zeigen(self):
-        alt = None
+        alt, wieder = None, 0
         while not self.schluss:
             jetzt = time.monotonic()
             if self.licht and jetzt - self.gearbeitet < 6:          # Standby: _pausenlicht schaltet es im selben Moment wie CUE
@@ -547,9 +548,11 @@ class Warnung:
                 time.sleep(0.015)
                 continue
             an = lebenszeichen(jetzt, self.gearbeitet, self.controller.cf_rev, self.licht_ab)
-            if an != alt:
+            self.takt(an)
+            if an != alt and jetzt >= wieder:
                 alt = an if self.streifen.sende(*CF_REV, 127 * an) else None
-            time.sleep(0.015 if alt is not None else 1)          # nicht verbunden: gemaechlich weiterversuchen
+                wieder = jetzt if alt is not None else jetzt + 1        # nicht verbunden: gemaechlich weiterversuchen
+            time.sleep(0.015 if alt is not None else 0.05)
 
     def _lauf(self):
         self.fenster = self.fenster or Fenster()        # die DPI-Einstellung gilt je Thread
@@ -672,6 +675,7 @@ class Warnung:
             if self.zeichen:
                 an = self.licht.jetzt.get(KOPFHOERER[0], 0)
                 self.streifen.sende(*CF_REV, 127 if self.controller.cf_rev else an)     # der Schalter hat Vorrang
+                self.takt(self.controller.cf_rev or an)
         elif self.licht:
             self._standby_aus(t)
 
