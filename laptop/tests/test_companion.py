@@ -109,6 +109,15 @@ class MitDatenbank:
 
 
 class DatenbankTest(MitDatenbank, unittest.TestCase):
+    def test_verlorene_schriftzeichen(self):
+        import verlauf
+        datei = "Musik/\u05db\u05dc \u05db\u05da \u05d9\u05e4\u05d4 \u05dc\u05da \u00b7 Muster.mp3"
+        ganz = "\u05db\u05dc \u05db\u05da \u05d9\u05e4\u05d4 \u05dc\u05da \u00b7 Muster"
+        self.assertEqual(verlauf.namen("???? ??? Muster", "???? ??? Muster", datei), ("", ganz))
+        self.assertEqual(verlauf.namen("Muster", ganz, datei), ("Muster", ganz))                # nichts verloren
+        self.assertEqual(verlauf.namen("X", "Was??", "Musik/Was.mp3"), ("X", "Was??"))          # Fragezeichen gehoeren zum Titel
+        self.assertEqual(verlauf.namen(None, None, "Musik/A - B.mp3"), ("", "A - B"))
+
     def test_wal_und_uebergang_auf_gespielt(self):
         self.c.pruefen()
         i = kuenstlich.laden(self.db, T - 120, "A", "Neu")

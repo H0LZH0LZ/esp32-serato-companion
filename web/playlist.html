@@ -9,7 +9,7 @@
 :root[data-theme="dark"]{color-scheme:dark;--bg:#111;--card:#222;--card2:#1d1d1d;--fg:#fff;--mute:#c4c4c4;--line:#444;--hov:#333;--acc:#fff}
 :root[data-theme="grey"]{color-scheme:dark;--bg:#484848;--card:#585858;--card2:#525252;--fg:#fff;--mute:#dcdcdc;--line:#767676;--hov:#6a6a6a;--acc:#fff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent} [hidden]{display:none!important}
-body{margin:0;min-height:100vh;background:var(--bg);color:var(--fg);font:400 16px/1.4 Raleway,system-ui,'Segoe UI',Roboto,sans-serif;font-variant-numeric:lining-nums}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--fg);font:400 16px/1.4 Raleway,'Segoe UI',Roboto,'Helvetica Neue',Arial,system-ui,sans-serif;font-variant-numeric:lining-nums}
 button,select{font:inherit;color:inherit} :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 h1{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;height:64px;margin:0;padding:0 16px 0 10px;background:var(--card);border-bottom:1px solid var(--line);font-size:17px;font-weight:600}
 #menuBtn{width:44px;height:44px;padding:0;border:0;border-radius:var(--rad);background:transparent;font-size:22px;cursor:pointer}#menuBtn:hover{background:var(--hov)}
@@ -24,6 +24,8 @@ h1{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;hei
 .geraet summary::after{content:'';flex:none;width:8px;height:8px;margin:0 6px 0 auto;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .2s} .geraet[open] summary::after{transform:rotate(45deg)}
 @media(prefers-reduced-motion:reduce){#nav,#shade{transition:none}}
 @media(max-width:340px){#marke .eq{display:none}}
+/* Hebraeisch und Arabisch laufen von rechts nach links, stehen aber links wie alle anderen */
+#titel,#interpret,li b,li .song span{unicode-bidi:plaintext;text-align:left}
 .stapel{display:grid} .stapel>*{grid-area:1/1} .stapel>[aria-hidden]{visibility:hidden}
 /* Cover ausgeblendet: Alles bleibt gleich hoch und gleich breit, sonst springt die Seite (Wunsch des Nutzers) */
 .platz{visibility:hidden} li .song{min-height:56px;display:grid;align-content:center} #meineliste:not(.bild) .song{padding-right:68px}
@@ -32,7 +34,7 @@ h1{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;hei
 #zeit{display:none} #gross .klein,#jetzt:fullscreen .weit{display:none} #jetzt:fullscreen .klein{display:block}
 #jetzt:fullscreen{display:grid;grid-template:1fr auto auto auto auto 1fr/auto fit-content(48vw);justify-content:center;padding:4vh 5vw;background:var(--bg);border:0;border-radius:0} #jetzt:fullscreen::after,#jetzt:fullscreen .platz,#jetzt:fullscreen #jetztmehr,#jetzt:fullscreen #titelstern{display:none}
 #jetzt:fullscreen>*{grid-column:2;margin:0} #jetzt:fullscreen #cover,#jetzt:fullscreen #keincover{grid-area:1/1/-1/2;align-self:center;float:none;width:min(38vw,80vh);margin-right:5vw} #jetzt:fullscreen #keincover .nix{float:none;width:100%;margin:0}
-#jetzt:fullscreen .eq{margin-left:.6em} #jetzt:fullscreen #interpret{font-size:inherit} #jetzt:fullscreen #kopfzeile,#jetzt:fullscreen #wer{display:block;overflow:hidden;min-width:0} #jetzt:fullscreen #titel,#jetzt:fullscreen #interpret{width:max-content;white-space:nowrap;line-height:1.3;margin:0!important} #jetzt:fullscreen [data-lauf]::after{content:attr(data-lauf);margin-left:var(--luecke)} #jetzt:fullscreen #marke{grid-row:2;font-size:min(1.8vw,4vh)} #jetzt:fullscreen #kopfzeile{grid-row:3;font-size:min(5.4vw,12vh)} #jetzt:fullscreen #wer{grid-row:4;font-size:min(3vw,6.5vh)}
+#jetzt:fullscreen .eq{margin-left:.6em} #jetzt:fullscreen #interpret{font-size:inherit} #jetzt:fullscreen #kopfzeile,#jetzt:fullscreen #wer{display:block;overflow:hidden;min-width:0} #jetzt:fullscreen #titel,#jetzt:fullscreen #interpret{width:max-content;white-space:nowrap;line-height:1.3;margin:0!important} #jetzt:fullscreen [data-lauf]::after{content:attr(data-lauf);margin-inline-start:var(--luecke)} #jetzt:fullscreen #marke{grid-row:2;font-size:min(1.8vw,4vh)} #jetzt:fullscreen #kopfzeile{grid-row:3;font-size:min(5.4vw,12vh)} #jetzt:fullscreen #wer{grid-row:4;font-size:min(3vw,6.5vh)}
 #jetzt:fullscreen #zeit:not([hidden]){grid-row:5;display:grid;min-width:36vw;grid-template-columns:1fr 1fr;gap:1vh 0;margin-top:4vh;font-size:min(1.8vw,4vh);font-variant-numeric:lining-nums tabular-nums;color:var(--mute)} #zeit i{grid-column:1/-1;height:max(4px,.8vh);border-radius:9px;background:var(--line);overflow:hidden} #zeit b{display:block;height:100%;background:var(--fg)} #zeit span+span{text-align:right}
 #jetzt:fullscreen #still:not([hidden]){grid-area:1/1/-1/-1;place-self:center;width:min(30vw,50vh)} #jetzt:fullscreen #gross{right:16px;bottom:16px} #jetzt:fullscreen.ruhe{cursor:none} #jetzt:fullscreen.ruhe #gross{opacity:0}
 @media(orientation:portrait){#jetzt:fullscreen{grid-template:1fr auto auto auto auto auto 1fr/minmax(0,1fr)} #jetzt:fullscreen>*{grid-column:1} #jetzt:fullscreen #cover,#jetzt:fullscreen #keincover{grid-area:2/1;justify-self:center;width:min(80vw,45vh);margin:0 0 4vh} #jetzt:fullscreen #marke{grid-row:3;font-size:4vw} #jetzt:fullscreen #kopfzeile{grid-row:4;font-size:9vw} #jetzt:fullscreen #wer{grid-row:5;font-size:5.5vw} #jetzt:fullscreen #zeit:not([hidden]){grid-row:6;font-size:4vw}}
@@ -171,13 +173,15 @@ let laeufe=[], laufbild='';
 function laufen(){                    // Vollbild: Schrift bleibt gleich gross, zu lange Zeilen laufen durch wie auf dem Display
   const z=[$('titel'),$('interpret')],bild=gross()?[innerWidth,innerHeight,...z.map(e=>e.textContent)].join('\n'):'';
   if(bild===laufbild)return;laufbild=bild;
-  laeufe.forEach(a=>a.cancel());laeufe=[];z.forEach(e=>{delete e.dataset.lauf;e.style.width=''});
+  laeufe.forEach(a=>a.cancel());laeufe=[];z.forEach(e=>{delete e.dataset.lauf;e.style.width=e.parentNode.style.direction=''});
   if(!bild)return;
   const luecke=innerWidth*.07,wege=z.map(e=>{const w=e.getBoundingClientRect().width;return w>e.parentNode.clientWidth+1?w+luecke:0}),weg=Math.max(...wege);
   if(!weg)return;
   const warten=2500,dauer=warten+weg/(innerWidth*.05)*1000;       // beide starten gemeinsam, die kuerzere Zeile wartet am Ende
   z.forEach((e,i)=>{if(!wege[i])return;e.style.setProperty('--luecke',luecke+'px');e.dataset.lauf=e.textContent;
-    const hin='translateX(-'+wege[i]+'px)';
+    const rechts=/^[^A-Za-z\u00c0-\u024f]*[\u0590-\u08ff]/.test(e.textContent);       // von rechts nach links: beginnt rechts und laeuft andersherum
+    if(rechts)e.parentNode.style.direction='rtl';
+    const hin='translateX('+(rechts?'':'-')+wege[i]+'px)';
     laeufe.push(e.animate([{transform:'none',offset:0},{transform:'none',offset:warten/dauer},{transform:hin,offset:(warten+wege[i]/(innerWidth*.05)*1000)/dauer},{transform:hin,offset:1}],{duration:dauer,iterations:Infinity}))})}
 function anschmiegen(){
   laufen();if(gross())return;

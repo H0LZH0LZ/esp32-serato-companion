@@ -40,6 +40,7 @@ Auftrag, Erkenntnisse und Reihenfolge stehen in [`STARTAUFTRAG.md`](STARTAUFTRAG
 - Der QR-Code verbindet mit dem WLAN des Boards, dort öffnet sich die Playlist.
 - **Möglichst wenig auf dem PC, möglichst viel auf dem Board:** Der PC soll Musik spielen. Neue Aufgaben gehören aufs Board, wenn es geht. Gemessen am 2026-12-27: 0,04 % eines Kerns, rund 30 ms je neuem Song.
 - Kein Ausblenden einzelner Songs. Titel mit dem Original im Internet abgleichen (eigene Kommentare entfernen), bei Unsicherheit den besten Treffer nehmen. Cover im Menü der Seite abschaltbar.
+- **Fremde Schriften:** Stehen in der Musikdatei nur noch Fragezeichen (Hebräisch), nimmt `verlauf.namen` den Dateinamen. Im Browser gehen alle Schriften, auch von rechts nach links. Das Display kennt nur lateinische Zeichen und lässt andere weg, das ist für den Nutzer in Ordnung.
 - **Remixe** (Fehler vom 2026-12-28): Nennt Serato einen Remix, den Deezer und Apple nicht haben, bleiben Zusatz und Remixer stehen („Crash (DJ Soltrix Bachata Remix)“, „Usher, DJ Soltrix“), nur das Cover kommt vom Original. Nie den Remix von jemand anderem nehmen (`fassung`, `fremder_remix` in `songinfo.py`). SoundCloud, Beatport und Tidal verlangen für die Suche einen Zugangsschlüssel, der nicht in ein öffentliches Repository darf.
 - Nur gespielte Songs, keine angespielten und keine vorab ausgewählten (Regel in `liste.py`).
 - **Farben von Serato** (abgelesen: `#111111`, `#222222`, `#1D1D1D`, `#444444`), Akzent **Weiß** statt Blau (im hellen Modus Schwarz), Schrift Raleway und Aufbau wie bei den anderen Projekten.

@@ -6,6 +6,7 @@ ausschliesslich eine Kopie: SQLite selbst wuerde auch beim reinen Lesen Sperren
 in Seratos Ordner setzen.
 """
 import os
+import re
 import sqlite3
 import tempfile
 import time
@@ -26,6 +27,14 @@ class Eintrag:
     laenge: int     # Sekunden, 0 = unbekannt
     deck: str = ""
     pfad: str = ""  # nur fuer die Hot Cues, geht nie an Gaeste
+
+
+def namen(interpret, titel, datei):
+    """(Interpret, Titel). Hat die Musikdatei fremde Schriftzeichen verloren ('???? ??? Rotem Cohen'), stehen sie oft noch im Dateinamen."""
+    interpret, titel, ersatz = (interpret or "").strip(), (titel or "").strip(), _dateiname(datei or "")
+    if re.search(r"\?{2,}", interpret + "\n" + titel) and any(ord(z) > 0x24F and z.isalpha() for z in ersatz):
+        return "", ersatz
+    return interpret, titel or _dateiname(datei)
 
 
 def standardpfad():
@@ -108,7 +117,7 @@ class Verlauf:
                                "ORDER BY dj_play_count, id").fetchall()
         finally:
             c.close()
-        return [Eintrag(0, False, 0, 0, (a or "").strip(), (n or "").strip() or _dateiname(d), (l or 0) // 1000) for a, n, d, l in zeilen]
+        return [Eintrag(0, False, 0, 0, *namen(a, n, d), (l or 0) // 1000) for a, n, d, l in zeilen]
 
     def _kopf(self):
         try:
@@ -134,8 +143,8 @@ class Verlauf:
                 "FROM history_entry ORDER BY id DESC LIMIT ?", (MAX_EINTRAEGE,)).fetchall()
         finally:
             c.close()
-        return [Eintrag(i, bool(g), s or 0, max(e or 0, 0), (a or "").strip(),
-                        (n or "").strip() or _dateiname(d), (l or 0) // 1000, str(k or ""), p or "")
+        return [Eintrag(i, bool(g), s or 0, max(e or 0, 0), *namen(a, n, d or p),
+                        (l or 0) // 1000, str(k or ""), p or "")
                 for i, g, s, e, a, n, d, l, k, p in reversed(zeilen)]
 
 
