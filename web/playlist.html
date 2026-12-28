@@ -79,7 +79,9 @@ details.auf>summary::after{content:'';width:9px;height:9px;margin:0 8px 0 auto;b
 .hinweis{margin:10px 0!important;font-size:14px;color:var(--mute)} details.auf[open]:not(:last-child){margin-bottom:12px} #tipp{margin-top:0!important} #mit{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
 footer{text-align:center;font-size:12px;color:var(--mute);opacity:.7;padding:8px 16px 24px}
 #weg,#leer{margin:0 0 .5em;color:var(--mute)}
-@media(min-width:1000px){#kopfzeile{font-size:clamp(1.75rem,3.2vw,5rem)}main{grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:start}#links{position:sticky;top:96px}}
+#jetzt{margin-bottom:clamp(16px,3vw,40px)}
+/* Querformat: links der laufende Song mit Display und Favoriten, rechts nur der Verlauf. Links bleibt beim Rollen stehen, siehe haften() */
+@media(min-width:1000px),(min-width:700px) and (orientation:landscape){#kopfzeile{font-size:clamp(1.5rem,2.7vw,4.5rem)}main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}#links{position:sticky;top:var(--haft,80px)}}
 .nix{display:block;width:56px;height:56px;color:var(--mute);opacity:.6} #jetzt .nix{float:right;width:clamp(96px,14vw,280px);height:auto;margin:0 0 8px 16px}
 </style></head><body>
 <h1><button type="button" id="menuBtn" aria-controls="nav" aria-expanded="false" aria-label="Menü / Menu">☰</button><span data-t="kopf"></span></h1>
@@ -94,10 +96,10 @@ footer{text-align:center;font-size:12px;color:var(--mute);opacity:.7;padding:8px
 <details class="geraet" data-geraet="pc"><summary data-t="startpc"></summary><p data-t="startpcs"></p></details></section>
 </nav><div id="shade"></div>
 <main><div id="links"><section id="jetzt" aria-live="polite"><img id="cover" class="cover" alt="" hidden><div id="keincover" hidden></div><p id="marke"><span data-t="laeuft"></span><i class="eq" aria-hidden="true"><b></b><b></b><b></b><b></b></i></p><svg id="still" viewBox="0 0 120 120" role="img" hidden><g fill="none" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 46h20l26-24v76L30 74H10z" stroke="currentColor"/><path d="M78 46l28 28M78 74l28-28" stroke="var(--fg)"/></g></svg><div id="kopfzeile"><div id="titelbox"><p id="titel"></p></div><span id="titelstern"></span></div><div id="wer"><p id="interpret"></p></div><div id="jetztmehr"></div><div id="zeit" aria-hidden="true" hidden><i><b></b></i><span></span><span></span></div><button type="button" id="gross"><svg class="weit" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><svg class="klein" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button></section>
-</div>
-<div><p id="weg" data-t="weg" hidden></p><details id="display" class="auf"><summary data-t="display"></summary><div id="lcdbox"><div class="pcb"><canvas id="lcd" width="320" height="170" role="img" aria-label="Display"></canvas><button type="button" class="cap" data-key="key" aria-label="KEY" title="KEY"></button><button type="button" class="cap" data-key="boot" aria-label="BOOT" title="BOOT"></button></div></div></details><details id="meine" class="auf" hidden><summary id="meinekopf"><span id="meinetitel"></span><button type="button" id="loeschen"></button></summary><ol id="meineliste" class="ohne"></ol>
-<p class="hinweis" data-t="bleiben"></p><div id="mit"><button type="button" class="knopf" id="datei" data-t="datei"></button><a class="knopf" id="mail" data-t="mail"></a></div></details>
-<details id="verlauf" class="auf" open><summary data-t="gespielt"></summary><p id="leer" data-t="leer" hidden></p><p id="tipp" class="hinweis" data-t="tipp"></p><ol id="liste"></ol></details></div></main>
+
+<details id="display" class="auf"><summary data-t="display"></summary><div id="lcdbox"><div class="pcb"><canvas id="lcd" width="320" height="170" role="img" aria-label="Display"></canvas><button type="button" class="cap" data-key="key" aria-label="KEY" title="KEY"></button><button type="button" class="cap" data-key="boot" aria-label="BOOT" title="BOOT"></button></div></div></details><details id="meine" class="auf" hidden><summary id="meinekopf"><span id="meinetitel"></span><button type="button" id="loeschen"></button></summary><ol id="meineliste" class="ohne"></ol>
+<p class="hinweis" data-t="bleiben"></p><div id="mit"><button type="button" class="knopf" id="datei" data-t="datei"></button><a class="knopf" id="mail" data-t="mail"></a></div></details></div>
+<div><p id="weg" data-t="weg" hidden></p><details id="verlauf" class="auf" open><summary data-t="gespielt"></summary><p id="leer" data-t="leer" hidden></p><p id="tipp" class="hinweis" data-t="tipp"></p><ol id="liste"></ol></details></div></main>
 <footer>© Christian Holz · <span data-t="lizenz"></span></footer>
 <script>
 const TEXTE={
@@ -192,6 +194,9 @@ function laufen(){                    // Schrift bleibt gleich gross, zu lange Z
     if(rechts)e.parentNode.style.direction='rtl';
     const hin='translateX('+(rechts?'':'-')+wege[i]+'px)';
     laeufe.push(e.animate([{transform:'none',offset:0},{transform:'none',offset:warten/dauer},{transform:hin,offset:(warten+wege[i]/tempo*1000)/dauer},{transform:hin,offset:1}],{duration:dauer,iterations:Infinity}))})}
+// linke Spalte: passt sie ganz hin, bleibt sie oben stehen; ist sie hoeher, rollt sie mit, bis ihr Ende zu sehen ist
+const haften=()=>$('links').style.setProperty('--haft',Math.min(80,innerHeight-$('links').offsetHeight-16)+'px');
+addEventListener('resize',haften);if(window.ResizeObserver)new ResizeObserver(()=>{haften();laufen()}).observe($('links'));haften();
 addEventListener('resize',laufen);document.fonts&&document.fonts.ready.then(()=>{laufbild='';laufen()});
 function menue(auf){doc.classList.toggle('navopen',auf);$('menuBtn').textContent=auf?'✕':'☰';$('menuBtn').setAttribute('aria-expanded',auf);if(!auf)$('menuBtn').focus()}
 $('menuBtn').onclick=()=>menue(!doc.classList.contains('navopen')); $('shade').onclick=()=>menue(false);

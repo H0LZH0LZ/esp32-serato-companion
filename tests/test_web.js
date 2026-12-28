@@ -87,6 +87,8 @@ const check = (ok, what) => { if (!ok) { bad++; console.log('FEHLER: ' + what); 
       check(zeilen === '[[1,true,0,true],[1,true,1,true],[1,true,1,true],[1,true,2,true],true]', id + ' Zeilen ' + zeilen);
       check(await list.locator('#cover').evaluate(i => i.complete && i.naturalWidth === 160), id + ' Cover fehlt');
       check(await p.evaluate(() => !$('display').open && !brettKommt && $('display').compareDocumentPosition($('meine')) === 4), id + ' Display nicht eingeklappt über den Favoriten');
+      const spalten = await p.evaluate(() => { const x = i => Math.round($(i).getBoundingClientRect().left); return [x('display') === x('links'), x('verlauf') > x('links') + 200, $('links').contains($('meine')), $('links').contains($('verlauf')), Math.abs($('links').offsetWidth - $('verlauf').offsetWidth) < 2].join(); });
+      check(spalten === `true,${size === 'pc'},true,false,true`, id + ' Spalten ' + spalten);
       await p.click('#display summary'); await p.waitForFunction(() => brett, null, { timeout: 8000 }); await p.waitForTimeout(900);
       const views = [await pixels(p)];
       for (let i = 0; i < 3; i++) { await p.click('.cap[data-key=boot]'); await p.waitForTimeout(450); views.push(await pixels(p)); }
