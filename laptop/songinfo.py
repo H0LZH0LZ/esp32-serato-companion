@@ -24,7 +24,7 @@ import urllib.request
 COVER = 160                     # Kantenlaenge in Punkten
 MAX_COVER = 30000               # Bytes
 GROSS, MAX_GROSS = 1400, 3_000_000      # Fassung fuer das Vollbild am PC, das Board bekommt sie nie
-STAND = 6                       # nach Verbesserungen erhoehen: Die Songs des Abends werden dann einmal neu gesucht
+STAND = 7                       # nach Verbesserungen erhoehen: Die Songs des Abends werden dann einmal neu gesucht
 VORRAT_PAUSE = 4                # Sekunden zwischen zwei Songs beim Vorladen, damit die Dienste nicht ueberlastet werden
 NOCHMAL = 7 * 24 * 3600         # nicht gefunden: nach einer Woche wieder suchen
 
@@ -73,6 +73,11 @@ def aufraeumen(interpret, titel):
     if interpret:
         kurz = re.sub(r"^" + re.escape(interpret) + r"\s+[-–—]\s+", "", kurz, flags=re.I) or kurz
     kurz = kurz or titel.strip()
+    # "maluma sin contrato dj tronky bachata remix" von DJ Tronky: Der Zusatz gehoert in Klammern
+    m = interpret and not re.search(r"[(\[]|\s[-–—|·]\s", kurz) and re.fullmatch(
+        r"(.+?)\s+(" + re.escape(interpret) + r")?\s*((?:(?:bachata|salsa|kizomba|merengue)\s+)?(?:remix|cover|edit|mashup|bootleg|version))", kurz, re.I)
+    if m and len(m[1].split()) > 1:
+        kurz = f"{m[1]} ({' '.join(([interpret] if m[2] else []) + [w.capitalize() if w.islower() else w for w in m[3].split()])})"
     teile = re.split(r"\s+[-–—]\s+", kurz)
     wer = "".join(w for w in woerter(interpret) if w not in {"official", "oficial", "music", "vevo", "tv"}).removesuffix("vevo")
     if len(teile) == 2 and len(wer) > 2 and not any(set(woerter(t)) & _VERSION for t in teile):
@@ -84,6 +89,26 @@ def aufraeumen(interpret, titel):
         if rechts:                              # "Kike Utrera | Ajedrez - Mario Baro feat Kike Utrera"
             return teile[1], teile[0]
     return interpret, kurz
+
+
+def zerlegen(interpret, titel, fans=lambda name: 0):
+    """Nichts gefunden: Interpret und Titel aus dem lesen, was in Serato steht. fans(name): wie bekannt der Interpret ist, 0 = unbekannt."""
+    teile = re.split(r"\s+·\s+", titel)
+    if len(teile) == 2 and not interpret:                       # YouTube: "Pobre Corazón · Mario Baro, Kike Utrera"
+        return teile[1], teile[0]
+    teile = re.split(r"\s+[-–—]\s+", titel)
+    if len(teile) == 2 and not any(set(woerter(t)) & _VERSION for t in teile):
+        mehrere = [bool(re.search(r"\b(feat|ft|dj)\b|\s(x|&)\s" + ("|," if not interpret else ""), t, re.I)) for t in teile]
+        erster = lambda t: re.split(r"\s*(?:,|&|\s(?:feat|ft|x|y)\.?\s)\s*", t, flags=re.I)[0]
+        bekannt = [fans(erster(t)) for t in teile]
+        wo = mehrere.index(True) if sum(mehrere) == 1 else int(bekannt[1] > 10 * bekannt[0] + 100)
+        # Steht ein Interpret daneben, ist das oft nur der Kanal. Ersetzen, wenn der im Titel deutlich bekannter ist
+        if not interpret or bekannt[wo] > 3 * fans(erster(interpret)) + 50:
+            return teile[wo], teile[1 - wo]
+    m = re.search(r"\s*[(\[](?:feat|ft)\.?\s+([^)\]]+)[)\]]", titel, re.I)
+    if m and not interpret:                                     # "Desde Mis Ojos (feat. Mario Baro)" ohne Interpret
+        return m[1], (titel[:m.start()] + titel[m.end():]).strip()
+    return interpret, titel
 
 
 def woerter(text):
@@ -231,7 +256,11 @@ def anfragen(interpret, titel):
     ohne = [t for t in re.split(r"\s+[-–—|·]\s+", ohne) if not set(woerter(t)) & _VERSION]
     if ohne and set(woerter(titel)) & _VERSION:
         original = " ".join(ohne)
-        liste += [t for t in (original if len(ohne) > 1 or not interpret else f"{interpret} {original}",) if t not in liste]
+        eigene = [original] if len(ohne) > 1 or not interpret else [f"{interpret} {original}"]
+        if original not in eigene and (
+                set(woerter(interpret)) <= set(woerter(titel)) or len(original.split()) > 2 and re.fullmatch(r"dj\s[^,&]+", interpret, re.I)):
+            eigene.append(original)             # der Remixer steht als Interpret da, das Original stammt von jemand anderem
+        liste += [t for t in eigene if t not in liste]
     elif set(woerter(titel)) & _VERSION and interpret and "(" in titel:
         liste.append(f"{interpret} {titel.split('(')[0].strip()}")
     return liste
@@ -261,6 +290,11 @@ class Netz:
             yield {"titel": t["title"], "namen": [t["artist"]["name"]], "laenge": t["duration"], "id": t["id"],
                    "sampler": sampler(t["album"].get("title", ""), t["title"], t["artist"]["name"]), "beliebt": min(1, t.get("rank", 0) / 1e6),
                    "cover": f"https://cdn-images.dzcdn.net/images/cover/{md5}/{COVER}x{COVER}-000000-80-0-0.jpg" if md5 else ""}
+
+    def fans(self, name):
+        """Wie viele einem Interpreten mit genau diesem Namen folgen, 0 = gibt es nicht."""
+        d = json.loads(self._hole("https://api.deezer.com/search/artist?limit=5&q=" + urllib.parse.quote(name), 0.15))
+        return max((a.get("nb_fan", 0) for a in d.get("data", []) if "".join(woerter(a["name"])) == "".join(woerter(name))), default=0)
 
     def mitwirkende(self, treffer):
         """Alle Interpreten eines Deezer-Treffers."""
@@ -317,8 +351,9 @@ def suche(netz, interpret, titel, laenge):
     if not ersatz:
         return None
     r = _ergebnis(netz, ersatz)
-    if not ({w for n in ersatz["namen"] for w in woerter(n)} - _WER - _FUELL) & set(woerter(f"{interpret} {titel}")):
+    if not ({w for n in ersatz["namen"] for w in woerter(n)} - _STIL) & set(woerter(f"{interpret} {titel}")):
         r["cover"] = ""                 # nur der Titel ist aehnlich: vielleicht ein ganz anderer Song
+        r["interpret"] = interpret      # und dann auch nicht raten, von wem er ist
     f = fassung(titel, ersatz["titel"], ersatz["namen"])
     if f:                               # Remix, den es dort nicht gibt: Titel und Remixer bleiben aus Serato, das Cover vom Original waere falsch
         r["cover"] = ""
@@ -327,6 +362,8 @@ def suche(netz, interpret, titel, laenge):
         r["titel"] = f"{_kern(ersatz['titel'])} ({f[0]})"
         if f[1] and not set(woerter(f[1])) <= set(woerter(r["interpret"])):
             r["interpret"] += ", " + f[1]
+        elif not f[1] and set(woerter(interpret)) & _WER and not set(woerter(interpret)) & set(woerter(r["interpret"])) - _WER:
+            r["interpret"] += ", " + interpret      # "DJ Tronky | nicky jam el amante cover"
     if interpret and not (set(woerter(r["interpret"])) - _WER - _FUELL) & set(woerter(f"{interpret} {titel}")):
         r["interpret"] = interpret      # Cover und Schreibweise vom Treffer, der eigene Interpret bleibt
     return r
@@ -364,7 +401,7 @@ class Songinfo:
         d = self.bekannt.get(self._schluessel(e))
         if d and d["titel"]:
             return d["interpret"], d["titel"], d["cover"]
-        return (*aufraeumen(e.interpret, e.titel), "")
+        return (*zerlegen(*aufraeumen(e.interpret, e.titel)), "")
 
     def vormerken(self, eintraege):
         with self.schloss:
@@ -409,6 +446,8 @@ class Songinfo:
             wer, was = aufraeumen(e.interpret, e.titel)
             r = suche(self.netz, wer, was, e.laenge)
             cover = self._cover(r["cover"]) if r and r["cover"] else ""
+            if not r and hasattr(self.netz, "fans"):
+                r = dict(zip(("interpret", "titel"), zerlegen(wer, was, self.netz.fans)))
         except OSError:                 # auch Zeitueberschreitung und HTTP-Fehler
             return False
         except Exception:               # unerwartete Antwort: als nicht gefunden merken

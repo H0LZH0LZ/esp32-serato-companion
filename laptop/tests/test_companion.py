@@ -117,6 +117,8 @@ class DatenbankTest(MitDatenbank, unittest.TestCase):
         self.assertEqual(verlauf.namen("Muster", ganz, datei), ("Muster", ganz))                # nichts verloren
         self.assertEqual(verlauf.namen("X", "Was??", "Musik/Was.mp3"), ("X", "Was??"))          # Fragezeichen gehoeren zum Titel
         self.assertEqual(verlauf.namen(None, None, "Musik/A - B.mp3"), ("", "A - B"))
+        self.assertEqual(verlauf.namen("Release - Topic", "Atrévelo", "Musik/Atrvelo - Muster.mp3"), ("Muster", "Atrévelo"))
+        self.assertEqual(verlauf.namen("Release - Topic", "Lied", "Musik/Lied.mp3"), ("Release - Topic", "Lied"))
 
     def test_wal_und_uebergang_auf_gespielt(self):
         self.c.pruefen()
@@ -595,6 +597,24 @@ class InstalliertTest(unittest.TestCase):
         import playlist_lokal
         import programm
         self.assertEqual(programm.playlist_seite(), playlist_lokal.ADRESSE)     # auch mit Board, der PC bleibt im Heimnetz
+
+    def test_nicht_gefunden_richtig_zerlegen(self):
+        fans = {"Esma": 900, "Muster": 50000, "Kanal": 0, "Lied": 90}.get
+        for vorher, nachher in {
+            ("", "Lied · A B, C D"): ("A B, C D", "Lied"),
+            ("", "Lied - A B, DJ C x D"): ("A B, DJ C x D", "Lied"),
+            ("", "A B - Lied"): ("A B", "Lied"),
+            ("", "Lied (feat. A, B & C)"): ("A, B & C", "Lied"),
+            ("Kanal", "Esma - Achtung (Bachata)"): ("Esma", "Achtung (Bachata)"),
+            ("Kanal", "Lied - Muster"): ("Muster", "Lied"),
+            ("Muster", "Lied - Teil Zwei"): ("Muster", "Lied - Teil Zwei"),        # bekannter Interpret bleibt
+            ("Muster", "Lied (Remix)"): ("Muster", "Lied (Remix)"),
+            ("Muster", "Lied (feat. A)"): ("Muster", "Lied (feat. A)"),
+        }.items():
+            self.assertEqual(songinfo.zerlegen(*vorher, lambda n: fans(n, 0)), nachher)
+        self.assertEqual(songinfo.aufraeumen("DJ Tron", "malu sin nada dj tron bachata remix"), ("DJ Tron", "malu sin nada (DJ Tron Bachata Remix)"))
+        self.assertEqual(songinfo.aufraeumen("DJ Tron", "nico el lied cover"), ("DJ Tron", "nico el lied (Cover)"))
+        self.assertIn("malu sin nada", songinfo.anfragen("DJ Tron", "malu sin nada (DJ Tron Bachata Remix)"))
 
     def test_fremde_schriften_erkennen(self):
         import schrift

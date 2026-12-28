@@ -5,6 +5,7 @@ Tabelle history_entry. Dieses Modul liest die Dateien nur als Bytes und oeffnet
 ausschliesslich eine Kopie: SQLite selbst wuerde auch beim reinen Lesen Sperren
 in Seratos Ordner setzen.
 """
+import difflib
 import os
 import re
 import sqlite3
@@ -34,6 +35,11 @@ def namen(interpret, titel, datei):
     interpret, titel, ersatz = (interpret or "").strip(), (titel or "").strip(), _dateiname(datei or "")
     if re.search(r"\?{2,}", interpret + "\n" + titel) and any(ord(z) > 0x24F and z.isalpha() for z in ersatz):
         return "", ersatz
+    if re.fullmatch(r"release( - topic)?", interpret, re.I):        # Platzhalter von YouTube: Der Interpret steht im Dateinamen
+        gleich = lambda t: difflib.SequenceMatcher(None, t.casefold(), titel.casefold()).ratio()
+        teile = sorted(ersatz.split(" - "), key=gleich)
+        if len(teile) == 2 and gleich(teile[1]) > 0.7:
+            return teile[0].strip(), titel
     return interpret, titel or _dateiname(datei)
 
 
