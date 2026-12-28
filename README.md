@@ -47,7 +47,7 @@ Zuerst das Hilfsprogramm beenden, falls es läuft, sonst ist der Anschluss beleg
 ### Hilfsprogramm (Windows)
 1. [Python](https://www.python.org/downloads/windows/) 3.12 oder neuer installieren, weitere Pakete braucht es nicht
 2. [Projekt als ZIP](https://github.com/H0LZH0LZ/esp32-serato-companion/archive/refs/heads/main.zip) laden und in einen festen Ordner entpacken
-3. Board per USB anschließen und `laptop/start.bat` doppelt anklicken. Das Programm findet es von selbst.
+3. Board per USB anschließen und `laptop/start.bat` doppelt anklicken. Das Programm findet es von selbst, auch nach dem Abziehen oder nach neuer Firmware.
 
 ### Automatischer Start
 - **Einrichten:** Rechtsklick auf `laptop/autostart.ps1`, „Mit PowerShell ausführen“. Ein unsichtbarer Wächter startet dann mit Windows, öffnet das Programm, sobald Serato läuft, und beendet es mit Serato.

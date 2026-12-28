@@ -114,9 +114,12 @@ if os.name == "nt":
             # Binaer, DTR an, RTS aus: andersherum wuerde der ESP32-S3 neu starten.
             d.BaudRate, d.fBits, d.ByteSize, d.Parity, d.StopBits = 115200, 0x11, 8, 0, 0
             self._ok(_k.SetCommState(self.h, ctypes.byref(d)))
-            # Lesen kommt mit dem ersten Byte zurueck, spaetestens nach 2 s; Schreiben nach 2 s
-            self._ok(_k.SetCommTimeouts(self.h, ctypes.byref((w.DWORD * 5)(0xFFFFFFFF, 0xFFFFFFFF, 2000, 0, 2000))))
+            self.frist(2000)
             self.rest = b""
+
+        def frist(self, ms):
+            """Lesen kommt mit dem ersten Byte zurueck, spaetestens nach ms; Schreiben ebenso."""
+            self._ok(_k.SetCommTimeouts(self.h, ctypes.byref((w.DWORD * 5)(0xFFFFFFFF, 0xFFFFFFFF, ms, 0, ms))))
 
         def _ok(self, ergebnis):
             if not ergebnis:
@@ -179,42 +182,80 @@ else:
         return []
 
 
+class Versuche:
+    """Wann lohnt sich der naechste Versuch an einem Anschluss? Reine Logik, Zeiten in Sekunden.
+
+    Fremde Boards bald in Ruhe lassen, aber das eigene wiederfinden, sobald neue Firmware darauf ist."""
+    SCHNELL, ABSTAND, GEDULD = 3, 15, 600
+
+    def __init__(self):
+        self.stand = {}             # Anschluss -> [Fehlversuche, naechster Versuch, seit wann]
+
+    def angesteckt(self, da):
+        self.stand = {p: x for p, x in self.stand.items() if p in da}
+
+    def dran(self, p, t):
+        return p not in self.stand or t >= self.stand[p][1]
+
+    def selten(self, p):
+        return p in self.stand and self.stand[p][0] >= self.SCHNELL
+
+    def ergebnis(self, p, was, t):
+        """was: unser, belegt (zum Beispiel wird gerade Firmware aufgespielt) oder fremd"""
+        if was == "unser":
+            self.stand.pop(p, None)
+        elif was == "belegt":       # danach ist vielleicht unsere Firmware darauf: von vorn zaehlen
+            self.stand[p] = [0, t, t]
+        else:
+            n, _, seit = self.stand.get(p, (0, t, t))
+            n += 1
+            self.stand[p] = [n, t if n < self.SCHNELL else t + self.ABSTAND if t - seit < self.GEDULD else float("inf"), seit]
+
+
 class Anzeige:
     """Haelt die Verbindung im Hintergrund. hole() liefert die Liste fuer Gaeste, bild() ein Cover."""
 
     def __init__(self, hole, bild, port=None, finde=ports, oeffne=None, stelle=lambda: None):
         self.stelle = stelle
         self.hole, self.bild, self.wunsch, self.finde, self.oeffne = hole, bild, port, finde, oeffne or Seriell
+        self.versuche = Versuche()
         self.verbunden = None       # Name des Anschlusses, fuer die PC-Seite
 
     def starten(self):
         threading.Thread(target=self._lauf, daemon=True).start()
 
     def _lauf(self):
-        abgelehnt = {}      # andere Boards in Ruhe lassen, damit man sie weiter flashen kann
         while True:
-            da = [self.wunsch] if self.wunsch else self.finde()
-            abgelehnt = {p: n for p, n in abgelehnt.items() if p in da}
-            for p in da:
-                if abgelehnt.get(p, 0) < 3:
-                    abgelehnt[p] = 0 if self._sitzung(p) else abgelehnt.get(p, 0) + 1
+            self._runde(time.monotonic)
             time.sleep(2)
 
+    def _runde(self, uhr):
+        da = [self.wunsch] if self.wunsch else self.finde()
+        self.versuche.angesteckt(da)
+        for p in da:
+            if self.versuche.dran(p, uhr()):
+                self.versuche.ergebnis(p, self._sitzung(p), uhr())
+
     def _sitzung(self, name):
-        """True, wenn dort unser Display war (auch wenn es inzwischen weg ist)."""
+        """unser, wenn dort unser Display war (auch wenn es inzwischen weg ist), sonst belegt oder fremd."""
         port = None
         try:
             port = self.oeffne(name)
             v = Verbindung(port)
+            kurz = self.versuche.selten(name) and hasattr(port, "frist")
+            if kurz:                # nur kurz anklopfen, sonst steht der Anschluss dem Aufspielen im Weg
+                port.frist(300)
             v.hallo()
+            if kurz:
+                port.frist(2000)
             self.verbunden = name
             while True:
                 l = self.hole()
                 songs = ([l["laufend"]] if l["laufend"] else []) + l["gespielt"]
                 v.abgleichen(daten(l), [s["cover"] for s in songs[:MAX_COVER] if s["cover"]], self.bild, self.stelle())
                 time.sleep(2)
-        except Exception:       # abgezogen, belegt, falsches Board: spaeter wieder versuchen
-            return self.verbunden is not None
+        except Exception as e:  # abgezogen, belegt, falsches Board: spaeter wieder versuchen
+            return "unser" if self.verbunden else "belegt" if port is None and isinstance(e, PermissionError) else "fremd"
         finally:
             self.verbunden = None
             if port:

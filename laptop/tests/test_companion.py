@@ -162,8 +162,78 @@ class AnzeigeTest(unittest.TestCase):
             def close(self): offen.append("zu")
 
         a = anzeige.Anzeige(dict, dict, oeffne=Stumm)
-        self.assertFalse(a._sitzung("COM99"))
+        self.assertEqual(a._sitzung("COM99"), "fremd")
         self.assertEqual((offen, a.verbunden), (["COM99", "zu"], None))
+
+    def board(self):
+        """Ein Anschluss, an dem nacheinander Verschiedenes steckt: .art = fremd, belegt, unser. Zeit laeuft in .zeit."""
+        test = self
+        test.zeit, test.art, test.versucht, test.fristen, test.da = 0.0, "fremd", [], [], ["COM9"]
+
+        class Port:
+            def __init__(self, name):
+                test.versucht.append(test.zeit)
+                if test.art == "belegt":
+                    raise PermissionError(13, "Zugriff verweigert")
+                self.offen = True
+            def frist(self, ms): test.fristen.append(ms)
+            def write(self, roh): self.hallo = b"SC?" in roh
+            def readline(self): return b"SERATO-COMPANION 1\n" if test.art == "unser" and self.hallo else b""
+            def close(self): self.offen = False
+
+        def liste():                    # so weit kommt nur, wer verbunden ist; danach wird abgezogen
+            test.verbunden_um.append(test.zeit)
+            raise OSError("abgezogen")
+        test.verbunden_um = []
+        a = anzeige.Anzeige(liste, dict, finde=lambda: test.da, oeffne=Port)
+
+        def warte(sekunden):
+            ende = test.zeit + sekunden
+            while test.zeit < ende:
+                a._runde(lambda: test.zeit)
+                test.zeit += 2
+        return warte
+
+    def test_findet_das_board_nach_dem_aufspielen_wieder(self):
+        warte = self.board()
+        warte(10)                       # leeres Board: dreimal gefragt, dann nur noch selten und kurz
+        self.assertEqual(self.versucht, [0, 2, 4])
+        warte(40)
+        self.assertLess(len(self.versucht), 7)
+        self.assertEqual(set(self.fristen), {300})
+        self.art = "belegt"             # der Browser spielt auf, der Anschluss bleibt die ganze Zeit angesteckt
+        warte(90)
+        self.art, um = "unser", self.zeit
+        warte(4)
+        self.assertEqual(self.verbunden_um[0], um)      # beim ersten Blick danach
+
+    def test_findet_das_board_auch_nach_spaetem_neustart(self):
+        warte = self.board()
+        self.art = "belegt"
+        warte(60)
+        self.art = "fremd"              # aufgespielt, aber RST noch nicht gedrueckt
+        warte(120)
+        self.assertEqual(self.verbunden_um, [])
+        self.art, um = "unser", self.zeit
+        warte(20)
+        self.assertLessEqual(self.verbunden_um[0] - um, 16)
+        self.assertEqual(self.fristen[-2:].count(300) + self.fristen[-2:].count(2000), 2)
+
+    @unittest.skipUnless(os.name == "nt", "nur Windows")
+    def test_windows_meldet_belegt_als_zugriff_verweigert(self):
+        import ctypes
+        self.assertIsInstance(ctypes.WinError(5), PermissionError)
+
+    def test_fremde_boards_bald_in_ruhe_lassen(self):
+        warte = self.board()
+        warte(3600)
+        self.assertLess(len(self.versucht), 45)
+        self.assertLess(self.versucht[-1], 620)
+        self.da = []                    # abziehen und wieder anstecken: von vorn
+        warte(4)
+        self.da, um = ["COM9"], self.zeit
+        warte(2)
+        self.assertEqual(self.versucht[-1], um)
 
 
 class VorladenTest(unittest.TestCase):

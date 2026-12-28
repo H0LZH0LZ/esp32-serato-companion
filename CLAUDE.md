@@ -27,6 +27,7 @@ Auftrag, Erkenntnisse und Reihenfolge stehen in [`STARTAUFTRAG.md`](STARTAUFTRAG
 5. Am Board noch nie getestet: WLAN, `playlist.local`, Favoriten je Handy, Scannen des schmalen und des weißen QR-Codes.
 6. **Cover:** Apple erlaubt Cover aus seiner Suche nur zur Werbung für seinen Store. Hinweis steht in README und Projektseite, Entscheidung des Nutzers offen.
 7. Erledigt am 2026-12-28: `test_lauflicht_in_der_pause` scheiterte auf frisch gestarteten Rechnern, weil `_freigeben` im Schritt die Laufzeit des Rechners statt der übergebenen Zeit nahm. Im Betrieb sind beide gleich.
+8. **Wiederverbinden** (`Versuche` in `laptop/anzeige.py`, 2026-12-28): Ein belegter Anschluss heißt „wird gerade bespielt“ und zählt nicht als fremdes Board. Fremde Boards: dreimal fragen, dann zehn Minuten lang alle 15 s kurz anklopfen, dann Ruhe. Mit künstlichem Anschluss geprüft, **am Board noch nicht**.
 - Ausprobieren ohne Board: `laptop/simulator.bat`
 
 ### Wünsche des Nutzers

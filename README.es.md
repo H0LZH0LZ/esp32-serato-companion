@@ -47,7 +47,7 @@ Cierra antes el programa auxiliar si está en marcha; si no, el puerto está ocu
 ### Programa auxiliar (Windows)
 1. Instala [Python](https://www.python.org/downloads/windows/) 3.12 o posterior; no hacen falta más paquetes
 2. Descarga el [proyecto como ZIP](https://github.com/H0LZH0LZ/esp32-serato-companion/archive/refs/heads/main.zip) y descomprímelo en una carpeta fija
-3. Conecta la placa por USB y haz doble clic en `laptop/start.bat`. El programa la encuentra solo.
+3. Conecta la placa por USB y haz doble clic en `laptop/start.bat`. El programa la encuentra solo, también tras desconectarla o instalar firmware nuevo.
 
 ### Arranque automático
 - **Activar:** clic derecho en `laptop/autostart.ps1`, «Ejecutar con PowerShell». Un vigilante invisible arranca entonces con Windows, abre el programa en cuanto Serato está en marcha y lo cierra con Serato.

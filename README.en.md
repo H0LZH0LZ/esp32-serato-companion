@@ -47,7 +47,7 @@ First quit the helper program if it is running, otherwise the port is in use.
 ### Helper program (Windows)
 1. Install [Python](https://www.python.org/downloads/windows/) 3.12 or later, no other packages are needed
 2. Get the [project as a ZIP](https://github.com/H0LZH0LZ/esp32-serato-companion/archive/refs/heads/main.zip) and unpack it into a permanent folder
-3. Connect the board by USB and double-click `laptop/start.bat`. The program finds it on its own.
+3. Connect the board by USB and double-click `laptop/start.bat`. The program finds it on its own, also after unplugging or after new firmware.
 
 ### Automatic start
 - **Set up:** right-click `laptop/autostart.ps1`, "Run with PowerShell". An invisible watcher then starts with Windows, launches the program as soon as Serato runs, and ends it together with Serato.
