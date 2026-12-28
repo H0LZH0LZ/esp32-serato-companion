@@ -39,7 +39,7 @@ def main(out, wasm):
     page = put(page, "<script>\nconst TEXTE", "<script>\n" + read("web/mock-api.js") + "</script>\n<script>\nconst TEXTE")
     (out / "demo/index.html").write_text(page, encoding="utf-8")
     shutil.copytree(ROOT / "web/demo/cover", out / "demo/cover", dirs_exist_ok=True)
-    for name in ("font.woff2", "icon.png", "playlist.webmanifest", "board.js", "display.wasm"):
+    for name in ("font.woff2", "icon.png", "playlist.webmanifest", "board.js", "display.wasm", "tasten.js"):
         shutil.copy(ROOT / "web" / name, out / "demo" / name)
     shutil.copytree(ROOT / "web/ewt", out / "ewt", dirs_exist_ok=True)
     shutil.copytree(ROOT / "docs/img", out / "img", dirs_exist_ok=True)

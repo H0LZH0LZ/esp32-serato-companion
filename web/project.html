@@ -635,6 +635,7 @@ pio run -t upload</code></pre>
 <footer class="copy">© Christian Holz</footer>
 
 <script type="module" src="ewt/install-button.js"></script>
+<script src="demo/tasten.js"></script>
 <script src="playlist.js"></script>
 <script>
 (function () {
@@ -935,6 +936,11 @@ window.addEventListener('afterprint', function () {
   $$('.shows canvas').forEach(function (cv) {
     var v = new PlaylistView(cv, { base: 'demo/', mode: +cv.getAttribute('data-mode'), tone: +cv.getAttribute('data-tone'), lang: { en: 0, de: 1, es: 2 }[lang()] });
     views.push(v);
+    // Tasten am gezeichneten Board: BOOT blättert zur nächsten Ansicht, KEY wechselt die Sprache des Displays
+    if (window.boardKeys) {
+      boardKeys(cv, { boot: function () { go(pos + 1); }, key: function (long) { v.press('key', long); },
+        text: { boot: ['nächste Ansicht', 'next view', 'siguiente vista'], key: ['Sprache', 'language', 'idioma'] } });
+    }
     v.ready.catch(function () { $('#noShow').hidden = false; });
   });
   more.addEventListener('click', function () { views.forEach(function (v) { v.next(); }); });
