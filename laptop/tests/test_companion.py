@@ -529,6 +529,11 @@ class InstalliertTest(unittest.TestCase):
             s = taskleiste.Taskleiste(lambda: "aktiv", getan.append, lambda: neu.append(1), lambda: ["COM3"], lambda e: "de")
             self.assertTrue(s.bereit.wait(10), os.listdir(ordner))
             self.assertTrue(s.h and all(s.saetze[0] + s.saetze[1]), s.saetze)
+            unten = taskleiste.w.POINT(s.u.GetSystemMetrics(0) - 5, s.u.GetSystemMetrics(1) - 5)     # Klick in der Taskleiste
+            m = taskleiste.Monitor(cbSize=ctypes.sizeof(taskleiste.Monitor))
+            s.u.GetMonitorInfoW(s.u.MonitorFromPoint(unten, 2), ctypes.byref(m))
+            self.assertLessEqual(s._frei(unten)[1], m.arbeit.bottom)
+            self.assertEqual(s._frei(taskleiste.w.POINT(300, 300)), (300, 300))
             h = s._bau(n.menue(n.Einstellungen(), "aktiv", ["COM3"], "de"))
             self.assertEqual(s.u.GetMenuItemCount(ctypes.c_void_p(h)), len(n.menue(n.Einstellungen(), "aktiv", ["COM3"], "de")))
             s.u.PostMessageW(s.h, taskleiste.WM_COMMAND, n.WARNUNG + 45, 0)

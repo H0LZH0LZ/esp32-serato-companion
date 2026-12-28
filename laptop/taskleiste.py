@@ -45,6 +45,10 @@ class Daten(ctypes.Structure):                  # NOTIFYICONDATAW
                 ("szInfoTitle", w.WCHAR * 64), ("dwInfoFlags", w.DWORD), ("guidItem", ctypes.c_byte * 16), ("hBalloonIcon", w.HICON)]
 
 
+class Monitor(ctypes.Structure):               # MONITORINFO
+    _fields_ = [("cbSize", w.DWORD), ("ganz", w.RECT), ("arbeit", w.RECT), ("dwFlags", w.DWORD)]
+
+
 class Taskleiste:
     """stand() liefert aktiv, ohne oder wartet; tue(kennung) fuehrt aus, was keine Einstellung ist."""
 
@@ -80,6 +84,7 @@ class Taskleiste:
                         (u.GetSystemMetrics, ctypes.c_int, [ctypes.c_int]), (u.CreatePopupMenu, P, []), (u.DestroyMenu, w.BOOL, [P]),
                         (u.AppendMenuW, w.BOOL, [P, w.UINT, ctypes.c_size_t, w.LPCWSTR]), (u.SetForegroundWindow, w.BOOL, [w.HWND]),
                         (u.TrackPopupMenu, w.BOOL, [P, w.UINT, ctypes.c_int, ctypes.c_int, ctypes.c_int, w.HWND, P]),
+                        (u.MonitorFromPoint, P, [w.POINT, w.DWORD]), (u.GetMonitorInfoW, w.BOOL, [P, ctypes.POINTER(Monitor)]),
                         (u.GetCursorPos, w.BOOL, [ctypes.POINTER(w.POINT)]), (k.GetModuleHandleW, P, [w.LPCWSTR]),
                         (s.Shell_NotifyIconW, w.BOOL, [w.DWORD, ctypes.POINTER(Daten)])):
             f.restype, f.argtypes = r, a
@@ -159,13 +164,22 @@ class Taskleiste:
                 self.u.AppendMenuW(h, (8 if p.haken else 0) | (1 if p.grau else 0), p.id, p.text.replace("&", "&&"))
         return h
 
+    def _frei(self, ort):
+        """Naechster Punkt im Arbeitsbereich: Der Klick liegt in der Taskleiste, dahinter verschwaende das Ende des Menues."""
+        m = Monitor(cbSize=ctypes.sizeof(Monitor))
+        if not self.u.GetMonitorInfoW(self.u.MonitorFromPoint(ort, 2), ctypes.byref(m)):
+            return ort.x, ort.y
+        a = m.arbeit
+        return max(a.left, min(ort.x, a.right)), max(a.top, min(ort.y, a.bottom))
+
     def _oeffnen(self):
         e, ort = self.e(), w.POINT()
         self.angebot = self.ports()
         h = self._bau(einstellungen.menue(e, self.stand(), self.angebot, self.sprache(e), self.version))
         self.u.GetCursorPos(ctypes.byref(ort))
         self.u.SetForegroundWindow(self.h)      # sonst bleibt das Menue nach einem Klick daneben offen
-        self.u.TrackPopupMenu(h, 0x20 | 0x8, ort.x, ort.y, 0, self.h, None)
+        x, y = self._frei(ort)                  # 0x10000: auch Untermenues bleiben ueber der Taskleiste
+        self.u.TrackPopupMenu(h, 0x10000 | 0x20 | 0x8, x, y, 0, self.h, None)
         self.u.PostMessageW(self.h, WM_NULL, 0, 0)
         self.u.DestroyMenu(h)
 
