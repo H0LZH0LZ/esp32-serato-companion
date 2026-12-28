@@ -82,7 +82,7 @@ footer{text-align:center;font-size:12px;color:var(--mute);opacity:.7;padding:8px
 #jetzt{margin-bottom:clamp(16px,3vw,40px)}
 /* Handy: Ist das Feld oben hinausgerollt, bleibt der laufende Song als schmale Leiste stehen. Antippen fuehrt nach oben */
 #mini{position:fixed;left:0;right:0;top:63px;z-index:4;display:flex;align-items:center;gap:12px;height:56px;padding:0 16px;border:0;border-bottom:1px solid var(--line);border-left:6px solid var(--acc);background:var(--card);color:var(--fg);font:inherit;text-align:left;cursor:pointer;transform:translateY(-120%);visibility:hidden;transition:transform .2s,visibility .2s}
-#mini.da{transform:none;visibility:visible} #mini img{width:40px;height:40px;border-radius:3px;object-fit:cover} #mini span{min-width:0;line-height:1.25} #mini b,#mini i{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-style:normal;unicode-bidi:plaintext;text-align:left} #mini i{font-size:14px;color:var(--mute)}
+#mini.da{transform:none;visibility:visible} #mini .eq{flex:none;height:22px;gap:3px;margin:0} #mini .eq b{width:4px} #mini span{min-width:0;line-height:1.25} #mini span b,#mini span i{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-style:normal;unicode-bidi:plaintext;text-align:left} #mini span i{font-size:14px;color:var(--mute)}
 @media(prefers-reduced-motion:reduce){#mini{transition:none}}
 /* Querformat: links der laufende Song mit Display und Favoriten, rechts nur der Verlauf. Beide Seiten rollen fuer sich, der Song bleibt oben stehen */
 @media(min-width:1000px),(min-width:700px) and (orientation:landscape){
@@ -102,7 +102,7 @@ main>div{overflow-y:auto;padding:clamp(16px,2vw,32px) 6px 12px 0;scrollbar-width
 <details class="geraet" data-geraet="ios"><summary data-t="startio"></summary><p data-t="startios"></p></details>
 <details class="geraet" data-geraet="pc"><summary data-t="startpc"></summary><p data-t="startpcs"></p></details></section>
 </nav><div id="shade"></div>
-<button type="button" id="mini" tabindex="-1" aria-hidden="true"><img alt="" hidden><span><b></b><i></i></span></button>
+<button type="button" id="mini" tabindex="-1" aria-hidden="true"><i class="eq"><b></b><b></b><b></b><b></b></i><span><b></b><i></i></span></button>
 <main><div id="links"><section id="jetzt" aria-live="polite"><img id="cover" class="cover" alt="" hidden><div id="keincover" hidden></div><p id="marke"><span data-t="laeuft"></span><i class="eq" aria-hidden="true"><b></b><b></b><b></b><b></b></i></p><svg id="still" viewBox="0 0 120 120" role="img" hidden><g fill="none" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 46h20l26-24v76L30 74H10z" stroke="currentColor"/><path d="M78 46l28 28M78 74l28-28" stroke="var(--fg)"/></g></svg><div id="kopfzeile"><div id="titelbox"><p id="titel"></p></div><span id="titelstern"></span></div><div id="wer"><p id="interpret"></p></div><div id="jetztmehr"></div><div id="zeit" aria-hidden="true" hidden><i><b></b></i><span></span><span></span></div><button type="button" id="gross"><svg class="weit" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><svg class="klein" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button></section>
 
 <details id="display" class="auf"><summary data-t="display"></summary><div id="lcdbox"><div class="pcb"><canvas id="lcd" width="320" height="170" role="img" aria-label="Display"></canvas><button type="button" class="cap" data-key="key" aria-label="KEY" title="KEY"></button><button type="button" class="cap" data-key="boot" aria-label="BOOT" title="BOOT"></button></div></div></details><details id="meine" class="auf" hidden><summary id="meinekopf"><span id="meinetitel"></span><button type="button" id="loeschen"></button></summary><ol id="meineliste" class="ohne"></ol>
@@ -205,9 +205,8 @@ function laufen(){                    // Schrift bleibt gleich gross, zu lange Z
 if(window.ResizeObserver)new ResizeObserver(laufen).observe($('jetzt'));
 let hinaus=false;
 function mini(){                      // die schmale Leiste am Handy
-  const s=daten&&daten.laufend,m=$('mini'),b=m.querySelector('img'),c=$('cover');m.classList.toggle('da',!!s&&hinaus);if(!s)return;
-  m.querySelector('b').textContent=$('titel').textContent;m.querySelector('i').textContent=$('interpret').textContent;
-  b.hidden=c.hidden;if(!c.hidden&&b.src!==c.src)b.src=c.src}
+  const s=daten&&daten.laufend,m=$('mini');m.classList.toggle('da',!!s&&hinaus);if(!s)return;
+  m.querySelector('span b').textContent=$('titel').textContent;m.querySelector('span i').textContent=$('interpret').textContent}
 $('mini').onclick=()=>scrollTo({top:0,behavior:'smooth'});
 if(window.IntersectionObserver)new IntersectionObserver(e=>{hinaus=!e[e.length-1].isIntersecting;mini()},{rootMargin:'-120px 0px 0px'}).observe($('jetzt'));
 addEventListener('resize',laufen);document.fonts&&document.fonts.ready.then(()=>{laufbild='';laufen()});
