@@ -5,6 +5,7 @@ Solange Serato zu ist, liefert der Waechter dieselbe Seite aus (Ruheseite), dami
 import json
 import os
 import re
+import socketserver
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -94,6 +95,10 @@ def dienst(liste, bild, port=PORT, stelle=lambda: None, gross=None):
         allow_reuse_address = os.name != "nt"   # unter Windows liefen sonst zwei auf demselben Anschluss
         daemon_threads = True
         zu = False
+
+        def server_bind(self):                  # ohne die Suche nach dem Rechnernamen, die auf dem Mac eine halbe Minute haengen kann
+            socketserver.TCPServer.server_bind(self)
+            self.server_name, self.server_port = self.server_address[:2]
 
         def handle_error(self, *a):             # Browser hat mittendrin zugemacht
             pass

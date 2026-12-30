@@ -582,6 +582,30 @@ class WaechterTest(unittest.TestCase):
             mac.anmelden_umschalten()
             self.assertIs(mac.anmelden(), False)
 
+    @unittest.skipUnless(sys.platform == "darwin" and __import__("importlib.util").util.find_spec("AppKit"), "nur Mac mit PyObjC")
+    def test_menueleiste(self):
+        from unittest.mock import MagicMock
+        import einstellungen as n
+        import menueleiste
+        getan = []
+        with tempfile.TemporaryDirectory() as o, mock.patch.object(n.orte, "privat", lambda: o), mock.patch("PyObjCTools.AppHelper.callAfter", MagicMock()):
+            m = menueleiste.Menueleiste(lambda: "wartet", getan.append, lambda: getan.append("neu"), lambda: [], lambda e: "de", "1.2.3",
+                                        lambda: ("1.2.4", False), lambda: True)
+            m._anlegen()
+            menue = m.symbol.menu()
+            m.ziel.menuNeedsUpdate_(menue)
+            punkte = {str(i.title()): i for i in menue.itemArray()}
+            self.assertIn("Update 1.2.4 verfügbar", punkte)
+            self.assertEqual((punkte["Beim Anmelden starten"].state(), punkte["Serato Companion 1.2.3"].isEnabled()), (1, False))
+            self.assertEqual(punkte["Sprache"].submenu().numberOfItems(), 4)
+            for titel in ("Playlist öffnen", "Titel und Cover online"):
+                i = menue.indexOfItemWithTitle_(titel)
+                menue.performActionForItemAtIndex_(i)
+            self.assertEqual(getan, [n.PLAYLIST, "neu"])
+            self.assertFalse(n.laden().internet)
+            self.assertFalse(os.path.exists(os.path.join(o, "taskleiste.txt")))
+            m._weg()
+
     @unittest.skipUnless(os.name == "nt", "nur Windows")
     def test_erkennt_programme_und_doppelstart(self):
         self.assertTrue(waechter.laeuft(os.path.basename(sys.executable).lower()))

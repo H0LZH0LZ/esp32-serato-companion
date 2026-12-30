@@ -50,3 +50,32 @@ jobs:
           name: mac-${{ matrix.art }}
           path: installer/out/*.zip
           if-no-files-found: error
+
+  release:      # ein festes Release "mac", damit die Links bleiben, auch wenn einmal kein Mac frei ist
+    name: Mac veröffentlichen
+    needs: mac
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: mac-*
+          path: mac
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          v="$(python3 tools/version.py)"
+          # Beschreibung für die Update-Suche; Größe und Prüfsumme gehören hier zur Fassung für Apple Silicon
+          f=mac/Serato-Companion-Mac-Apple-Silicon.zip
+          printf '{"version": "%s", "groesse": %s, "sha256": "%s"}\n' "$v" "$(stat -c %s "$f")" "$(sha256sum "$f" | cut -d' ' -f1)" > version-mac.json
+          text="Erste Fassung für den Mac, automatisch gebaut und geprüft, noch nie mit echtem Serato auf einem Mac getestet. / First version for the Mac, built and tested automatically, never yet tested with a real Serato on a Mac. https://h0lzh0lz.github.io/esp32-serato-companion/"
+          gh release view mac > /dev/null 2>&1 || gh release create mac --target "$GITHUB_SHA" --latest=false --prerelease --title "Mac" --notes "$text"
+          gh release upload mac mac/*.zip --clobber
+          gh release upload mac version-mac.json --clobber       # zuletzt: Erst dann bieten installierte Programme sie an
+          gh release edit mac --title "Serato Companion $v (Mac)" --notes "$text" --prerelease --latest=false
