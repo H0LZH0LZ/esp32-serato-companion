@@ -1,0 +1,36 @@
+# Mac-Fassung des PC-Programms. Eigener Ablauf: Bekommt GitHub keinen freien Mac, hält das Windows und die Projektseite nicht auf.
+name: Mac
+
+on:
+  push:
+    branches: [main]
+    paths: ["laptop/**", "web/**", "installer/**", ".github/workflows/mac.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    name: Mac ${{ matrix.art }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { art: Apple-Silicon, rechner: macos-15 }
+          - { art: Intel, rechner: macos-15-intel }
+    runs-on: ${{ matrix.rechner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sw_vers && uname -m
+      - run: python laptop/tests/test_companion.py
