@@ -219,8 +219,9 @@ Motion draw(uint16_t* picture, const View& v) {
   const std::string name = v.title.find_first_not_of(" \t") == std::string::npos || visible(v.title) ? v.title : UNKNOWN[v.lang % 3];
   const bool none = !visible(name) && !visible(v.artist);
   if (v.mode == View::TEXT) {                                  // nur der laufende Song, auch von weitem lesbar
-    if (none) { drawSilence(c); return Motion::None; }
     const int x = 18, w = W - x - 12;
+    if (v.hello && !v.length) c.text(FONT_S, x, H - FONT_S.height - 4, v.hello, look.soft);
+    if (none) { drawSilence(c); return Motion::None; }
     if (v.length) drawTime(c, v, x, w);
     return pair(c, fit(c, name, w, {{&FONT_XL, 1}}), fit(c, v.artist, w, {{&FONT_L, 1}, {&FONT_M, 1}}), x, w, v.length ? H - 42 : H, 4, age);
   }
@@ -254,7 +255,8 @@ Motion draw(uint16_t* picture, const View& v) {
   const int x = X0 + BOX + 16, w = W - x - 6, foot = H - FONT_S.height - 4;
   // Unten die Adresse zum Eintippen, falls ein Handy die Playlist nach dem Verbinden nicht von selbst oeffnet
   static const char* const NOTES[3][3] = {{"Automatic", "Automatisch", "Automático"}, {"QR code", "QR-Code", "Código QR"}, {"Album cover", "Albumcover", "Portada"}};
-  if (v.noted) c.text(FONT_S, x - 6, foot, NOTES[v.mode % 3][v.lang], look.fore);
+  if (v.hello) c.text(FONT_S, x - 6, foot, v.hello, look.soft);
+  else if (v.noted) c.text(FONT_S, x - 6, foot, NOTES[v.mode % 3][v.lang], look.fore);
   else c.text(FONT_S, x - 6, foot, v.step == 1 ? "http://" AP_ADDRESS "/" : "http://" AP_HOST ".local/", look.soft);
   const std::string title = none ? "Playlist" : name;
   const std::string artist = none ? (v.lang == 1 ? "Code scannen" : v.lang == 2 ? "Escanea el código" : "Scan the code") : v.artist;

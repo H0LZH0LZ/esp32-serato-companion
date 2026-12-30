@@ -68,6 +68,9 @@ def dienst(liste, bild, port=PORT, stelle=lambda: None, gross=None):
                     self._sende(f.read(), art)
             elif pfad == "/api/liste":
                 self._sende(json.dumps({**liste(), "gross": bool(gross)}, ensure_ascii=False).encode(), "application/json")
+            elif pfad == "/api/version":
+                import programm                 # erst hier, programm lädt selbst dieses Modul
+                self._sende(json.dumps({"art": "Serato Companion", "v": programm.version()}).encode(), "application/json")
             elif pfad == "/api/stelle":
                 self._sende(stelle_json(stelle()), "application/json")
             elif pfad == "/api/favoriten":

@@ -122,6 +122,7 @@ main>div{overflow-y:auto;scrollbar-gutter:stable;padding:clamp(12px,1.4vw,24px) 
 <details class="geraet" data-geraet="android"><summary data-t="startan"></summary><p class="wo"><span data-t="startwie"></span> <b class="adresse"></b></p><p data-t="startand"></p></details>
 <details class="geraet" data-geraet="ios"><summary data-t="startio"></summary><p class="wo"><span data-t="startwie"></span> <b class="adresse"></b></p><p data-t="startios"></p></details>
 <details class="geraet" data-geraet="pc"><summary data-t="startpc"></summary><p data-t="startpcs"></p></details></section>
+<p id="fassung" class="wo" hidden></p>
 </nav><div id="shade"></div>
 <button type="button" id="mini" tabindex="-1" aria-hidden="true"><i class="eq"><b></b><b></b><b></b><b></b></i><span><b></b><i></i></span></button>
 <main><div id="links"><section id="jetzt" aria-live="polite"><img id="cover" class="cover" alt="" hidden><div id="keincover" hidden></div><p id="marke"><span data-t="laeuft"></span><i class="eq" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b></i></p><svg id="still" viewBox="0 0 120 120" role="img" hidden><g fill="none" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 46h20l26-24v76L30 74H10z" stroke="currentColor"/><path d="M78 46l28 28M78 74l28-28" stroke="currentColor"/></g></svg><div id="kopfzeile"><div id="titelbox"><p id="titel"></p></div><span id="titelstern"></span></div><div id="wer"><p id="interpret"></p></div><div id="jetztmehr"></div><div id="zeit" aria-hidden="true" hidden><i><b></b></i><span></span><span></span></div><button type="button" id="gross"><svg class="weit" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><svg class="klein" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button></section>
@@ -296,6 +297,8 @@ async function laden(){
     else if(!daten.getrennt){const s=daten.laufend,g=daten.gespielt;daten={...daten,laufend:null,getrennt:true,gespielt:s?[s,...g]:g};zeichne()}}      // der letzte Song rutscht in den Verlauf
 }
 const AMPC=['127.0.0.1','localhost'].includes(location.hostname);           // dort auch im Hintergrund, damit das Symbol im Tab stimmt
+// Welche Fassung läuft: am Board die der Firmware, am PC die des Programms
+fetch('api/version').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.v){$('fassung').textContent=j.art+' '+j.v;$('fassung').hidden=false}}).catch(()=>{});
 async function immer(){if(!document.hidden||AMPC)await laden();setTimeout(immer,4000)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)laden()});
 // Anleitung fuer den Startbildschirm. Von selbst geht es nicht, das erlauben Handys nur bei https

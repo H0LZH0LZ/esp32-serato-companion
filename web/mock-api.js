@@ -23,6 +23,7 @@
   }
   window.fetch = function (url, o) {
     if (url === 'api/liste') { return Promise.resolve(new Response(list())); }
+    if (url === 'api/version') { return Promise.resolve(new Response('{"art":"Firmware","v":"Demo"}')); }
     if (url === 'api/stelle') { return Promise.resolve(new Response(JSON.stringify({ ort: Math.min(LENGTH, Date.now() - since), laenge: LENGTH, laeuft: true }))); }
     if (url === 'api/favoriten') {
       if (o && o.method === 'POST') { favorites = o.body; }

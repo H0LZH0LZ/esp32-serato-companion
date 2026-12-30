@@ -68,6 +68,7 @@ If the helper program is already running, first **quit** it with the icon next t
 - **KEY, long press or double click:** black, grey, white and back via grey. On black and grey the QR code is white. If an older phone cannot read it, use white.
 - **BOOT, long press or double click:** back to changing automatically
 - **KEY, short press:** language of the display: English (default), German or Spanish
+- **Firmware number:** shown at the bottom of the display for 8 seconds after power-on and at the very bottom of the menu on the playlist page
 - **Web page:** English, can be switched to German or Spanish in the menu. In landscape the current song, the display and the favorites are on the left, the history on the right. In portrait the current song stays at the top as a slim bar while scrolling.
 
 ### Settings of the helper program

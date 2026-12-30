@@ -25,8 +25,10 @@ struct View {
   uint32_t at = 0, length = 0;                   // Stelle und Laenge in ms fuer die Textansicht, length 0 = unbekannt
   // Ansicht, BOOT kurz schaltet weiter: im Wechsel, QR-Code mit Titel, Cover mit Titel, nur der Titel in gross
   enum { AUTO, CODE, ART, TEXT };
+  static constexpr uint32_t HELLO_MS = 8000;
   int  mode = AUTO;
   uint32_t noted = 0;       // seit wann unten kurz der Name der Ansicht steht, 0 = gar nicht
+  const char* hello = nullptr;                   // nach dem Einschalten kurz unten: die Nummer der Firmware
   void choose(int m, uint32_t ms) {
     mode = m & 3;
     step = mode == ART ? 2 : 0;
@@ -36,6 +38,7 @@ struct View {
   // Weiterschalten nach every ms, aber nicht mitten im Lauftext: dann warten, hoechstens bis most.
   // wahr, wenn neu gezeichnet werden muss
   bool turn(uint32_t ms, uint32_t every, uint32_t most, Motion motion) {
+    if (hello && ms > HELLO_MS) { hello = nullptr; return true; }
     if (noted && ms - noted > 2000) { noted = 0; return true; }
     if (mode == ART || mode == TEXT) return false;
     const uint32_t age = ms - turned;

@@ -68,6 +68,7 @@ Läuft das Hilfsprogramm schon, es zuerst über das Symbol neben der Uhr **beend
 - **KEY lang oder doppelt:** Hintergrund schwarz, grau, weiß und über Grau zurück. Auf Schwarz und Grau ist der QR-Code weiß. Liest ein älteres Handy ihn nicht, hilft Weiß.
 - **BOOT lang oder doppelt:** zurück zum automatischen Wechsel
 - **KEY kurz:** Sprache des Displays: Englisch (Standard), Deutsch oder Spanisch
+- **Firmware-Nummer:** steht nach dem Einschalten 8 Sekunden unten auf dem Display und im Menü der Playlist-Seite ganz unten
 - **Webseite:** Englisch, im Menü auf Deutsch oder Spanisch umschaltbar. Im Querformat stehen links der laufende Song, Display und Favoriten, rechts der Verlauf. Im Hochformat bleibt der laufende Song beim Scrollen als schmale Leiste oben stehen.
 
 ### Einstellungen des Hilfsprogramms

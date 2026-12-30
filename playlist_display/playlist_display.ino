@@ -171,6 +171,7 @@ static void networkTask(void*) {
   });
   server.on("/api/liste", HTTP_GET, sendList);
   server.on("/api/stelle", HTTP_GET, sendPlace);
+  server.on("/api/version", HTTP_GET, [] { server.send(200, "application/json", "{\"art\":\"Firmware\",\"v\":\"" FIRMWARE_VERSION "\"}"); });
   server.on("/api/favoriten", HTTP_GET, sendFavorites);
   server.on("/api/favoriten", HTTP_POST, keepFavorites);
   server.on("/font.woff2", HTTP_GET, sendFont);
@@ -223,6 +224,7 @@ void loop() {
     view.tone = p.getUChar("tone", 0) % 4;
     view.choose(p.getUChar("view", 0), now);
     view.noted = 0;
+    view.hello = "Firmware " FIRMWARE_VERSION;
     p.end();
   }
   for (int n = 0; n < 4096 && Serial.available(); n++) {
