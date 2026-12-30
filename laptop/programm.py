@@ -9,6 +9,7 @@
 import os
 import subprocess
 import sys
+import threading
 import time
 
 import einstellungen
@@ -80,15 +81,28 @@ def playlist_seite():
 
 def symbol(w):
     """Symbol neben der Uhr fuer den Waechter w"""
+    import aktualisieren
     import anzeige
     import taskleiste
     import waechter
+
+    def erlaubt():
+        e = einstellungen.laden()
+        return e.updates and e.internet
+
+    updates = aktualisieren.Updates(version(), orte.privat(), waechter.laeuft, erlaubt, melde).start()
+
+    def update():
+        neu = updates.neu()                     # wird jede Sekunde gefragt: nur Rechnen, keine Datei
+        return neu["version"] if neu else "", updates.laedt
 
     def tue(kennung):
         if kennung == einstellungen.STANDBY:
             waechter.Klingel("serato-companion-standby").klingeln()
         elif kennung == einstellungen.PLAYLIST:
             os.startfile(playlist_seite())
+        elif kennung == einstellungen.UPDATE:
+            threading.Thread(target=updates.installieren, daemon=True).start()
         elif kennung == einstellungen.ENDE:
             waechter.Klingel(waechter.ENDE).klingeln()
         elif einstellungen.adresse(kennung, "de"):
@@ -98,7 +112,7 @@ def symbol(w):
         w.neu_ab = time.monotonic() + 1.5       # wer mehrere Werte aendert, soll nicht jedes Mal warten
 
     return taskleiste.Taskleiste(lambda: "wartet" if not w.kind else "aktiv" if display_verbunden() else "ohne", tue, geaendert,
-                                 anzeige.ports, sprache, version())
+                                 anzeige.ports, sprache, version(), update=update)
 
 
 def main():

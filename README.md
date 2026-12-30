@@ -83,10 +83,14 @@ Ein Klick auf das **Playlist-Symbol neben der Uhr** öffnet das Menü. Das Symbo
 | Titel und Cover online | an oder aus | an |
 | Jogwheels blitzen mit | an oder aus | aus |
 | C.F. REV blinkt | an oder aus | an |
+| Nach Updates suchen | an oder aus (grau, wenn „Titel und Cover online“ aus ist) | an |
+| Update auf … installieren | erscheint nur, wenn es eine neue Version gibt, und geht nur, solange Serato zu ist | |
 | Standby jetzt starten | | |
 | Playlist öffnen | im Browser wie am Handy, immer direkt vom PC, mit und ohne Board. Die Adresse `http://127.0.0.1:8322/` bleibt immer gleich und eignet sich als Lesezeichen. Ist Serato zu, steht dort „Wartet auf eine Verbindung zu Serato DJ Pro“ mit der letzten Playlist | |
 
 Änderungen gelten sofort, das Programm startet dafür kurz neu.
+
+**Updates:** Das Programm schaut höchstens einmal am Tag bei GitHub nach einer neuen Version, nie während Serato läuft. Installiert wird erst nach deinem Klick, Titel, Cover und Einstellungen bleiben erhalten. Klappt etwas nicht, läuft die bisherige Version weiter. Übertragen wird nichts über dich, GitHub sieht wie bei jedem Seitenaufruf nur deine IP-Adresse. Geprüft wird, ob die Datei vollständig ist; digital signiert ist sie nicht. Die Firmware auf dem Board ändert sich dadurch nicht.
 
 ## Welche Songs erscheinen
 - Es zählt, was wirklich zu hören ist: Das Programm erkennt laufende Decks an der Position in Serato und hört PLAY, Kanalfader und Crossfader mit. Ältere Songs kommen aus Seratos Verlauf.

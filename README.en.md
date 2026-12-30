@@ -83,10 +83,14 @@ Click the **playlist icon next to the clock** to open the menu. The icon pulses 
 | Titles and covers online | on or off | on |
 | Platters flash too | on or off | off |
 | C.F. REV blinks | on or off | on |
+| Check for updates | on or off (gray while “Titles and covers online” is off) | on |
+| Install update … | only appears when there is a new version, and only works while Serato is closed | |
 | Start standby now | | |
 | Open playlist | in the browser as on a phone, always straight from the PC, with or without the board. The address `http://127.0.0.1:8322/` never changes, so you can bookmark it. While Serato is closed it shows “Waiting for a connection to Serato DJ Pro” and the last playlist | |
 
 Changes apply right away, the program restarts briefly for them.
+
+**Updates:** The program looks for a new version on GitHub at most once a day, never while Serato is running. It only installs after you click; titles, covers and settings are kept. If something goes wrong, the previous version keeps running. Nothing about you is sent; GitHub only sees your IP address, as with any page view. The program checks that the file is complete; it is not digitally signed. The firmware on the board does not change.
 
 ## Which tracks appear
 - What counts is what can really be heard: the program recognises running decks by the position in Serato and listens to PLAY, the channel faders and the crossfader. Older tracks come from Serato's history.

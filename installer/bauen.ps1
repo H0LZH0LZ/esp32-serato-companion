@@ -36,4 +36,8 @@ $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\I
 if (-not $iscc) { throw 'Inno Setup 6 fehlt: https://jrsoftware.org/isinfo.php' }
 & $iscc /Qp "/DVersion=$version" "$PSScriptRoot\setup.iss"
 if ($LASTEXITCODE) { throw 'Inno Setup fehlgeschlagen' }
+# Beschreibung für die Update-Suche (laptop/aktualisieren.py), liegt bei jeder Freigabe neben dem Installer
+$setup = Get-Item "$PSScriptRoot\out\SeratoCompanion-Setup.exe"
+$summe = (Get-FileHash -Algorithm SHA256 $setup).Hash.ToLower()
+[IO.File]::WriteAllText("$PSScriptRoot\out\version.json", "{`"version`": `"$version`", `"groesse`": $($setup.Length), `"sha256`": `"$summe`"}`n")
 Get-Item "$PSScriptRoot\out\SeratoCompanion-Setup.exe" | ForEach-Object { "{0}: Version {1}, {2:N1} MB" -f $_.Name, $version, ($_.Length / 1MB) }

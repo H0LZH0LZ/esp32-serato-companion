@@ -82,10 +82,14 @@ Un clic en el **icono de la playlist junto al reloj** abre el menú. El icono la
 | Títulos y portadas online | sí o no | sí |
 | Los platos parpadean | sí o no | no |
 | C.F. REV parpadea | sí o no | sí |
+| Buscar actualizaciones | sí o no (en gris si «Títulos y portadas online» está desactivado) | sí |
+| Instalar actualización … | solo aparece si hay una versión nueva y solo funciona con Serato cerrado | |
 | Iniciar reposo ahora | | |
 | Abrir playlist | en el navegador como en el móvil, siempre directamente del PC, con o sin placa. La dirección `http://127.0.0.1:8322/` no cambia nunca y sirve como marcador. Con Serato cerrado muestra «Esperando la conexión con Serato DJ Pro» y la última playlist | |
 
 Los cambios se aplican enseguida; el programa se reinicia un momento para ello.
+
+**Actualizaciones:** El programa busca una versión nueva en GitHub como mucho una vez al día y nunca con Serato en marcha. Solo se instala cuando haces clic; los títulos, las portadas y los ajustes se conservan. Si algo falla, sigue funcionando la versión anterior. No se envía nada sobre ti; GitHub solo ve tu dirección IP, como en cualquier visita a una página. El programa comprueba que el archivo esté completo; no está firmado digitalmente. El firmware de la placa no cambia.
 
 ## Qué canciones aparecen
 - Cuenta lo que se oye de verdad: el programa reconoce los decks en marcha por la posición en Serato y escucha PLAY, los faders de canal y el crossfader. Las canciones anteriores vienen del historial de Serato.

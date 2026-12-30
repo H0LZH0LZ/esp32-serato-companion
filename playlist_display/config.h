@@ -3,7 +3,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define FIRMWARE_VERSION "0.4.0"
+#define FIRMWARE_VERSION "0.5.0"
 // Grundversion, die letzte Stelle zaehlt der Bau selbst hoch: tools/version.py
 #ifdef BUILD_VERSION
 #define VERSION_TEXT_(x) #x

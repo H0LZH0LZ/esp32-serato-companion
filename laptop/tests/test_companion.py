@@ -546,7 +546,7 @@ class InstalliertTest(unittest.TestCase):
             self.assertLess(max(nummern), 0x10000)
         m = n.menue(e, "wartet", ["COM3"], "de", "1.2.3")
         self.assertEqual((m[0].text, m[1].text), ("Serato Companion 1.2.3", "Wartet auf Serato"))
-        breiteste = max(len(x.text) for l in n.TEXTE for p in n.menue(e, "ohne", ["COM3"], l) for x in [p] + (p.unter or []))
+        breiteste = max(len(x.text) for l in n.TEXTE for p in n.menue(e, "ohne", ["COM3"], l, "", "10.10.100") + n.menue(e, "ohne", ["COM3"], l, "", "1.0.0", True) for x in [p] + (p.unter or []))
         self.assertLess(breiteste, 34)                          # sonst passt rechts kein Untermenue mehr daneben
         self.assertEqual([p.text for p in m if p.unter][:3], ["Warnung am Trackende: 25 s", "Standby-Licht: nach 3 min", "Display: COM7"])
         self.assertEqual([x.text for x in m[3].unter if x.haken], ["25 s"])     # auch Werte dazwischen
@@ -567,13 +567,27 @@ class InstalliertTest(unittest.TestCase):
         gruppen = [[]]
         for p in n.menue(e, "aktiv", ["COM3", "COM5"], "de"):
             gruppen[-1].append(p) if p.text else gruppen.append([])
-        self.assertEqual([len(g) for g in gruppen], [2, 4, 3, 3, 1])
+        self.assertEqual([len(g) for g in gruppen], [2, 4, 4, 3, 1])
         self.assertTrue(all(p.unter for p in gruppen[1]) and not any(p.unter for g in gruppen[2:] for p in g))      # Auswahl oben, Schalter darunter
         for ports, fest, da in (([], "", False), (["COM3"], "", False), (["COM3", "COM5"], "", True), ([], "COM7", True)):
             d = next(p for p in n.menue(n.Einstellungen(display=fest), "aktiv", ports, "de") if p.text.startswith("Display:"))
             self.assertEqual((bool(d.unter), d.grau), (da, not da))     # nichts zu waehlen: grau, kein Untermenue
         self.assertTrue(n.aendern(e, n.WARNUNG) and punkt("Jogwheels blitzen mit").grau)
         self.assertTrue(n.adresse(n.HILFE, "es").startswith("http"))
+
+    def test_menue_update(self):
+        import einstellungen as n
+        e = n.Einstellungen()
+        da = lambda *a: next((p for p in n.menue(e, *a) if p.id == n.UPDATE), None)
+        self.assertIsNone(da("wartet", [], "de", "0.5.0"))
+        self.assertEqual((da("wartet", [], "de", "0.5.0", "0.6.0").text, da("wartet", [], "de", "0.5.0", "0.6.0").grau), ("Update auf 0.6.0 installieren", False))
+        self.assertTrue(da("aktiv", [], "de", "0.5.0", "0.6.0").grau and da("ohne", [], "de", "0.5.0", "0.6.0").grau)      # Serato laeuft
+        self.assertTrue(da("wartet", [], "de", "0.5.0", "0.6.0", True).grau)
+        self.assertIs(n.aendern(e, n.UPDATES), False)           # ohne Neustart
+        self.assertNotIn("updates", " ".join(e.optionen()))     # companion.py kennt es nicht
+        self.assertFalse(n.Einstellungen.lies(e.text()).updates)
+        self.assertTrue(n.Einstellungen.lies("--warnung 5").updates)
+        self.assertIsNone(n.aendern(e, n.UPDATE))
 
     def test_puls_im_takt(self):
         import taskleiste
@@ -784,6 +798,124 @@ class InstalliertTest(unittest.TestCase):
         self.assertFalse(waechter.gibt_es("serato-companion-test-2"))
         self.assertTrue(waechter.einmalig("serato-companion-test-2"))
         self.assertTrue(waechter.gibt_es("serato-companion-test-2"))
+
+
+class UpdateTest(unittest.TestCase):
+    ROH = b"Installer" * 100000
+
+    def setUp(self):
+        import hashlib
+        import http.server
+        import threading
+        import aktualisieren
+        self.a, test = aktualisieren, self
+        self.fragen, self.code, self.datei = [], 200, self.ROH
+        self.info = {"version": "0.5.10", "groesse": len(self.ROH), "sha256": hashlib.sha256(self.ROH).hexdigest()}
+
+        class Dienst(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_GET(self):
+                test.fragen.append((self.path, dict(self.headers)))
+                roh = json.dumps(test.info).encode() if self.path.endswith("version.json") else test.datei
+                self.send_response(test.code)
+                self.end_headers()                  # ohne Laenge: Ein Abbruch faellt nur beim Pruefen auf
+                self.wfile.write(roh)
+        self.dienst = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Dienst)
+        threading.Thread(target=self.dienst.serve_forever, daemon=True).start()
+        self.ordner = tempfile.TemporaryDirectory()
+        self.serato, self.an, self.meldungen, self.gestartet = False, True, [], []
+        self.u = self.neu("0.5.9")
+
+    def tearDown(self):
+        self.dienst.shutdown()
+        self.dienst.server_close()
+        self.ordner.cleanup()
+
+    def neu(self, version):
+        u = self.a.Updates(version, self.ordner.name, lambda: self.serato, lambda: self.an, self.meldungen.append, f"http://127.0.0.1:{self.dienst.server_port}/")
+
+        def starten(datei):
+            with open(datei, "rb") as f:
+                self.gestartet.append(f.read())
+            return type("P", (), {"wait": lambda s: 5})()
+        u._starten = starten
+        return u
+
+    def test_version_als_zahl(self):
+        z = self.a.zahlen
+        self.assertGreater(z("0.4.23"), z("0.4.9"))
+        self.assertEqual([z(x) for x in ("", "1.2", "1.2.3/../x", None, "v1.2.3")], [None] * 5)
+        gut = dict(self.info)
+        self.assertEqual(self.a.lies(json.dumps(gut)), gut)
+        for k, v in (("version", "../1"), ("groesse", 10 ** 9), ("groesse", True), ("groesse", "5"), ("sha256", "abc"), ("sha256", 5)):
+            self.assertIsNone(self.a.lies(json.dumps({**gut, k: v})), (k, v))
+        self.assertIsNone(self.a.lies(b"<html>"))
+        self.assertIsNone(self.a.lies(b"[]"))
+
+    def test_sucht_einmal_am_tag_und_nie_bei_serato(self):
+        t = 2e9
+        self.serato = True
+        self.u.suchen(t)
+        self.serato, self.an = False, False
+        self.u.suchen(t)
+        self.assertEqual(self.fragen, [])
+        self.an = True
+        self.u.suchen(t)
+        self.u.suchen(t + 3600)
+        self.neu("0.5.9").suchen(t + 7200)              # auch nach einem Neustart
+        self.assertEqual(len(self.fragen), 1)
+        self.assertEqual({k.lower() for k in self.fragen[0][1]}, {"host", "user-agent", "accept-encoding", "connection"})
+        self.assertEqual(self.fragen[0][1]["User-Agent"], "SeratoCompanion")        # nichts ueber den Nutzer
+        self.u.suchen(t + 90000)
+        self.assertEqual(len(self.fragen), 2)
+        self.assertEqual(self.neu("0.5.9").neu()["version"], "0.5.10")
+        self.assertIsNone(self.neu("0.5.10").neu())
+        self.assertIsNone(self.neu("0.6.0").neu())      # nie zurueck
+
+    def test_ohne_antwort(self):
+        self.code = 404                                 # nichts freigegeben: das war die Frage fuer heute
+        self.u.suchen(2e9)
+        self.assertIsNone(self.u.neu())
+        self.u.suchen(2e9 + 4000)
+        self.assertEqual(len(self.fragen), 1)
+        u = self.neu("0.5.9")
+        u.releases, u.merk = "http://127.0.0.1:1/", {}
+        u.suchen(2e9)
+        self.assertEqual((u.neu(), u.nochmal, self.meldungen), (None, 2e9 + 3600, []))
+
+    def test_installiert_nur_gepruefte_dateien(self):
+        self.u.suchen(2e9)
+        for datei in (self.ROH[:-1], self.ROH + b"x", b"X" + self.ROH[1:]):
+            self.datei = datei
+            self.u.installieren()
+        self.assertEqual((self.gestartet, self.meldungen, self.u.laedt), ([], ["update_fehler"] * 3, False))
+        self.datei = self.ROH
+        self.u.installieren()
+        self.assertEqual(self.gestartet, [self.ROH])
+        self.assertTrue(self.fragen[-1][0].endswith("/download/v0.5.10/SeratoCompanion-Setup.exe"))
+
+    def test_serato_geht_vor(self):
+        self.u.suchen(2e9)
+        self.serato = True
+        self.u.installieren()
+        self.assertEqual(len(self.fragen), 1)
+        antworten = iter([False, False])
+        self.u.serato = lambda: next(antworten, True)   # Serato startet waehrend des Ladens
+        self.u.installieren()
+        self.assertEqual((self.gestartet, self.meldungen, self.u.laedt), ([], [], False))
+
+    def test_nach_dem_update(self):
+        for version, meldungen in (("0.5.10", []), ("0.5.9", ["update_fehler"])):
+            u = self.neu(version)
+            u._merken(ziel="0.5.10")
+            os.makedirs(os.path.join(self.ordner.name, "update"))
+            u.aufraeumen()
+            self.assertFalse(os.path.exists(os.path.join(self.ordner.name, "update")))
+            self.assertEqual(self.meldungen, meldungen)
+            self.neu(version).aufraeumen()              # nur einmal sagen
+            self.assertEqual(self.meldungen, meldungen)
 
 
 class SonginfoTest(unittest.TestCase):

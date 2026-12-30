@@ -70,10 +70,26 @@ Pruefe 'Update über das laufende Programm' ((Starte $setup '/VERYSILENT /SUPPRE
 Warte 'läuft nach dem Update wieder' 40 { (Laeuft) -eq 2 }
 Pruefe 'Optionen erhalten' ((Get-Content -Raw "$daten\optionen.txt") -match 'master.sqlite')
 
+# Update, das mittendrin scheitert: Eine gesperrte Datei lässt den Installer aufgeben
+$sperre = [IO.File]::Open("$app\LICENSE.txt", 'Open', 'Read', 'None')
+$code = Starte $setup '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'
+$sperre.Close()
+Pruefe "gescheitertes Update meldet einen Fehler ($code)" ($code -ne 0)
+Warte 'alte Fassung läuft danach wieder' 40 { (Laeuft) -eq 2 }
+Pruefe 'alte Fassung ist vollständig zurück' ((Test-Path "$app\_internal\web\playlist.html") -and -not (Test-Path "$app\_internal.alt") -and -not (Test-Path "$exe.alt") -and (Test-Path $link))
+
 Stop-Process $serato
 Warte 'hört mit Serato auf' 40 { (Laeuft) -eq 1 }
 Warte 'Playlist-Seite geht auch ohne Serato' 20 { try { (Invoke-WebRequest -UseBasicParsing "${seite}api/liste" -TimeoutSec 3).Content -match '"ruht": true' } catch { $false } }
 Pruefe 'letzte Playlist bleibt stehen' ((Invoke-WebRequest -UseBasicParsing "${seite}api/liste").Content -match 'Lorem Ipsum')
+# Update wie nach dem Klick im Menü, erst mit falscher Prüfsumme
+$vorher = (Get-Process SeratoCompanion).Id
+python laptop/tests/update_probe.py $setup falsch
+Pruefe 'falsche Prüfsumme wird nicht installiert' ($LASTEXITCODE -eq 0 -and (Get-Process SeratoCompanion).Id -eq $vorher)
+python laptop/tests/update_probe.py $setup gut
+Pruefe 'Update aus dem Programm' ($LASTEXITCODE -eq 0)
+Warte 'neue Fassung läuft' 40 { (Laeuft) -eq 1 -and (Get-Process SeratoCompanion).Id -ne $vorher }
+Pruefe 'keine Reste, Optionen erhalten' (-not (Test-Path "$app\_internal.alt") -and -not (Test-Path "$app\_internal.weg") -and -not (Test-Path "$exe.alt") -and (Get-Content -Raw "$daten\optionen.txt") -match 'master.sqlite')
 Pruefe 'Beenden' ((Starte $exe '--beenden' 40) -eq 0)
 Warte 'nichts läuft mehr' 5 { (Laeuft) -eq 0 }
 

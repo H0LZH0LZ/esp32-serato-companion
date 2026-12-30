@@ -8,6 +8,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      freigeben:
+        description: "Für Updates freigeben: Die installierten Programme bieten diese Version dann an"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -124,7 +129,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: windows
-          path: installer/out/SeratoCompanion-Setup.exe
+          path: |
+            installer/out/SeratoCompanion-Setup.exe
+            installer/out/version.json
           if-no-files-found: error
 
   arduino:
@@ -179,3 +186,21 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  freigabe:      # nur von Hand: Actions -> Bau und Projektseite -> Run workflow -> Haken bei "Für Updates freigeben"
+    needs: [build, windows, arduino]
+    if: github.event_name == 'workflow_dispatch' && inputs.freigeben && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+          path: windows
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="$(jq -r .version windows/version.json)"
+          gh release create "v$v" windows/SeratoCompanion-Setup.exe windows/version.json --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "Serato Companion $v" --notes "https://h0lzh0lz.github.io/esp32-serato-companion/"

@@ -53,9 +53,10 @@ class Monitor(ctypes.Structure):               # MONITORINFO
 class Taskleiste:
     """stand() liefert aktiv, ohne oder wartet; tue(kennung) fuehrt aus, was keine Einstellung ist."""
 
-    def __init__(self, stand, tue, geaendert, ports, sprache, version="", takt=None):
+    def __init__(self, stand, tue, geaendert, ports, sprache, version="", takt=None, update=lambda: ("", False)):
         self.stand, self.tue, self.geaendert, self.ports, self.sprache, self.version = stand, tue, geaendert, ports, sprache, version
         self.takt = takt or Takt()
+        self.update, self.neuer = update, ""    # update(): (neuere Version oder "", wird gerade geladen)
         self.h, self.stufe, self.gezeigt, self.jetzt, self.stand_ab = None, RUHE, None, "wartet", 0
         self.bereit = threading.Event()
         threading.Thread(target=self._lauf, daemon=True).start()
@@ -130,15 +131,15 @@ class Taskleiste:
         t = einstellungen.TEXTE[self.sprache(self.e())] if was != 2 else None
         d = Daten(cbSize=ctypes.sizeof(Daten), hWnd=self.h, uID=1, uFlags=7, uCallbackMessage=WM_SYMBOL, hIcon=self.symbole[self.stufe])
         if t:
-            d.szTip = "Serato Companion\n" + t[self.jetzt]
+            d.szTip = "Serato Companion\n" + t[self.jetzt] + ("\n" + t["update_da"].format(self.neuer) if self.neuer else "")
         gut = self.s.Shell_NotifyIconW(was, ctypes.byref(d))
-        self.gezeigt = (self.stufe, self.jetzt) if gut else None
+        self.gezeigt = (self.stufe, self.jetzt, self.neuer) if gut else None
         return gut
 
     def _puls(self):
         t = time.monotonic()
         if t >= self.stand_ab:
-            self.stand_ab, self.jetzt = t + 1, self.stand()
+            self.stand_ab, self.jetzt, self.neuer = t + 1, self.stand(), self.update()[0]
             satz = self.saetze[helle_leiste()]
             if satz is not self.symbole:        # Windows wurde auf hell oder dunkel umgestellt
                 self.symbole, self.gezeigt = satz, self.gezeigt and (-1, "")
@@ -151,7 +152,7 @@ class Taskleiste:
             if t >= getattr(self, "nochmal", 0):
                 self.nochmal = t + 2
                 self._symbol(0) or self._symbol(1)
-        elif self.gezeigt != (self.stufe, self.jetzt):
+        elif self.gezeigt != (self.stufe, self.jetzt, self.neuer):
             self._symbol(1)
 
     def _bau(self, punkte):
@@ -177,7 +178,7 @@ class Taskleiste:
     def _oeffnen(self):
         e, ort = self.e(), w.POINT()
         self.angebot = self.ports()
-        h = self._bau(einstellungen.menue(e, self.stand(), self.angebot, self.sprache(e), self.version))
+        h = self._bau(einstellungen.menue(e, self.stand(), self.angebot, self.sprache(e), self.version, *self.update()))
         self.u.GetCursorPos(ctypes.byref(ort))
         self.u.SetForegroundWindow(self.h)      # sonst bleibt das Menue nach einem Klick daneben offen
         x, y = self._frei(ort)                  # 0x10000: auch Untermenues bleiben ueber der Taskleiste
