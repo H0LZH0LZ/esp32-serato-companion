@@ -37,7 +37,7 @@ El PC debe sobre todo poner música: de la página, la wifi y la imagen se encar
 
 ## Hardware
 - **Pantalla:** LILYGO T-Display-S3 con LCD de 1,9" (no AMOLED, Pro ni Long) y un cable de datos USB-C al PC
-- **Programa auxiliar:** Windows, Serato DJ Pro 4 o posterior. El aviso y la luz de reposo necesitan un Pioneer DDJ-S1; la playlist, no.
+- **Programa auxiliar:** Windows o Mac (experimental), Serato DJ Pro 4 o posterior. El aviso y la luz de reposo necesitan un Pioneer DDJ-S1; la playlist, no.
 
 ## Instalación
 ### Pantalla
@@ -55,6 +55,13 @@ Si el programa auxiliar ya está en marcha, **ciérralo** antes con el icono jun
 - **Actualizar:** ejecuta el instalador nuevo encima; se conservan títulos, portadas y ajustes.
 - **Quitar:** en la configuración de Windows, en Aplicaciones. Tus datos y el registro están en `%LOCALAPPDATA%\Serato Companion`.
 - **¿Lo usabas con Python?** Desactiva primero su arranque automático, ver [Iniciar el programa auxiliar desde el código](#iniciar-el-programa-auxiliar-desde-el-código). Para conservar títulos y portadas, copia el contenido de `privat/` en `%LOCALAPPDATA%\Serato Companion`.
+
+### Programa auxiliar (Mac, experimental)
+1. Mac con chip M: [Apple Silicon](https://github.com/H0LZH0LZ/esp32-serato-companion/releases/download/mac/Serato-Companion-Mac-Apple-Silicon.zip), Mac con Intel: [Intel](https://github.com/H0LZH0LZ/esp32-serato-companion/releases/download/mac/Serato-Companion-Mac-Intel.zip). Abre el ZIP y arrastra **Serato Companion** a la carpeta **Aplicaciones**.
+2. Apple no ha verificado la app, por eso macOS la bloquea la primera vez. Después ve a **Ajustes del Sistema → Privacidad y seguridad** y elige abajo **Abrir igualmente**.
+3. El icono está arriba a la derecha, en la barra de menús. Activa en su menú **Abrir al iniciar sesión**, conecta la placa por USB e inicia Serato.
+
+**Qué funciona:** página de la playlist, pantalla, títulos y portadas. **Qué falta:** todo lo del DDJ-S1, el avance y el tiempo restante, y con ello el parpadeo al final de la canción. La canción que suena solo se sabe por el historial de Serato, por eso una nueva aparece tras un minuto aproximadamente. **Estado:** probado en los Mac de GitHub con un Serato simulado, nunca con un Serato o una placa reales. **Actualizar:** el menú muestra las versiones nuevas, se descargan a mano. **Quitar:** desactiva «Abrir al iniciar sesión», cierra la app y bórrala. Tus datos están en `~/Library/Application Support/Serato Companion`.
 
 ## Uso
 - **Invitados:** escanear el código QR y conectarse. La playlist se abre sola; en algunos móviles, solo tras tocar «Iniciar sesión en la red».

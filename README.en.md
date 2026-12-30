@@ -37,7 +37,7 @@ The PC should mainly play music: the board does the web page, the Wi-Fi and the 
 
 ## Hardware
 - **Display:** LILYGO T-Display-S3 with the 1.9" LCD (not AMOLED, Pro or Long) and a USB-C data cable to the PC
-- **Helper program:** Windows, Serato DJ Pro 4 or later. Warning and standby light need a Pioneer DDJ-S1, the playlist does not.
+- **Helper program:** Windows or Mac (experimental), Serato DJ Pro 4 or later. Warning and standby light need a Pioneer DDJ-S1, the playlist does not.
 
 ## Installation
 ### Display
@@ -55,6 +55,13 @@ If the helper program is already running, first **quit** it with the icon next t
 - **Update:** simply run the new installer on top, titles, covers and settings are kept.
 - **Remove:** in the Windows settings under Apps. Your data and the log are in `%LOCALAPPDATA%\Serato Companion`.
 - **Used it with Python before?** First turn off its automatic start, see [Run the helper program from source](#run-the-helper-program-from-source). To keep titles and covers, copy the contents of `privat/` to `%LOCALAPPDATA%\Serato Companion`.
+
+### Helper program (Mac, experimental)
+1. Mac with an M chip: [Apple Silicon](https://github.com/H0LZH0LZ/esp32-serato-companion/releases/download/mac/Serato-Companion-Mac-Apple-Silicon.zip), Mac with Intel: [Intel](https://github.com/H0LZH0LZ/esp32-serato-companion/releases/download/mac/Serato-Companion-Mac-Intel.zip). Open the ZIP and drag **Serato Companion** to the **Applications** folder.
+2. The app is not confirmed by Apple, so macOS blocks it on the first start. Then go to **System Settings → Privacy & Security** and choose **Open Anyway** at the bottom.
+3. The icon is at the top right in the menu bar. Turn on **Start at login** in its menu, connect the board by USB, start Serato.
+
+**What works:** playlist page, display, titles and covers. **What is missing:** everything for the DDJ-S1, progress and time left, and so the blinking at the end of a track. Which track is playing only comes from Serato's history, so a new track appears after about a minute. **Status:** tested on GitHub's Macs with a simulated Serato, never yet with a real Serato or board. **Update:** the menu shows new versions, you download them by hand. **Remove:** turn off “Start at login”, quit, delete the app. Your data is in `~/Library/Application Support/Serato Companion`.
 
 ## Usage
 - **Guests:** scan the QR code and join. The playlist opens by itself, on some phones only after tapping "Sign in to network".

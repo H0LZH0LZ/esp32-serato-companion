@@ -37,7 +37,7 @@ Der PC soll vor allem Musik spielen: Webseite, WLAN und Bild macht das Board. Da
 
 ## Hardware
 - **Display:** LILYGO T-Display-S3 mit 1,9"-LCD (nicht AMOLED, Pro oder Long) und ein USB-C-Datenkabel zum PC
-- **Hilfsprogramm:** Windows, Serato DJ Pro ab Version 4. Warnung und Standby-Licht brauchen einen Pioneer DDJ-S1, die Playlist nicht.
+- **Hilfsprogramm:** Windows oder Mac (Versuch), Serato DJ Pro ab Version 4. Warnung und Standby-Licht brauchen einen Pioneer DDJ-S1, die Playlist nicht.
 
 ## Installation
 ### Display
@@ -55,6 +55,13 @@ Läuft das Hilfsprogramm schon, es zuerst über das Symbol neben der Uhr **beend
 - **Update:** den neuen Installer einfach darüber laufen lassen, Titel, Cover und Einstellungen bleiben erhalten.
 - **Entfernen:** in den Windows-Einstellungen unter Apps. Eigene Daten und Protokoll liegen in `%LOCALAPPDATA%\Serato Companion`.
 - **Vorher mit Python benutzt?** Zuerst dessen automatischen Start abschalten, siehe [Hilfsprogramm aus dem Quellcode starten](#hilfsprogramm-aus-dem-quellcode-starten). Titel und Cover nimmst du mit, indem du den Inhalt von `privat/` nach `%LOCALAPPDATA%\Serato Companion` kopierst.
+
+### Hilfsprogramm (Mac, Versuch)
+1. Mac mit M-Chip: [Apple Silicon](https://github.com/H0LZH0LZ/esp32-serato-companion/releases/download/mac/Serato-Companion-Mac-Apple-Silicon.zip), Mac mit Intel: [Intel](https://github.com/H0LZH0LZ/esp32-serato-companion/releases/download/mac/Serato-Companion-Mac-Intel.zip). ZIP öffnen und **Serato Companion** in den Ordner **Programme** ziehen.
+2. Die App ist nicht von Apple bestätigt, darum blockiert macOS sie beim ersten Start. Danach unter **Systemeinstellungen → Datenschutz & Sicherheit** ganz unten **Dennoch öffnen** wählen.
+3. Das Symbol steht oben rechts in der Menüleiste. Im Menü **Beim Anmelden starten** einschalten, Board per USB anschließen, Serato starten.
+
+**Was geht:** Playlist-Seite, Display, Titel und Cover. **Was fehlt:** alles für den DDJ-S1, Fortschritt und Restzeit und damit das Blinken am Songende. Welcher Song läuft, kommt nur aus Seratos Verlauf, ein neuer Song erscheint darum erst nach etwa einer Minute. **Stand:** auf Macs von GitHub mit nachgestelltem Serato geprüft, noch nie mit echtem Serato oder Board. **Update:** Das Menü zeigt neue Versionen an, geladen werden sie von Hand. **Entfernen:** „Beim Anmelden starten“ ausschalten, beenden, App löschen. Eigene Daten liegen in `~/Library/Application Support/Serato Companion`.
 
 ## Bedienung
 - **Gäste:** QR-Code scannen und verbinden. Die Playlist öffnet sich von selbst, bei manchen Handys erst nach einem Tipp auf „Im Netzwerk anmelden“.

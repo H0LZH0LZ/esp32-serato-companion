@@ -4,7 +4,7 @@ name: Mac
 on:
   push:
     branches: [main]
-    paths: ["laptop/**", "web/**", "installer/**", ".github/workflows/mac.yml"]
+    paths: ["laptop/**", "web/**", "!web/project.html", "installer/**", ".github/workflows/mac.yml"]
   workflow_dispatch:
 
 permissions:
