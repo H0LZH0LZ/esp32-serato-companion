@@ -17,8 +17,8 @@ const check = (ok, what) => { if (!ok) { bad++; console.log('FEHLER: ' + what); 
   }).listen(0);
   const base = `http://localhost:${server.address().port}/`;
   const browser = await chromium.launch();
-  const open = async (url, o) => {
-    const c = await browser.newContext(o), p = await c.newPage(); p.bad = [];
+  const open = async (url, o, vorher) => {
+    const c = await browser.newContext(o), p = await c.newPage(); p.bad = []; if (vorher) await p.addInitScript(vorher);
     p.on('pageerror', e => p.bad.push(e.message)); p.on('console', m => m.type() === 'error' && p.bad.push(m.text()));
     p.on('response', r => r.status() >= 400 && p.bad.push(r.status() + ' ' + r.url()));
     await c.route(u => !u.href.startsWith(base) && !/^(data|blob):/.test(u.href), r => { p.bad.push('fremde Adresse: ' + r.request().url()); r.abort(); });
@@ -168,6 +168,20 @@ const check = (ok, what) => { if (!ok) { bad++; console.log('FEHLER: ' + what); 
       await p.locator('#liste li').first().waitFor();
       check(await p.locator('canvas#lcd').count() === 1 && await p.evaluate(() => localStorage.length === 0), 'Vorschau speichert etwas');
       check(!p.bad.length, 'Vorschau: ' + p.bad); await p.context().close();
+    });
+    for (const url of ['?lang=de', 'demo/?lang=de']) jobs.push(async () => {      // Wächst der Speicher der Anzeige mitten in einem Aufruf, muss sie weiterlaufen
+      const p = await open(url, { viewport: { width: 1366, height: 900 } }, () => {
+        const echt = WebAssembly.instantiate; window.gewachsen = 0;
+        WebAssembly.instantiate = async (...a) => {
+          const r = await echt.apply(WebAssembly, a), exports = { ...r.instance.exports };
+          for (const k of ['frame', 'usb', 'buffer']) { const f = exports[k]; exports[k] = (...z) => { if (gewachsen < 200) { gewachsen++; exports.memory.grow(1); } return f(...z); }; }
+          return { instance: { exports } };
+        };
+      });
+      if (url.startsWith('demo')) await p.click('#display summary');
+      else await p.locator('.shows canvas').first().scrollIntoViewIfNeeded();
+      await p.waitForFunction(() => gewachsen > 20, null, { timeout: 8000 }); await p.waitForTimeout(500);
+      check(!p.bad.length, 'Speicher wächst, ' + url + ': ' + [...new Set(p.bad)]); await p.context().close();
     });
     for (let i = 0; i < jobs.length; i += 3) await Promise.all(jobs.slice(i, i + 3).map(j => j().catch(e => check(false, e.message.split('\n')[0]))));
     console.log(bad ? bad + ' Fehler' : 'Webseiten in Ordnung');

@@ -45,7 +45,8 @@
       var room = ex.size(), out = '';
       for (var i = 0; i < b.length; i += room) {
         var part = b.subarray(i, i + room);
-        new Uint8Array(ex.memory.buffer).set(part, ex.buffer());
+        var to = ex.buffer();                     // erst aufrufen, dann memory.buffer holen: Wächst dabei der Speicher, ist der alte ungültig
+        new Uint8Array(ex.memory.buffer).set(part, to);
         out += text(ex.usb(part.length, performance.now()));
       }
       return out;
@@ -140,7 +141,8 @@
         if (Date.now() - lastAlive > 2000) { alive(); }
         if (!visible || t - drawn < 30) { return; }
         drawn = t;
-        ctx.putImageData(new ImageData(new Uint8ClampedArray(ex.memory.buffer, ex.frame(performance.now()), 320 * 170 * 4), 320, 170), 0, 0);
+        var at = ex.frame(performance.now());     // auch hier zuerst
+        ctx.putImageData(new ImageData(new Uint8ClampedArray(ex.memory.buffer, at, 320 * 170 * 4), 320, 170), 0, 0);
       });
       return self;
     });
