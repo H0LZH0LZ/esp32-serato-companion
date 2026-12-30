@@ -30,6 +30,8 @@ Auftrag, Erkenntnisse und Reihenfolge stehen in [`STARTAUFTRAG.md`](STARTAUFTRAG
 6. **Cover:** Apple erlaubt Cover aus seiner Suche nur zur Werbung für seinen Store. Hinweis steht in README und Projektseite, Entscheidung des Nutzers offen.
 7. Erledigt am 2026-12-28: `test_lauflicht_in_der_pause` scheiterte auf frisch gestarteten Rechnern, weil `_freigeben` im Schritt die Laufzeit des Rechners statt der übergebenen Zeit nahm. Im Betrieb sind beide gleich.
 8. **Wiederverbinden** (`Versuche` in `laptop/anzeige.py`, 2026-12-28): Ein belegter Anschluss heißt „wird gerade bespielt“ und zählt nicht als fremdes Board. Fremde Boards: dreimal fragen, dann zehn Minuten lang alle 15 s kurz anklopfen, dann Ruhe. Mit künstlichem Anschluss geprüft, **am Board noch nicht**.
+9. **Webtest** (`tests/test_web.js`, 2026-12-30): läuft wieder ohne Fehler, drei Messungen waren älter als die Seite. In GitHub Actions läuft er nicht mit, Entscheidung des Nutzers offen.
+10. **Schrift auf dem Display** (geprüft 2026-12-30): eigene Texte des Boards alle in Raleway. Zeilen mit fremden Zeichen malt der PC in Windows-Schriften, auch Kyrillisch und Vietnamesisch, obwohl Raleway beides enthält. Entscheidung des Nutzers offen.
 - Ausprobieren ohne Board: `laptop/simulator.bat`
 
 ### Wünsche des Nutzers
