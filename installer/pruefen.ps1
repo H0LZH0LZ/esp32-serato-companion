@@ -89,6 +89,7 @@ Pruefe 'falsche Prüfsumme wird nicht installiert' ($LASTEXITCODE -eq 0 -and (Ge
 python laptop/tests/update_probe.py $setup gut
 Pruefe 'Update aus dem Programm' ($LASTEXITCODE -eq 0)
 Warte 'neue Fassung läuft' 40 { (Laeuft) -eq 1 -and (Get-Process SeratoCompanion).Id -ne $vorher }
+Warte 'Symbol der neuen Fassung' 20 { [Pruef]::FindWindowW('SeratoCompanionTaskleiste', 'Serato Companion') -ne 0 }     # vorher hört sie noch nicht auf Beenden
 Pruefe 'keine Reste, Optionen erhalten' (-not (Test-Path "$app\_internal.alt") -and -not (Test-Path "$app\_internal.weg") -and -not (Test-Path "$exe.alt") -and (Get-Content -Raw "$daten\optionen.txt") -match 'master.sqlite')
 Pruefe 'Beenden' ((Starte $exe '--beenden' 40) -eq 0)
 Warte 'nichts läuft mehr' 5 { (Laeuft) -eq 0 }

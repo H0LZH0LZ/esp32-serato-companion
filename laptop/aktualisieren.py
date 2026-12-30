@@ -1,7 +1,7 @@
 """Neue Fassung suchen, laden, pruefen und den Installer starten. Laeuft im Waechter, nur in der installierten Fassung.
 
 Gesucht wird hoechstens einmal am Tag, installiert nur nach einem Klick im Menue. Solange Serato laeuft, geschieht nichts davon.
-Angeboten wird nur, was als Release auf GitHub freigegeben ist (.github/workflows/pages.yml, "freigeben"). Uebertragen wird
+Angeboten wird jeder Bau, der auf GitHub alle Pruefungen bestanden hat (Release, .github/workflows/pages.yml). Uebertragen wird
 nichts ueber den Nutzer. Die Pruefsumme erkennt kaputte Dateien, aber keine Faelschung: Sie kommt vom selben Ort wie die Datei."""
 import hashlib
 import json
@@ -76,19 +76,22 @@ class Updates:
             raise OSError("unverschluesselt")
         return r
 
+    def _fragen(self):
+        with self._oeffnen(self.releases + "latest/download/version.json") as r:
+            return lies(r.read(10000))
+
     def suchen(self, t):
         """Alle paar Sekunden aufrufen, fragt selbst nur einmal am Tag nach. Ohne Internet eine Stunde spaeter wieder."""
         zuletzt = self.merk.get("zeit", 0)
         if not self.erlaubt() or self.laedt or t < self.nochmal or 0 <= t - zuletzt < TAG or self.serato():
             return
         try:
-            with self._oeffnen(self.releases + "latest/download/version.json") as r:
-                angebot = lies(r.read(10000))
+            angebot = self._fragen()
         except urllib.error.HTTPError as e:
             if e.code != 404:
                 self.nochmal = t + STUNDE
                 return
-            angebot = None                      # noch nichts freigegeben
+            angebot = None                      # noch kein Release
         except (OSError, ValueError):
             self.nochmal = t + STUNDE
             return
@@ -116,11 +119,14 @@ class Updates:
     def installieren(self):
         """Nach dem Klick, in einem eigenen Faden. Der Installer beendet dieses Programm und startet danach das neue."""
         with self.sperre:
-            a = self.neu()
-            if self.laedt or not a or self.serato():
+            if self.laedt or not self.neu() or self.serato():
                 return
             self.laedt = True
         try:
+            self._merken(zeit=time.time(), angebot=self._fragen())     # inzwischen kann es eine neuere geben
+            a = self.neu()
+            if not a:
+                raise OSError("kein Angebot mehr")
             datei = self._herunterladen(a)
             if not datei or self.serato():
                 return

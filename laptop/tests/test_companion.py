@@ -894,6 +894,12 @@ class UpdateTest(unittest.TestCase):
         self.datei = self.ROH
         self.u.installieren()
         self.assertEqual(self.gestartet, [self.ROH])
+        self.info["version"] = "0.5.12"                 # seit der Suche kam noch eine: die neueste nehmen
+        self.u.installieren()
+        self.assertTrue(self.fragen[-1][0].endswith("/download/v0.5.12/SeratoCompanion-Setup.exe"))
+        self.info["version"] = "0.5.10"
+        self.u._merken(angebot=dict(self.info))
+        self.u.installieren()
         self.assertTrue(self.fragen[-1][0].endswith("/download/v0.5.10/SeratoCompanion-Setup.exe"))
 
     def test_serato_geht_vor(self):

@@ -8,11 +8,6 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      freigeben:
-        description: "Für Updates freigeben: Die installierten Programme bieten diese Version dann an"
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -187,9 +182,9 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v4
 
-  freigabe:      # nur von Hand: Actions -> Bau und Projektseite -> Run workflow -> Haken bei "Für Updates freigeben"
+  release:      # jeder Bau, der alle Prüfungen besteht, wird den installierten Programmen angeboten (laptop/aktualisieren.py)
     needs: [build, windows, arduino]
-    if: github.event_name == 'workflow_dispatch' && inputs.freigeben && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -198,9 +193,15 @@ jobs:
         with:
           name: windows
           path: windows
-      - env:
+      - name: Als neueste Version bereitstellen, die letzten zehn behalten
+        env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           v="$(jq -r .version windows/version.json)"
-          gh release create "v$v" windows/SeratoCompanion-Setup.exe windows/version.json --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
-            --title "Serato Companion $v" --notes "https://h0lzh0lz.github.io/esp32-serato-companion/"
+          if gh release view "v$v" > /dev/null 2>&1; then echo "Version $v gibt es schon, nur Texte geändert"; exit 0; fi
+          gh release create "v$v" windows/SeratoCompanion-Setup.exe windows/version.json --target "$GITHUB_SHA" --latest \
+            --title "Serato Companion $v" --notes "Automatisch gebaut und geprüft / Built and tested automatically. https://h0lzh0lz.github.io/esp32-serato-companion/"
+          gh release list --limit 100 --json tagName --jq '.[].tagName' | { grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true; } | sort -rV | tail -n +11 | while read -r alt; do
+            gh release delete "$alt" --cleanup-tag --yes
+          done
