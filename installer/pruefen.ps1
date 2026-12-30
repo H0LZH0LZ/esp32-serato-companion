@@ -38,6 +38,7 @@ if ($LASTEXITCODE) { throw 'Datenbank' }
 Pruefe 'Installation' ((Starte $setup '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LANG=de') -eq 0)
 Pruefe 'Programm liegt am Platz' (Test-Path $exe)
 Pruefe 'automatischer Start eingerichtet' (Test-Path $link)
+Pruefe 'Schrift, Internet und Version im fertigen Programm' ((Starte $exe '--selbsttest') -eq 0)
 Warte 'Wächter läuft allein' 30 { (Laeuft) -eq 1 }
 Warte 'Symbol neben der Uhr' 20 { [Pruef]::FindWindowW('SeratoCompanionTaskleiste', 'Serato Companion') -ne 0 }
 if (Test-Path "$daten\taskleiste.txt") { Get-Content "$daten\taskleiste.txt"; throw 'FEHLER: Taskleiste' }

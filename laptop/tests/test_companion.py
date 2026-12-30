@@ -875,6 +875,13 @@ class InstalliertTest(unittest.TestCase):
         self.assertTrue(waechter.gibt_es("serato-companion-test-2"))
 
 
+class NetzTest(unittest.TestCase):
+    def test_zertifikate_werden_geprueft(self):
+        import ssl
+        tls = songinfo.Netz().tls
+        self.assertEqual((tls.verify_mode, tls.check_hostname), (ssl.CERT_REQUIRED, True))
+
+
 class UpdateTest(unittest.TestCase):
     ROH = b"Installer" * 100000
 

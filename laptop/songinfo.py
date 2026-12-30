@@ -20,6 +20,8 @@ import unicodedata
 import urllib.parse
 import urllib.request
 
+import orte
+
 COVER = 160                     # Kantenlaenge in Punkten
 MAX_COVER = 30000               # Bytes
 GROSS, MAX_GROSS = 1400, 3_000_000      # Fassung fuer das Vollbild am PC, das Board bekommt sie nie

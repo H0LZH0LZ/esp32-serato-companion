@@ -144,12 +144,21 @@ def main():
     was = sys.argv[1] if len(sys.argv) > 1 else ""
     if was == "--companion":
         return companion_laufen()
-    if was == "--selbsttest":                               # fuer installer/pruefen_mac.sh: Was im fertigen Programm fehlen koennte
+    if was == "--selbsttest":                               # fuer installer/pruefen.ps1 und pruefen_mac.sh: Was im fertigen Programm fehlen koennte
         import schrift
         import songinfo
-        streifen = schrift.streifen("שלום", schrift.XL)
-        treffer = list(songinfo.Netz().deezer("Beethoven"))
-        print("Schrift", streifen and len(streifen), "Internet", len(treffer), "Version", version())
+        streifen, fehler = schrift.streifen("שלום", schrift.XL), "keine Treffer"
+        netz, treffer = songinfo.Netz(), []
+        for _ in range(3):                                  # der Dienst antwortet nicht immer beim ersten Mal
+            try:
+                treffer = treffer or list(netz.deezer("Beethoven"))
+            except OSError as e:
+                fehler = e
+                time.sleep(3)
+        if sys.stdout and not treffer:
+            print("Internet:", fehler)
+        if sys.stdout:                                      # unter Windows hat das Programm keine Ausgabe
+            print("Schrift", streifen and len(streifen), "Internet", len(treffer), "Version", version())
         return sys.exit(0 if streifen and treffer and version() else 1)
     if was == "--standby":
         return None if waechter.Klingel("serato-companion-standby").klingeln() else melde("kein_standby")
