@@ -1,11 +1,13 @@
 """Malt Titel und Interpret in Schriften, die das Display nicht kennt (Hebraeisch, Arabisch, Chinesisch, Japanisch ...).
 
-Windows bringt die Schriften mit und kennt Schreibrichtung und Verbindungen der Buchstaben. Das Board bekommt die Zeile als
+Windows und Mac bringen die Schriften mit und kennen Schreibrichtung und Verbindungen der Buchstaben. Das Board bekommt die Zeile als
 Bild in Graustufen, 4 Bit je Punkt, siehe playlist_display/strips.h. Die Browser-Fassung steckt in web/playlist-view.js."""
 import functools
 import os
 import re
 import unicodedata
+
+import orte
 
 # Hoehe und Grundlinie der Schriften in playlist_display/fonts.h, dazu die Groesse aus tools/make_font.py
 M, L, XM, XL = (21, 17, 18), (27, 22, 23), (35, 28, 30), (47, 38, 40)
@@ -43,8 +45,8 @@ def fuer(titel, interpret):
 
 @functools.lru_cache(16)
 def streifen(text, groesse):
-    """Hoehe, Richtung, Breite (2 Byte), Punkte; None, wenn Windows das nicht kann"""
-    if os.name != "nt":
+    """Hoehe, Richtung, Breite (2 Byte), Punkte; None, wenn der Rechner das nicht kann"""
+    if os.name != "nt" and not orte.MAC:
         return None
     hoch, grund, px = groesse
     rtl, text = rechts_nach_links(text), ohne_emojis(text)
@@ -118,3 +120,35 @@ if os.name == "nt":
             _g.DeleteDC(dc)
             for x in weg:
                 _g.DeleteObject(x)
+
+elif orte.MAC:
+    def _malen(text, px, rtl):
+        """Dasselbe mit AppKit. Fehlende Zeichen holt sich macOS selbst aus der passenden Schrift."""
+        try:
+            import objc
+            from AppKit import (NSAttributedString, NSBitmapImageRep, NSColor, NSFont, NSFontAttributeName, NSForegroundColorAttributeName,
+                                NSGraphicsContext, NSMutableParagraphStyle, NSParagraphStyleAttributeName, NSRectFill)
+        except ImportError:
+            raise OSError("ohne PyObjC")
+        with objc.autorelease_pool():
+            absatz = NSMutableParagraphStyle.alloc().init()
+            absatz.setBaseWritingDirection_(1 if rtl else 0)
+            zeile = NSAttributedString.alloc().initWithString_attributes_(text, {
+                NSFontAttributeName: NSFont.boldSystemFontOfSize_(px), NSForegroundColorAttributeName: NSColor.whiteColor(), NSParagraphStyleAttributeName: absatz})
+            breite = min(int(zeile.size().width) + 5, 32000)
+            bild = NSBitmapImageRep.alloc().initWithBitmapDataPlanes_pixelsWide_pixelsHigh_bitsPerSample_samplesPerPixel_hasAlpha_isPlanar_colorSpaceName_bytesPerRow_bitsPerPixel_(
+                None, breite, FELD, 8, 1, False, False, "NSDeviceWhiteColorSpace", breite, 8)
+            flaeche = bild and NSGraphicsContext.graphicsContextWithBitmapImageRep_(bild)
+            if not flaeche:
+                raise OSError("kein Speicher zum Malen")
+            NSGraphicsContext.saveGraphicsState()
+            try:
+                NSGraphicsContext.setCurrentContext_(flaeche)
+                NSColor.blackColor().set()
+                NSRectFill(((0, 0), (breite, FELD)))
+                zeile.drawWithRect_options_(((1, FELD - GRUND), (breite, FELD)), 0)     # ohne Optionen: der Punkt ist die Grundlinie
+                flaeche.flushGraphics()
+            finally:
+                NSGraphicsContext.restoreGraphicsState()
+            roh = bytes(bild.bitmapData())[:breite * FELD]
+            return breite, [roh[i * breite:(i + 1) * breite] for i in range(FELD)]

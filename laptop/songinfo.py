@@ -14,7 +14,6 @@ import hashlib
 import json
 import os
 import re
-import ssl
 import threading
 import time
 import unicodedata
@@ -348,7 +347,7 @@ class Netz:
     """Die beiden Suchdienste. Zertifikate werden geprueft (Voreinstellung von Python)."""
 
     def __init__(self):
-        self.tls = ssl.create_default_context()
+        self.tls = orte.zertifikate()
         self.zuletzt = {}
 
     def _hole(self, url, pause, grenze=2_000_000):

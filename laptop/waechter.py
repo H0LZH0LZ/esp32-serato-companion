@@ -1,6 +1,6 @@
 """Startet companion.py, sobald Serato DJ Pro laeuft, und beendet es, wenn Serato zu ist.
 
-Laeuft unsichtbar (pythonw) und schaut nur alle paar Sekunden nach dem Programm. Eingerichtet wird er
+Laeuft unsichtbar (unter Windows pythonw) und schaut nur alle paar Sekunden nach dem Programm. Eingerichtet wird er
 mit autostart.ps1. Meldungen stehen in privat/protokoll.txt, Songtitel sind nicht dabei.
 """
 import ctypes
@@ -16,10 +16,10 @@ import playlist_lokal
 HIER = os.path.dirname(os.path.abspath(__file__))
 PROTOKOLL = os.path.join(orte.privat(), "protokoll.txt")
 NAME, ENDE = "serato-companion-waechter", "serato-companion-waechter-ende"
-SERATO = "serato dj pro.exe"
+SERATO = "serato dj pro" if orte.MAC else "serato dj pro.exe"
 
 
-class Klingel:
+class _KlingelWindows:
     """Signal zwischen zwei Programmen desselben Nutzers (benanntes Ereignis von Windows)."""
 
     def __init__(self, name):
@@ -47,8 +47,68 @@ class Klingel:
         return bool(gut)
 
 
+def _datei(name):
+    ordner = os.path.join(orte.privat(), "signale")
+    os.makedirs(ordner, exist_ok=True)
+    return os.path.join(ordner, name)
+
+
+def _sperren(name, warten=0.0):
+    """Mac: Datei gesperrt halten, bis der Prozess endet. None, wenn sie schon jemand haelt."""
+    import fcntl
+    h, ende = os.open(_datei(name), os.O_RDWR | os.O_CREAT, 0o600), time.monotonic() + warten
+    while True:
+        try:
+            fcntl.flock(h, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return h
+        except OSError:
+            if time.monotonic() >= ende:
+                os.close(h)
+                return None
+            time.sleep(0.02)                    # vielleicht sieht nur gerade jemand nach (gibt_es)
+
+
+def _gesperrt(name):
+    h = _sperren(name)
+    if h is not None:
+        os.close(h)
+    return h is None
+
+
+class _KlingelMac:
+    """Dasselbe mit zwei kleinen Dateien: Eine haelt fest, dass jemand zuhoert, die andere ist das Klingeln."""
+
+    def __init__(self, name):
+        self.name, self.h = name, None
+
+    def anlegen(self):
+        self.h = _sperren(self.name + ".da", 0.5)
+        self.geklingelt()                       # altes Klingeln vergessen
+
+    def geklingelt(self):
+        try:
+            os.remove(_datei(self.name + ".ruf"))
+            return self.h is not None
+        except FileNotFoundError:
+            return False
+
+    def klingeln(self):
+        """False, wenn niemand zuhoert."""
+        if not _gesperrt(self.name + ".da"):
+            return False
+        open(_datei(self.name + ".ruf"), "w").close()
+        return True
+
+
+Klingel = _KlingelWindows if os.name == "nt" else _KlingelMac
+
+
 def einmalig(name):
     """True, wenn es dieses Programm noch nicht gibt. Der Name bleibt belegt, bis der Prozess endet."""
+    if os.name != "nt":
+        h = _sperren(name + ".nur-einmal", 0.5)
+        einmalig.halter = getattr(einmalig, "halter", []) + [h]
+        return h is not None
     k = ctypes.WinDLL("kernel32", use_last_error=True)
     k.CreateMutexW.restype, k.CreateMutexW.argtypes = ctypes.c_void_p, [ctypes.c_void_p, w.BOOL, w.LPCWSTR]
     einmalig.halter = getattr(einmalig, "halter", []) + [k.CreateMutexW(None, False, name)]
@@ -57,6 +117,8 @@ def einmalig(name):
 
 def gibt_es(name):
     """Haelt gerade ein anderes Programm diesen Namen (siehe einmalig)?"""
+    if os.name != "nt":
+        return _gesperrt(name + ".nur-einmal")
     k = ctypes.WinDLL("kernel32")
     k.OpenMutexW.restype, k.OpenMutexW.argtypes = ctypes.c_void_p, [w.DWORD, w.BOOL, w.LPCWSTR]
     k.CloseHandle.argtypes = [ctypes.c_void_p]
@@ -72,6 +134,9 @@ class _Prozess(ctypes.Structure):
 
 
 def laeuft(name=SERATO):
+    if orte.MAC:
+        import mac
+        return mac.laeuft(name)
     k = ctypes.WinDLL("kernel32")
     k.CreateToolhelp32Snapshot.restype = ctypes.c_void_p
     k.Process32FirstW.argtypes = k.Process32NextW.argtypes = [ctypes.c_void_p, ctypes.POINTER(_Prozess)]

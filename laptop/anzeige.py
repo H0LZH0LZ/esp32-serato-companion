@@ -1,4 +1,4 @@
-"""Schickt die Liste per USB an das ESP32-Display. Ohne Zusatzpakete, nur Windows.
+"""Schickt die Liste per USB an das ESP32-Display. Ohne Zusatzpakete, Windows und Mac.
 
 Protokoll, jede Zeile endet mit \\n:
   PC  SC?                 ESP  SERATO-COMPANION 2
@@ -18,6 +18,7 @@ import threading
 import time
 import zlib
 
+import orte
 import schrift
 
 BLOCK = 1024
@@ -191,10 +192,75 @@ if os.name == "nt":
                         pass
         return sorted(aktiv & gefunden)
 else:
-    Seriell = None
+    import errno
+    import fcntl
+    import glob
+    import select
+    import struct
+    import termios
+
+    class Seriell:
+        """Dasselbe fuer den Mac. DTR bleibt an, RTS geht aus: andersherum wuerde der ESP32-S3 neu starten."""
+
+        def __init__(self, name):
+            self.h, self.rest, self.zeit = None, b"", 2.0
+            try:
+                self.h = os.open(name, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+                fcntl.ioctl(self.h, termios.TIOCEXCL)       # niemand sonst, wie unter Windows
+                a = termios.tcgetattr(self.h)
+                a[0] = a[1] = a[3] = 0                      # binaer, kein Echo
+                a[2] = termios.CS8 | termios.CREAD | termios.CLOCAL     # ohne HUPCL: beim Schliessen kein Neustart
+                a[4] = a[5] = termios.B115200
+                termios.tcsetattr(self.h, termios.TCSANOW, a)
+                try:
+                    fcntl.ioctl(self.h, termios.TIOCMBIS, struct.pack("i", termios.TIOCM_DTR))
+                    fcntl.ioctl(self.h, termios.TIOCMBIC, struct.pack("i", termios.TIOCM_RTS))
+                except OSError:                             # Pseudo-Anschluss im Test hat keine Leitungen
+                    pass
+            except (OSError, termios.error) as e:
+                self.close()
+                if e.args[0] in (errno.EBUSY, errno.EACCES):
+                    raise PermissionError(*e.args)          # belegt, zum Beispiel wird gerade Firmware aufgespielt
+                raise OSError(*e.args)
+
+        def frist(self, ms):
+            self.zeit = ms / 1000
+
+        def write(self, roh):
+            while roh:
+                if not select.select([], [self.h], [], self.zeit)[1]:
+                    raise TimeoutError("ESP nimmt nichts an")
+                roh = roh[os.write(self.h, roh):]
+
+        def readline(self):
+            while b"\n" not in self.rest:
+                if not select.select([self.h], [], [], self.zeit)[0] or len(self.rest) > 8192:
+                    self.rest = b""
+                    return b""
+                neu = os.read(self.h, 512)
+                if not neu:
+                    raise OSError("abgezogen")
+                self.rest += neu
+            zeile, self.rest = self.rest.split(b"\n", 1)
+            return zeile + b"\n"
+
+        def close(self):
+            if self.h is not None:
+                os.close(self.h)
+                self.h = None
+
+    _bekannt = [None, []]
 
     def ports():
-        return []
+        """Angesteckte Boards mit USB-Anschluss von Espressif (VID 303A). Fragt nur nach, wenn sich etwas geaendert hat."""
+        da = sorted(glob.glob("/dev/cu.usbmodem*")) if orte.MAC else []
+        if da != _bekannt[0]:
+            import mac
+            try:
+                _bekannt[:] = da, sorted(set(da) & mac.usb_anschluesse()) if da else []
+            except Exception:                               # naechstes Mal wieder
+                return []
+        return _bekannt[1]
 
 
 class Versuche:

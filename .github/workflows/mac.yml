@@ -33,4 +33,20 @@ jobs:
         with:
           python-version: "3.12"
       - run: sw_vers && uname -m
+      - run: pip install pyinstaller==6.22.3 pyobjc-framework-Cocoa==11.1 pillow
       - run: python laptop/tests/test_companion.py
+      - name: App bauen
+        run: bash installer/bauen_mac.sh
+      - name: App starten und prüfen
+        run: bash installer/pruefen_mac.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bilder-${{ matrix.art }}
+          path: installer/out/bilder
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-${{ matrix.art }}
+          path: installer/out/*.zip
+          if-no-files-found: error

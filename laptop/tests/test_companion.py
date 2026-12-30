@@ -242,6 +242,34 @@ class AnzeigeTest(unittest.TestCase):
         import ctypes
         self.assertIsInstance(ctypes.WinError(5), PermissionError)
 
+    @unittest.skipIf(os.name == "nt", "Pseudo-Anschluss gibt es nur auf dem Mac und unter Linux")
+    def test_anschluss_mac(self):
+        import pty
+        import threading
+        ende, geraet = pty.openpty()
+        s = anzeige.Seriell(os.ttyname(geraet))
+        roh, da = bytes(range(256)) * 40, bytearray()       # auch Zeichen, die ein Terminal sonst umwandelt
+
+        def lies():
+            while len(da) < len(roh):
+                da.extend(os.read(ende, 4096))
+        t = threading.Thread(target=lies, daemon=True)
+        t.start()
+        s.write(roh)
+        t.join(5)
+        self.assertEqual(bytes(da), roh)
+        os.write(ende, b"SERATO-COMPANION 2\r\nHAVE ")
+        self.assertEqual(s.readline(), b"SERATO-COMPANION 2\r\n")
+        os.write(ende, b"none\n")
+        self.assertEqual(s.readline(), b"HAVE none\n")
+        s.frist(50)
+        self.assertEqual(s.readline(), b"")
+        s.close()
+        os.close(geraet)
+        os.close(ende)
+        with self.assertRaises(OSError):
+            anzeige.Seriell("/dev/gibt-es-nicht")
+
     def test_fremde_boards_bald_in_ruhe_lassen(self):
         warte = self.board()
         warte(3600)
@@ -516,6 +544,44 @@ class WaechterTest(unittest.TestCase):
         g.schritt(61)
         self.assertEqual(len(kinder), 3)
 
+    @unittest.skipIf(os.name == "nt", "nur Mac, geht auch unter Linux")
+    def test_signale_mac(self):
+        with tempfile.TemporaryDirectory() as o, mock.patch.object(waechter.orte, "privat", lambda: o):
+            ruf, ohr = waechter.Klingel("probe"), waechter.Klingel("probe")
+            self.assertFalse(ruf.klingeln())                # niemand da
+            ohr.anlegen()
+            self.assertFalse(ohr.geklingelt())
+            self.assertTrue(ruf.klingeln())
+            self.assertEqual((ohr.geklingelt(), ohr.geklingelt()), (True, False))
+            self.assertFalse(waechter.gibt_es("eins"))
+            self.assertTrue(waechter.einmalig("eins"))
+            self.assertTrue(waechter.gibt_es("eins"))
+            self.assertFalse(waechter.einmalig("eins"))
+            os.close(waechter.einmalig.halter[-2])          # wie das Ende des Prozesses
+            self.assertFalse(waechter.gibt_es("eins"))
+            os.close(ohr.h)
+            self.assertFalse(ruf.klingeln())
+
+    @unittest.skipUnless(sys.platform == "darwin", "nur Mac")
+    def test_mac(self):
+        import mac
+        import subprocess
+        p = subprocess.Popen(["/bin/sleep", "20"])
+        time.sleep(0.3)
+        self.assertTrue(waechter.laeuft("sleep"))
+        p.kill()
+        p.wait()
+        self.assertFalse(waechter.laeuft("gibt es nicht"))
+        self.assertIsInstance(mac.usb_anschluesse(), set)
+        self.assertEqual(anzeige.ports(), [])
+        with tempfile.TemporaryDirectory() as o, mock.patch.object(mac, "ANMELDEN", os.path.join(o, "a", "b.plist")):
+            self.assertIs(mac.anmelden(), False)
+            mac.anmelden_umschalten()
+            self.assertIs(mac.anmelden(), True)
+            self.assertEqual(subprocess.run(["plutil", "-lint", mac.ANMELDEN], capture_output=True).returncode, 0)
+            mac.anmelden_umschalten()
+            self.assertIs(mac.anmelden(), False)
+
     @unittest.skipUnless(os.name == "nt", "nur Windows")
     def test_erkennt_programme_und_doppelstart(self):
         self.assertTrue(waechter.laeuft(os.path.basename(sys.executable).lower()))
@@ -588,6 +654,15 @@ class InstalliertTest(unittest.TestCase):
         self.assertFalse(n.Einstellungen.lies(e.text()).updates)
         self.assertTrue(n.Einstellungen.lies("--warnung 5").updates)
         self.assertIsNone(n.aendern(e, n.UPDATE))
+
+    def test_menue_mac(self):
+        import einstellungen as n
+        for s in n.TEXTE:
+            m = n.menue(n.Einstellungen(), "wartet", [], s, "1.2.3", "1.2.4", mac=True, anmelden=False)
+            self.assertEqual([p.id for p in m if p.id], [n.INTERNET, n.UPDATES, n.ANMELDEN, n.UPDATE, n.PLAYLIST, n.HILFE, n.ENDE])
+            self.assertFalse(any(not a.text and not b.text for a, b in zip(m, m[1:])))      # keine doppelten Linien
+        self.assertIsNone(n.aendern(n.Einstellungen(), n.ANMELDEN))
+        self.assertTrue(next(p for p in n.menue(n.Einstellungen(), "aktiv", [], "de", mac=True) if p.id == n.ANMELDEN).grau)
 
     def test_puls_im_takt(self):
         import taskleiste
@@ -667,7 +742,7 @@ class InstalliertTest(unittest.TestCase):
         self.assertFalse(schrift.rechts_nach_links("Remix שיר"))
         self.assertEqual(schrift.fuer("Song", "Jemand"), [])
 
-    @unittest.skipUnless(os.name == "nt", "malt mit Windows")
+    @unittest.skipUnless(os.name == "nt" or sys.platform == "darwin" and __import__("importlib.util").util.find_spec("AppKit"), "malt mit Windows oder macOS")
     def test_fremde_schriften_malen(self):
         import schrift
         for t in ("שיר", "测试歌曲", "เพลงที่", "شِيرٌ", "שיר ארוך " * 40):

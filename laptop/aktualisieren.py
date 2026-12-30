@@ -8,15 +8,17 @@ import json
 import os
 import re
 import shutil
-import ssl
 import subprocess
 import threading
 import time
 import urllib.error
 import urllib.request
 
+import orte
+
 RELEASES = "https://github.com/h0lzh0lz/esp32-serato-companion/releases/"
 SETUP = "SeratoCompanion-Setup.exe"
+MAC = "download/mac/version-mac.json"         # Mac: eigenes Release "mac" (.github/workflows/mac.yml). Dort nur ein Hinweis, geladen wird von Hand
 TAG, STUNDE = 86400, 3600
 GRENZE = 100_000_000                            # groesser wird der Installer nie
 
@@ -39,8 +41,9 @@ def lies(roh):
 class Updates:
     """serato(): laeuft Serato? erlaubt(): Suche eingeschaltet? melde(was): Meldung aus einstellungen.TEXTE zeigen"""
 
-    def __init__(self, version, ordner, serato, erlaubt, melde, releases=RELEASES):
+    def __init__(self, version, ordner, serato, erlaubt, melde, releases=RELEASES, wo="latest/download/version.json"):
         self.version, self.ordner, self.serato, self.erlaubt, self.melde, self.releases = version, ordner, serato, erlaubt, melde, releases
+        self.wo = wo
         self.laedt, self.nochmal, self.sperre = False, 0, threading.Lock()
         self.merk = self._laden()
 
@@ -70,14 +73,14 @@ class Updates:
 
     def _oeffnen(self, adresse):
         r = urllib.request.urlopen(urllib.request.Request(adresse, headers={"User-Agent": "SeratoCompanion"}), timeout=15,
-                                   context=ssl.create_default_context() if adresse.startswith("https:") else None)
+                                   context=orte.zertifikate() if adresse.startswith("https:") else None)
         if self.releases.startswith("https:") and not r.url.startswith("https:"):       # Umleitung ohne Verschluesselung
             r.close()
             raise OSError("unverschluesselt")
         return r
 
     def _fragen(self):
-        with self._oeffnen(self.releases + "latest/download/version.json") as r:
+        with self._oeffnen(self.releases + self.wo) as r:
             return lies(r.read(10000))
 
     def suchen(self, t):

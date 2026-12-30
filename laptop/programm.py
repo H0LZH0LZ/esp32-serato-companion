@@ -21,6 +21,9 @@ NAME = "Serato Companion"
 def sprache(e=None):
     if e and e.sprache:
         return e.sprache
+    if orte.MAC:
+        import mac
+        return mac.sprache()
     try:
         import ctypes
         return {0x07: "de", 0x0A: "es"}.get(ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF, "en")
@@ -37,6 +40,10 @@ def version():
 
 
 def melde(was):
+    if orte.MAC:
+        import mac
+        t = einstellungen.TEXTE[sprache(einstellungen.laden())]
+        return mac.melde(t.get(was + "_mac", t[was]), NAME)
     import ctypes
     ctypes.windll.user32.MessageBoxW(None, einstellungen.TEXTE[sprache(einstellungen.laden())][was], NAME, 0x10040)     # Info-Zeichen, im Vordergrund
 
@@ -73,6 +80,14 @@ def companion_laufen():
         raise SystemExit(1)
 
 
+def oeffne(adresse):
+    if orte.MAC:
+        import mac
+        mac.oeffne(adresse)
+    else:
+        os.startfile(adresse)
+
+
 def playlist_seite():
     """Immer die vom Programm selbst, auch mit Board: Sie hat grosse Cover, und der PC bleibt im Heimnetz statt im WLAN des Boards."""
     import playlist_lokal
@@ -83,14 +98,13 @@ def symbol(w):
     """Symbol neben der Uhr fuer den Waechter w"""
     import aktualisieren
     import anzeige
-    import taskleiste
     import waechter
 
     def erlaubt():
         e = einstellungen.laden()
         return e.updates and e.internet
 
-    updates = aktualisieren.Updates(version(), orte.privat(), waechter.laeuft, erlaubt, melde).start()
+    updates = aktualisieren.Updates(version(), orte.privat(), waechter.laeuft, erlaubt, melde, **({"wo": aktualisieren.MAC} if orte.MAC else {})).start()
 
     def update():
         neu = updates.neu()                     # wird jede Sekunde gefragt: nur Rechnen, keine Datei
@@ -100,18 +114,28 @@ def symbol(w):
         if kennung == einstellungen.STANDBY:
             waechter.Klingel("serato-companion-standby").klingeln()
         elif kennung == einstellungen.PLAYLIST:
-            os.startfile(playlist_seite())
+            oeffne(playlist_seite())
+        elif kennung == einstellungen.UPDATE and orte.MAC:
+            oeffne(einstellungen.adresse(einstellungen.HILFE, sprache(einstellungen.laden())))
+        elif kennung == einstellungen.ANMELDEN:
+            mac.anmelden_umschalten()
         elif kennung == einstellungen.UPDATE:
             threading.Thread(target=updates.installieren, daemon=True).start()
         elif kennung == einstellungen.ENDE:
             waechter.Klingel(waechter.ENDE).klingeln()
         elif einstellungen.adresse(kennung, "de"):
-            os.startfile(einstellungen.adresse(kennung, sprache(einstellungen.laden())))
+            oeffne(einstellungen.adresse(kennung, sprache(einstellungen.laden())))
 
     def geaendert():
         w.neu_ab = time.monotonic() + 1.5       # wer mehrere Werte aendert, soll nicht jedes Mal warten
 
-    return taskleiste.Taskleiste(lambda: "wartet" if not w.kind else "aktiv" if display_verbunden() else "ohne", tue, geaendert,
+    stand = lambda: "wartet" if not w.kind else "aktiv" if display_verbunden() else "ohne"
+    if orte.MAC:
+        import mac
+        import menueleiste
+        return menueleiste.Menueleiste(stand, tue, geaendert, anzeige.ports, sprache, version(), update, mac.anmelden)
+    import taskleiste
+    return taskleiste.Taskleiste(stand, tue, geaendert,
                                  anzeige.ports, sprache, version(), update=update)
 
 
@@ -120,6 +144,13 @@ def main():
     was = sys.argv[1] if len(sys.argv) > 1 else ""
     if was == "--companion":
         return companion_laufen()
+    if was == "--selbsttest":                               # fuer installer/pruefen_mac.sh: Was im fertigen Programm fehlen koennte
+        import schrift
+        import songinfo
+        streifen = schrift.streifen("שלום", schrift.XL)
+        treffer = list(songinfo.Netz().deezer("Beethoven"))
+        print("Schrift", streifen and len(streifen), "Internet", len(treffer), "Version", version())
+        return sys.exit(0 if streifen and treffer and version() else 1)
     if was == "--standby":
         return None if waechter.Klingel("serato-companion-standby").klingeln() else melde("kein_standby")
     if was == "--beenden":
@@ -134,6 +165,9 @@ def main():
     if was != "--leise":                                    # der Waechter laeuft weiter, waehrend die Meldung offen ist
         subprocess.Popen([sys.executable, "--leise"])
         return melde("laeuft")
+    if orte.MAC:
+        import menueleiste
+        return menueleiste.laufen(lambda: waechter.wache(companion_starten, symbol))
     waechter.wache(companion_starten, symbol)
 
 

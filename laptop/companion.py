@@ -115,6 +115,8 @@ def leise():
         k = ctypes.windll.kernel32
         k.GetCurrentProcess.restype = ctypes.c_void_p
         k.SetPriorityClass(ctypes.c_void_p(k.GetCurrentProcess()), 0x00100000)
+    elif orte.MAC:
+        os.nice(10)
 
 
 def main():
@@ -133,7 +135,7 @@ def main():
     p.add_argument("--ende", action="store_true", help="das laufende Programm geordnet beenden, seine Lichter gehen aus")
     p.add_argument("--datenbank", help="Pfad zu master.sqlite")
     a = p.parse_args()
-    if os.name == "nt":
+    if os.name == "nt" or orte.MAC:
         import waechter
         standby = waechter.Klingel("serato-companion-standby")
         if a.standby:
@@ -176,7 +178,7 @@ def main():
             pass
     gemeldet = None
     try:
-        while not (os.name == "nt" and ende_bitte.geklingelt()):
+        while not ((os.name == "nt" or orte.MAC) and ende_bitte.geklingelt()):
             stand = (f"Display verbunden an {d.verbunden}" if d.verbunden else "Display nicht verbunden",
                      ende.stand, f"Verlauf nicht lesbar: {c.fehler}" if c.fehler else "")
             if stand != gemeldet:

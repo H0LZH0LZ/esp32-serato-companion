@@ -1,6 +1,7 @@
 """Liest den Verlauf von Serato DJ Pro ab Version 4 (geprueft an 5.2.0.646).
 
-Serato fuehrt ihn in %LOCALAPPDATA%\\Serato\\Library\\master.sqlite (SQLite mit WAL),
+Serato fuehrt ihn in %LOCALAPPDATA%\\Serato\\Library\\master.sqlite (SQLite mit WAL), auf dem Mac in
+~/Library/Application Support/Serato/Library (laut mehreren fremden Quellen, noch nicht selbst nachgesehen),
 Tabelle history_entry. Dieses Modul liest die Dateien nur als Bytes und oeffnet
 ausschliesslich eine Kopie: SQLite selbst wuerde auch beim reinen Lesen Sperren
 in Seratos Ordner setzen.
@@ -13,6 +14,8 @@ import tempfile
 import time
 import zlib
 from dataclasses import dataclass
+
+import orte
 
 MAX_EINTRAEGE = 2000
 
@@ -44,6 +47,8 @@ def namen(interpret, titel, datei):
 
 
 def standardpfad():
+    if orte.MAC:
+        return os.path.expanduser("~/Library/Application Support/Serato/Library/master.sqlite")
     return os.path.join(os.environ.get("LOCALAPPDATA", ""), "Serato", "Library", "master.sqlite")
 
 
